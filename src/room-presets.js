@@ -54,10 +54,10 @@ export function distributeSeats(total, caps) {
 
 // ── 가구 기본 치수(mm) ──────────────────────────────────────────────────────
 // 실제 사무가구 표준값에 맞춘 기준 치수. 렌더 모양의 기준이자 '몇 명 앉나' 계산의 근거.
-import { isOccupied } from './viewangle.js?v=499';
-import { conferenceAVItems } from './conference-av.js?v=499';
-import { controlAVItems } from './control-av.js?v=499';
-import { MONITOR_INCHES, MONITOR_INCH_MIN, MONITOR_INCH_MAX } from './monitors.js?v=499';
+import { isOccupied } from './viewangle.js?v=500';
+import { conferenceAVItems } from './conference-av.js?v=500';
+import { controlAVItems } from './control-av.js?v=500';
+import { MONITOR_INCHES, MONITOR_INCH_MIN, MONITOR_INCH_MAX } from './monitors.js?v=500';
 
 export const FURNITURE = Object.freeze({
   chairPitch: 700,        // 회의용 의자 1인 간격
@@ -277,8 +277,16 @@ export function tableDirOf(o = {}) {
  * 그 공간 디자인에서 **화면에 보여 줄** 옵션 목록.
  *   `designs`가 적힌 옵션은 거기 이름이 있는 디자인에서만 나온다(그 외에는 숨긴다).
  */
-export function optionsForDesign(typeId, designId) {
-  return roomType(typeId).options.filter(o => !o.designs || o.designs.includes(designId));
+export function optionsForDesign(typeId, designId, values) {
+  return roomType(typeId).options.filter(o => (!o.designs || o.designs.includes(designId)) && shownFor(o, values));
+}
+/**
+ * `showWhen`이 적힌 옵션은 **다른 옵션 값이 맞을 때만** 보인다(예: V자 추가 열은 테이블 모양이 V자형일 때).
+ *   현재 값(values)을 넘기지 않으면 가리지 않는다 — 옵션 목록 자체를 묻는 쪽(검사 등)은 전부 본다.
+ */
+function shownFor(o, values) {
+  if (!o.showWhen || !values) return true;
+  return Object.entries(o.showWhen).every(([k, v]) => values[k] === v);
 }
 
 // ── 공간 타입 ───────────────────────────────────────────────────────────────
@@ -298,7 +306,13 @@ export const ROOM_TYPES = Object.freeze([
           { value: 'v', label: 'V자형' },
           { value: 'none', label: '없음' },
         ] },
-      { key: 'seats', label: '좌석 수', type: 'number', default: 12, min: 0, max: 60 },
+      // 최대 120석 — V자형에 추가 열을 넣으면 세미나실 규모(약 100석)까지 앉는다(오너 2026-12-01).
+      //   다른 모양은 방 크기가 정원을 정하므로(넘치면 안내) 상한을 올려도 배치가 바뀌지 않는다.
+      { key: 'seats', label: '좌석 수', type: 'number', default: 12, min: 0, max: 120 },
+      // V자 추가 열(한쪽) — V 두 줄 바깥에 같은 각도의 책상 줄을 양쪽 대칭으로 더한다(오너 도면 2026-12-01).
+      //   테이블 모양이 V자형일 때만 화면에 나온다(showWhen). 0 이면 지금까지의 V자형 그대로다.
+      { key: 'vRows', label: 'V자 추가 열(한쪽)', type: 'number', default: 0, min: 0, max: 6,
+        showWhen: { tableShape: 'v' } },
       // **회의실 세 디자인 전용 옵션**(designs = TABLE_DIR_DESIGNS). 그 밖에서는 화면에 나오지도, 적용되지도 않는다.
       //   가로 = 지금까지의 배치. 세로 = 깊이축이 긴 변이 되는 배치(세로로 긴 실제 도면 대응).
       { key: 'tableDir', label: '테이블 방향', type: 'select', default: 'across',
@@ -586,6 +600,7 @@ export function rectTableFit(longAvail, shortAvail, seats, maxEnds = 2) {
 //   두 테이블은 안쪽 모서리가 꼭짓점에서 맞닿게 둔다(겹치면 상판이 깜빡인다).
 export const V_TABLE = Object.freeze({ halfAngle: 20, tw: 900, minL: 1600, maxL: 6000 });
 function layoutVTable(o, W, D, cz, seed = []) {
+  if (o.vRows > 0) return layoutVTableRows(o, W, D, cz, seed);
   const F = FURNITURE, V = V_TABLE;
   const items = [...seed], notes = [];
   const th = V.halfAngle * Math.PI / 180, sin = Math.sin(th), cos = Math.cos(th);
@@ -623,6 +638,71 @@ function layoutVTable(o, W, D, cz, seed = []) {
   if (n < o.seats) notes.push(`이 방 크기에서는 V자형으로 ${capacity}석까지 들어갑니다.`);
   if (o.rug) {
     const halfX = L * sin + (tw + F.chairClear) * cos + 400;
+    items.push({ type: 'rug', x: ax, z: zApex - L * cos / 2 + headBack / 2, rotY: 0, w: halfX * 2, d: span + 1200 });
+  }
+  if (o.plant) addPlant(items, W, D);
+  return { items, placed: { chairs: n }, capacity, notes };
+}
+
+// V자형 + 추가 열 — 오너 도면(2026-12-01): V 두 줄 바깥에 같은 각도의 책상 줄이 양쪽에 평행하게 이어진다.
+//   · 추가 열을 쓰면 V 두 줄까지 모두 **좁은 강의용 책상**(rowTw)으로 바꾸고 촘촘하게 놓는다(오너 선택).
+//   · 각도는 도면처럼 **10°**(halfAngle)다. V자형 기본 20° 그대로 줄을 늘리면 바깥 줄일수록 옆으로 크게
+//     벌어져, 도면 규모의 방(폭 약 24m)에 한 줄 두세 석밖에 앉지 못한다.
+//   · 줄은 V 팔을 **옆(X)으로만** 옮긴 사본이다 — 모든 줄이 같은 앞뒤 범위를 쓴다(도면과 같다).
+//     옆으로 rowGap / cos(각도) 만큼 옮기면 줄과 줄 사이 직각 거리가 rowGap 이 된다.
+//   · 의자는 줄마다 바깥쪽에 앉아 자기 책상을 본다. 꼭짓점 뒤 상석 1석은 그대로다.
+//   · '좌석 수'는 전체 인원이다 — 상석 1석을 뺀 나머지를 모든 줄에 고르게 나눈다(오너 선택).
+//   · 방 폭이 모자라면 들어가는 줄 수까지만 놓고 알린다.
+//   vRows = 0 이면 여기 오지 않는다(layoutVTable 이 지금까지와 똑같이 그린다).
+export const V_ROWS = Object.freeze({ halfAngle: 10, rowTw: 600, chairOff: 500, rowGap: 1800 });
+function layoutVTableRows(o, W, D, cz, seed = []) {
+  const F = FURNITURE, V = V_TABLE, R = V_ROWS;
+  const items = [...seed], notes = [];
+  const th = R.halfAngle * Math.PI / 180, sin = Math.sin(th), cos = Math.cos(th);
+  const tw = R.rowTw;
+  const shiftX = R.rowGap / cos;                     // 줄 하나를 옆으로 옮기는 거리
+  const headBack = tw * sin + F.chairClear;          // 꼭짓점 ~ 상석 의자 중심(깊이)
+  const depthRoom = D - F.frontClear - F.wallClear - headBack;
+  const halfW = W / 2 - F.wallClear;
+  const outerW = (tw + R.chairOff) * cos;            // 가장 바깥 줄: 책상 바깥 모서리 + 의자
+  const maxLFor = k => Math.min(depthRoom / cos, (halfW - k * shiftX - outerW) / sin, V.maxL);
+  // 방 폭에 들어가는 만큼만 줄을 더한다(가장 바깥 줄도 최소 길이는 되어야 한다).
+  let k = o.vRows;
+  while (k > 0 && maxLFor(k) < V.minL) k--;
+  if (k < o.vRows) notes.push(`이 방 폭에서는 V자 추가 열을 한쪽 ${k}줄까지 놓을 수 있습니다.`);
+  const maxL = clamp(maxLFor(k), V.minL, V.maxL);
+  const rowsPerSide = k + 1;                         // V 줄 + 추가 열
+  const rowCap = fitCount(maxL - 400, F.chairPitch);
+  const capacity = 1 + rowCap * rowsPerSide * 2;
+  const n = clamp(o.seats, 0, capacity);
+  // 상석을 뺀 인원을 줄마다 고르게 — 남는 자리는 안쪽 줄부터, 오른쪽·왼쪽 번갈아 하나씩 더한다.
+  const rest = Math.max(0, n - 1), rows = rowsPerSide * 2;
+  const per = Math.floor(rest / rows);
+  const cnt = Array.from({ length: rows }, (_, r) => per + (r < rest - per * rows ? 1 : 0));   // r = 줄 순번(안쪽→바깥, 오→왼 번갈아)
+  const longest = Math.max(...cnt);
+  const L = clamp(longest * F.chairPitch + 500, V.minL, maxL);
+  const span = L * cos + headBack;
+  const zApex = clamp(cz - span / 2 + L * cos, F.frontClear + L * cos, D - F.wallClear - headBack);
+  const ax = W / 2;
+  [1, -1].forEach((s, side) => {
+    const dir = [s * sin, -cos], out = [s * cos, sin];
+    for (let i = 0; i < rowsPerSide; i++) {
+      // i = 0 은 V 줄(안쪽 모서리가 꼭짓점을 지난다), i ≥ 1 은 그 줄을 옆으로 i 번 옮긴 추가 열.
+      const c0 = [ax + s * i * shiftX + out[0] * tw / 2, zApex + out[1] * tw / 2];
+      items.push({ type: 'table', shape: 'rect', x: c0[0] + dir[0] * L / 2, z: c0[1] + dir[1] * L / 2,
+        rotY: 90 + s * R.halfAngle, w: L, d: tw });
+      const m = cnt[i * 2 + side], gap = m > 0 ? L / m : 0;
+      for (let j = 0; j < m; j++) {
+        const t = gap * (j + 0.5);
+        const ex = c0[0] + dir[0] * t + out[0] * tw / 2, ez = c0[1] + dir[1] * t + out[1] * tw / 2;   // 바깥 모서리
+        items.push(chairAt(ex + out[0] * R.chairOff, ez + out[1] * R.chairOff, ex, ez));
+      }
+    }
+  });
+  if (n >= 1) items.push(chairAt(ax, zApex + headBack, ax, zApex));   // 상석 — 화면을 바라본다
+  if (n < o.seats) notes.push(`이 방 크기에서는 V자형으로 ${capacity}석까지 들어갑니다.`);
+  if (o.rug) {
+    const halfX = k * shiftX + L * sin + outerW + 400;
     items.push({ type: 'rug', x: ax, z: zApex - L * cos / 2 + headBack / 2, rotY: 0, w: halfX * 2, d: span + 1200 });
   }
   if (o.plant) addPlant(items, W, D);
