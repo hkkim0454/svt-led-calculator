@@ -28,7 +28,7 @@
   아이디에이션 · 소강당 · 중강당 · 대강당) — 전부 `status: ready`
 - **기준선**: `main` `e625d82`(PR #172) · 화면 버전 **v499** · `npm test` **1322/1322** · 작업 트리 clean
   (V1 동결 기준선은 `b2e6223` · v490 · 1276 그대로 기록에 둔다)
-- **작업 가지**: `claude/phase12c-model-recommend-ui`(PHASE 12-c · v500 · 1334/1334 · Draft PR, 오너 검토 대기 · 자동 병합 안 함)
+- **작업 가지**: `claude/phase12c-model-recommend-ui`(PHASE 12-c · v501 · 1339/1339 · Draft PR, 오너 검토 대기 · 자동 병합 안 함)
 - **배포 기준 주소**: `https://hkkim0454.github.io/svt-led-calculator/src/index.html`
   (옛 `Samsung-led-calculator` 주소는 기준이 아니다 · 배포용 Actions 없음 — `main` 병합이 곧 배포)
 - **정기 작업**: `.github/workflows/supabase-keepalive.yml` 하나(DEC-169) — 사흘마다 Supabase 를 조회해 무료 요금제 자동 멈춤을 막는다
@@ -514,7 +514,7 @@ V1(크기)과 V2(모델)는 다른 층이다 — V2 는 V1 요청 크기 · 자�
 |---|---|---|
 | 12-0 · 12-0.1 | 완료 | 정책 감사 · 오너 정책 고정(읽기 전용) |
 | 12-a | **COMPLETE / MERGED** | `src/model-recommend.js` — PR #170(v497) · #171(v498). 12-b(점수화 · 결정성 검사) 포함 |
-| 12-c | **COMPLETE / READY FOR OWNER REVIEW** | 제안 전용 화면 — `src/model-recommend-view.js` · 02 카드 `#modelRec` (v500) |
+| 12-c | **COMPLETE / READY FOR OWNER REVIEW** | 제안 전용 화면 — `src/model-recommend-view.js` · 02 카드 `#modelRec` (v501) |
 | 12-d | 예정 | 추천 모델 적용(직접 누르는 버튼, 새 상태 없음) — 오너 승인 후 |
 
 **엔진 계약(12-a, 동결 대상)**

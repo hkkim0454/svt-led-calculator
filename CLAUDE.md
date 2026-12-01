@@ -31,8 +31,8 @@
   **12-a 엔진 COMPLETE / MERGED**(PR #170 · #171, DEC-197 · DEC-198, `src/model-recommend.js`),
   **12-c 제안 전용 화면 COMPLETE / READY FOR OWNER REVIEW**(DEC-200, `src/model-recommend-view.js` · 02 카드 `#modelRec`).
   적용 버튼(12-d)은 아직 없다. 정책 · 계약은 `docs/aidlc-state.md` 의 PHASE 12 절.
-- `main` 기준 커밋: **`e625d82`**(PR #172) · 화면 버전 **v499** · `npm test` **1322/1322** · 작업 트리 clean.
-  PHASE 12-c 가지(`claude/phase12c-model-recommend-ui`)는 v500 · 1334/1334.
+- `main` 기준 커밋: **`1f372ad`**(PR #174, V자 추가 열) · 화면 버전 **v500** · `npm test` **1328/1328** · 작업 트리 clean.
+  PHASE 12-c 가지(`claude/phase12c-model-recommend-ui`)는 `main` 을 합쳐 v501 · 1339/1339.
 - **대회의실은 기능 상태가 `ready` 이고 시각 예외만 `DEFERRED` 다.** 제안 세 컷의 하단 띠
   61.6 / 67.0 / 67.2% 가 권장 55% 를 넘지만, 그 기준과 기존 계약 ㉒(상판 점유)·㉓(LED 담기)를
   동시에 만족하는 해가 지금의 계약 집합 안에 없다. 경위는 `docs/aidlc-state.md` 의 DEC-150 절과
@@ -131,7 +131,7 @@ docs/           SPEC.md, aidlc-state.md, audit.md.
     않는다.** 그래서 옛 주소는 갱신이 멈춘 옛 화면을 계속 보여 준다(2026-09-23 확인).
   - 화면이 최신인지 보는 법: 페이지 아래쪽 `화면 버전 vNNN` 이 `src/index.html` 의 값과
     같은지 확인한다. 다르면 **Ctrl+Shift+R** 로 캐시를 비우고 다시 본다.
-    지금 `main` 기준값은 **v499** 이다(`e625d82`).
+    지금 `main` 기준값은 **v500** 이다(`1f372ad`).
   - **배포 구조** — 배포용 GitHub Actions 는 **없다**. Pages 가 브랜치 내용을
     그대로 서비스하고, 저장소 루트의 `index.html` 이 `/src/index.html` 로 자동으로 보낸다.
     그래서 `main` 에 병합하는 것이 곧 배포다.
