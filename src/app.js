@@ -1,32 +1,32 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=499';
-import { MODELS } from './models.js?v=499';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=500';
+import { MODELS } from './models.js?v=500';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=499';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=500';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=499';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=499';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=500';
+import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=500';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=499';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=499';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=500';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=500';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=499';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=500';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=499';
-import { createViewerGL } from './render3d-gl.js?v=499';
+} from './room-presets.js?v=500';
+import { createViewerGL } from './render3d-gl.js?v=500';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=499';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=499';
-import { normalizeDesign, designsFor } from './room-design.js?v=499';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=499';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=499';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=499';
-import { ledImageFit } from './led-image.js?v=499';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=499';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=500';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=500';
+import { normalizeDesign, designsFor } from './room-design.js?v=500';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=500';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=500';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=500';
+import { ledImageFit } from './led-image.js?v=500';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=500';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -1891,7 +1891,8 @@ function renderRoomOptions() {
   const box = $('#roomOpts'); if (!box) return;
   // 옵션 중에는 **특정 공간 디자인에서만** 쓰는 것이 있다(대회의실 테이블 방향).
   //   그 디자인이 아니면 화면에 내보내지 않는다 — 눌러도 적용되지 않는 칸을 보여 주지 않는다.
-  box.innerHTML = optionsForDesign(roomTypeId, designId).map(o => {
+  //   **다른 옵션 값에 따라** 보이는 것도 있다(V자 추가 열은 테이블 모양이 V자형일 때만) — 현재 값을 넘긴다.
+  box.innerHTML = optionsForDesign(roomTypeId, designId, roomOpts).map(o => {
     const v = roomOpts[o.key];
     if (o.type === 'toggle') {
       return `<button type="button" class="pvTog${v ? ' on' : ''}" data-ropt="${o.key}"><span class="dot"></span>${esc(o.label)}</button>`;

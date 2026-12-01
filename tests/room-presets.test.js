@@ -37,7 +37,7 @@ test('옵션 정리 — 없는 값은 기본값, 범위 밖 숫자는 잘린다'
   assert.equal(d.tableShape, 'boat');
   assert.equal(d.seats, 12);
   const n = normalizeOptions('meeting', { seats: 9999, tableShape: '이상한값', rug: 'yes' });
-  assert.equal(n.seats, 60);              // max로 잘림
+  assert.equal(n.seats, 120);             // max로 잘림(V자 추가 열 때문에 60 → 120, 2026-12-01)
   assert.equal(n.tableShape, 'boat');     // 잘못된 선택지는 기본값
   assert.equal(n.rug, true);              // 불리언이 아니면 기본값
   assert.deepEqual(normalizeOptions('meeting', null), d);
