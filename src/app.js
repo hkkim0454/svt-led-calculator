@@ -1,32 +1,32 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=500';
-import { MODELS } from './models.js?v=500';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=501';
+import { MODELS } from './models.js?v=501';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=500';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=501';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=500';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=500';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=501';
+import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=501';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=500';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=500';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=501';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=501';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=500';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=501';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=500';
-import { createViewerGL } from './render3d-gl.js?v=500';
+} from './room-presets.js?v=501';
+import { createViewerGL } from './render3d-gl.js?v=501';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=500';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=500';
-import { normalizeDesign, designsFor } from './room-design.js?v=500';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=500';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=500';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=500';
-import { ledImageFit } from './led-image.js?v=500';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=500';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=501';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=501';
+import { normalizeDesign, designsFor } from './room-design.js?v=501';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=501';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=501';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=501';
+import { ledImageFit } from './led-image.js?v=501';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=501';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -584,6 +584,18 @@ function vwSelected() {
   const m = SIGNAGE_MODELS.find(x => x.modelCode === svCode);
   return !!m && m.category === 'video_wall';
 }
+// 단독형 사이니지 대수(나란히, 1~4대) — 오너 요청 2026-12-17('115인치 2대, LED 없이 모니터만').
+//   화면은 **항상 붙여서** 가로로 나란히 놓는다(오너 선택). 비디오월에는 쓰지 않는다.
+const SV_COUNT_MAX = 4;
+function svStandaloneCount() {
+  return Math.max(1, Math.min(SV_COUNT_MAX, Math.floor(num($('#svCount')?.value) || 1)));
+}
+// 화면 사이 이음선(베젤 격자)을 늘 보여야 하는가 — 비디오월이거나, 단독형을 2대 이상 나란히 놓았을 때.
+function svSeamsRequired() {
+  if (vwSelected()) return true;
+  const f = svCode ? computeSvFit() : null;
+  return !!f && !f.isVW && f.N > 1;
+}
 
 // 배열을 공간 밖으로 넓혀 확장할 때 확보할 좌우 여백(각 변, mm). 이사 요청 2026-09-14: 좌우 500~600mm 고정.
 const EXPAND_SIDE_MARGIN_MM = 500;
@@ -603,14 +615,16 @@ function computeSvFit() {
   const pw = portrait ? m.physical.heightMm : m.physical.widthMm;
   const ph = portrait ? m.physical.widthMm : m.physical.heightMm;
   const bh = Math.max(0, num($('#baseHeight')?.value));
-  const reqN = isVW ? Math.max(1, Math.min(30, Math.floor(num($('#svCols')?.value) || 1))) : 1;
+  const reqN = isVW ? Math.max(1, Math.min(30, Math.floor(num($('#svCols')?.value) || 1))) : svStandaloneCount();
   const reqM = isVW ? Math.max(1, Math.min(30, Math.floor(num($('#svRows')?.value) || 1))) : 1;
   if (pw == null || ph == null) return { m, isVW, pw: null, ph: null, reqN, reqM, N: reqN, M: reqM, over: false };
   const sW = spaceWmm(), sH = spaceHmm();
   const maxN = Math.floor(sW / pw), maxM = Math.floor(Math.max(0, sH - bh) / ph);
-  const N = isVW ? Math.min(reqN, Math.max(1, maxN)) : 1;   // 최소 1장은 표시(패널이 공간보다 커도)
+  // 단독형도 대수(reqN)만큼 가로로 붙여 놓는다 — 1대면 지금까지와 같다(언제나 1장 표시, 넘침 판정 없음).
+  const N = Math.min(reqN, Math.max(1, maxN));   // 최소 1장은 표시(패널이 공간보다 커도)
   const M = isVW ? Math.min(reqM, Math.max(1, maxM)) : 1;
-  const over = isVW && (N < reqN || M < reqM || maxN < 1 || maxM < 1);   // 패널 1장도 안 들어가는 경우 포함
+  const over = isVW ? (N < reqN || M < reqM || maxN < 1 || maxM < 1)   // 패널 1장도 안 들어가는 경우 포함
+    : (reqN > 1 && (N < reqN || maxN < 1));                            // 단독형 여러 대: 벽 폭이 모자랄 때만
   const needW = reqN * pw + 2 * EXPAND_SIDE_MARGIN_MM;      // 좌우 여백 고정
   const needH = bh + reqM * ph;                            // 화면 하단 높이(bh)는 그대로 유지, 위로만 확장
   return { m, isVW, pw, ph, reqN, reqM, N, M, maxN, maxM, over, needW, needH, bh };
@@ -707,7 +721,7 @@ function resolvePreviewTargetCentered() {
     // 비디오월 전체(N×M 배열) 대각 인치 — 우상단 라벨에 '개별"(전체")'로 병기(이사 요청 2026-09-14).
     const totInch = (isVW && pw != null && ph != null) ? Math.round(Math.sqrt((N * pw) ** 2 + (M * ph) ** 2) / 25.4) : null;
     const nm = svm.model || ('삼성 ' + svm.display.screenSizeInch + '형');
-    const name = isVW ? `${nm} · 비디오월 ${N}×${M}` : `${nm} · 단독형`;
+    const name = isVW ? `${nm} · 비디오월 ${N}×${M}` : `${nm} · 단독형${N > 1 ? ` ${N}대` : ''}`;
     if (pw == null || ph == null) return { name, error: '이 사이니지는 외형(mm) 데이터가 없어 미리보기를 표시할 수 없습니다.' };
     const totalW = N * pw, totalH = M * ph;
     return {
@@ -716,7 +730,7 @@ function resolvePreviewTargetCentered() {
       r: {
         fits: true, total: N * M, cols: N, rows: M,
         actualW: totalW, actualH: totalH, marginW: Math.max(0, (sW - totalW) / 2),
-        resW: isVW ? 1920 * N : (svm.display.resolution.width || 0),
+        resW: isVW ? 1920 * N : (svm.display.resolution.width || 0) * N,
         resH: isVW ? 1080 * M : (svm.display.resolution.height || 0),
       },
     };
@@ -1095,7 +1109,8 @@ function renderPreview() {
   const sceneT = `translate3d(${-SWp / 2}px, ${-vEye}px, ${-ZW}px)`;
   // 사이니지(단독형·비디오월)는 LED 캐비닛(픽셀 매트릭스)이 아니라 예전 LED 디자인의 '그라데이션 블록'으로 그린다(이사 요청 2026-09-14).
   // 비디오월은 패널 사이 베젤(격자)이 물리적 필수 → '패널 격자'를 꺼도 항상 표시(noCellGrid 미적용, 이사 요청 2026-09-15).
-  const vwActive = svMode && !!(svSizeInfo && svSizeInfo.isVW);
+  // 단독형을 여러 대 나란히 놓아도 화면 사이 이음선은 물리적으로 있다 → 비디오월과 같이 늘 표시.
+  const vwActive = svMode && !!(svSizeInfo && (svSizeInfo.isVW || svSizeInfo.N > 1));
   const cls = [pvShow.person ? '' : 'noPerson', pvShow.eye ? '' : 'noEye', pvShow.grid ? '' : 'noGrid', pvShow.dims ? '' : 'noDims', (pvShow.cellgrid || vwActive) ? '' : 'noCellGrid', svMode ? 'svPanel' : ''].filter(Boolean).join(' ');
   // 깊이 단서(mm 환산, v2 2-3): AO 1.5 m, 바닥 글로우 4 m, LED 글로우 0.6/0.1 m.
   // 검은 테두리(베젤) + 그 뒤로 퍼지는 파란 네온 글로우(유지). ※ 인라인이라 CSS보다 우선.
@@ -1131,7 +1146,7 @@ function renderPreview() {
   let svSizeHTML = '';
   if (svSizeInfo && svSizeInfo.inch != null) {
     // 인치 라벨 크기는 '개별 패널' 폭 기준(비디오월도 단독형과 동일 크기). 배열·장수 표기는 제거(이사 요청 2026-09-14).
-    const perPanelW = Lw / (svSizeInfo.isVW ? Math.max(1, svSizeInfo.N) : 1);
+    const perPanelW = Lw / Math.max(1, svSizeInfo.N);   // 단독형 여러 대도 한 대 폭 기준
     const pad = perPanelW * 0.03, fs = Math.max(9, perPanelW * 0.06);
     // 비디오월 다판(N×M>1)이면 '개별"(전체")' 병기, 단독형·1판은 개별 인치만.
     const label = (svSizeInfo.isVW && svSizeInfo.totInch != null && svSizeInfo.N * svSizeInfo.M > 1)
@@ -1218,7 +1233,7 @@ function renderPreview3D() {
     return;
   }
   stage.hidden = true; host.hidden = false;
-  const { m, r } = t;
+  const { m, r, svMode, svSizeInfo } = t;
 
   const sW = spaceWmm(), sH = spaceHmm();
   const D = spaceDmm() || autoDepthForType(roomTypeId, sW);          // 깊이 입력이 없으면 타입별 자동
@@ -1283,6 +1298,9 @@ function renderPreview3D() {
     led: {
       w: r.actualW, h: r.actualH, marginW: r.marginW, mount,
       cols: r.cols, rows: r.rows, depth: (m && m.depth) || 60,
+      // 단독형 사이니지를 여러 대 붙였으면 화면 사이 이음선 자리(mm)를 넘긴다(DEC-202). 그 밖에는 빈 목록.
+      seams: (svMode && svSizeInfo && !svSizeInfo.isVW && r.cols > 1)
+        ? Array.from({ length: r.cols - 1 }, (_, i) => (r.actualW / r.cols) * (i + 1)) : [],
     },
     items,
     // LED 화면 이미지 — 정면 뷰에서 넣은 그림을 3D에서도 그대로 쓴다(같은 맞춤·같은 위치).
@@ -2196,8 +2214,17 @@ function renderSignageReadout(box) {
       { k: '베젤(Bezel-to-Bezel)', v: nz(m.videoWall?.bezelMm), u: 'mm' },
     );
   } else {
+    // 단독형 여러 대(나란히, 붙여서) — 구성 · 전체 크기 · 총 무게를 먼저 보인다. 1대면 지금까지와 같다.
+    if (N > 1) {
+      cells.push(
+        { k: '구성', v: `단독형 ${N}대`, u: '나란히', hero: true },
+        { k: '전체 크기', v: (p.widthMm != null) ? `${fmt(p.widthMm * N)} × ${fmt(p.heightMm)}` : '—', u: 'mm' },
+        { k: '총 무게', v: (p.weightKg != null) ? fmt(p.weightKg * N, 1) : '—', u: 'kg' },
+        { k: '총 소비전력(On)', v: (m.power?.typicalW != null) ? fmt(m.power.typicalW * N) : '—', u: 'W' },
+      );
+    }
     cells.push(
-      { k: '모델', v: esc(m.model || m.modelCode), u: '', hero: true },
+      { k: N > 1 ? '모델(1대)' : '모델', v: esc(m.model || m.modelCode), u: '', hero: N === 1 },
       { k: '화면 크기', v: sizeLabel, u: '' },
       { k: '해상도', v: resLabel, u: 'px' },
       { k: '외형(가로x세로x깊이)', v: (p.widthMm != null) ? `${fmt(p.widthMm)}×${fmt(p.heightMm)}×${nz(p.depthMm)}` : '—', u: 'mm' },
@@ -3532,7 +3559,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-expand]'); if (!b) return;
   if (b.dataset.expand === 'sv') {
     const f = computeSvFit();
-    if (f && f.over) expandSpaceTo(f.needW, f.needH);   // 사이니지 비디오월: 기존 규칙(좌우 500·하단 높이 유지)
+    if (f && f.over) expandSpaceTo(f.needW, f.needH);   // 사이니지 비디오월 · 단독형 여러 대: 기존 규칙(좌우 500·하단 높이 유지)
   } else {
     const f = ledManualFit();   // LED 배열 직접 지정: 좌우·하단 500 / 상단 100 + 하단 높이 500 자동
     if (f && f.over) expandSpaceTo(f.needW, f.needH, {
@@ -3599,9 +3626,10 @@ function syncPvToggles() {
   set('grid', pvShow.grid);
   set('dims', pvShow.dims);
   // 비디오월이면 패널(베젤) 격자 필수 → 강제 on + 흐리게(끄기 불가). 그 외엔 pvShow.cellgrid 그대로.
-  const vwSel = vwSelected();
+  //   단독형을 2대 이상 나란히 놓았을 때도 같다(화면 사이 이음선).
+  const vwSel = svSeamsRequired();
   set('cellgrid', vwSel || pvShow.cellgrid, vwSel);
-  { const cg = document.querySelector('#pvToggles button[data-tog="cellgrid"]'); if (cg) cg.title = vwSel ? '비디오월은 패널(베젤) 격자를 끌 수 없습니다' : ''; }
+  { const cg = document.querySelector('#pvToggles button[data-tog="cellgrid"]'); if (cg) cg.title = vwSel ? '여러 화면을 붙인 사이니지는 화면 사이 격자를 끌 수 없습니다' : ''; }
   set('handle', pvShow.handle);       // ↕ 이동 손잡이(끄면 캡처 시 안 찍힘)
   set('eye', pvShow.eye && pvShow.person, !pvShow.person);   // 사람 꺼지면 눈높이선 버튼도 꺼짐 표시
   const ib = $('#pvImgBtn');
@@ -3620,7 +3648,7 @@ $('#pvToggles')?.addEventListener('click', e => {
   const b = e.target.closest('button[data-tog]'); if (!b) return;
   const key = b.dataset.tog;
   if (key === 'eye' && !pvShow.person) return;   // 사람 꺼진 상태에선 눈높이선 버튼 동작 안 함
-  if (key === 'cellgrid' && vwSelected()) return;   // 비디오월은 패널 격자 끄기 불가
+  if (key === 'cellgrid' && svSeamsRequired()) return;   // 비디오월 · 단독형 여러 대는 화면 사이 격자 끄기 불가
   pvShow[key] = !pvShow[key];
   syncPvToggles();
   renderPreview();
@@ -4305,6 +4333,7 @@ function resetConfig() {
   if (!confirm('구성을 초기화할까요?\n현재 화면의 입력값(공간·배열·옵션)이 기본값으로 되돌아갑니다.\n저장된 구성 목록은 지워지지 않습니다.')) return;
   svCode = null;            // 사이니지 모드 해제(선택 시 초기화가 안 먹던 문제 수정, 2026-09-14)
   const sc = $('#svCols'), sr = $('#svRows'); if (sc) sc.value = 1; if (sr) sr.value = 1;
+  const sn = $('#svCount'); if (sn) sn.value = 1;   // 단독형 대수
   selectedId = pickDefaultId(models);
   applyConfig({});          // 모든 입력을 normalizeConfig 기본값(8×3.4m 등)으로
   setCurrentConfig(null);   // 상단 '현재 구성' 배지 해제
@@ -4774,7 +4803,7 @@ handleSharedLink();   // 공유 링크(#share=)로 들어온 경우 그 구성�
 //   signage-data.js를 읽어 공간(가로·세로)에 실제 크기로 배치해 보여준다(표시 전용).
 //   비디오월은 가로 N × 세로 M 장으로 이어붙여 크기를 키운다. LED 계산·프로세서 로직과 무관.
 (function setupSignage() {
-  const bar = $('#svBar'), summary = $('#svSummary'), arrCtl = $('#svArrayCtl'), picked = $('#svPicked');
+  const bar = $('#svBar'), summary = $('#svSummary'), arrCtl = $('#svArrayCtl'), cntCtl = $('#svCountCtl'), picked = $('#svPicked');
   if (!bar) return;
   // svCode 는 모듈 전역(렌더프리뷰와 공유). 실제 3D 배치는 renderPreview가 그린다(여기선 컨트롤바+요약만).
 
@@ -4794,6 +4823,7 @@ handleSharedLink();   // 공유 링크(#share=)로 들어온 경우 그 구성�
     $('#svRepick')?.addEventListener('click', () => openSvPick(m.category));
     $('#svClear')?.addEventListener('click', () => { svCode = null; renderAll(); });
     if (arrCtl) arrCtl.hidden = !isVW;
+    if (cntCtl) cntCtl.hidden = isVW;   // 단독형은 '대수(나란히)'
     // 요약(3D는 renderPreview가 그림). 단독형 외형 미확인이면 안내.
     if (m.physical.widthMm == null || m.physical.heightMm == null) {
       summary.innerHTML = `<span class="notice warn">외형(mm) 데이터가 없어 실제 크기 배치를 표시할 수 없습니다.</span>`;
@@ -4803,14 +4833,17 @@ handleSharedLink();   // 공유 링크(#share=)로 들어온 경우 그 구성�
     const N = f.N, M = f.M;
     const totalW = N * m.physical.widthMm, totalH = M * m.physical.heightMm;
     const weightKg = (m.physical.weightKg != null) ? m.physical.weightKg * N * M : null;
-    const resW = (m.display.resolution.width != null) ? m.display.resolution.width * (isVW ? N : 1) : null;
+    const resW = (m.display.resolution.width != null) ? m.display.resolution.width * N : null;   // 단독형 여러 대도 가로로 합산
     const resH = (m.display.resolution.height != null) ? m.display.resolution.height * (isVW ? M : 1) : null;
     summary.innerHTML =
-      `<span>${isVW ? `배열 <b>${N}×${M}</b> = ${N * M}장` : '단독형 1장'}</span>`
+      `<span>${isVW ? `배열 <b>${N}×${M}</b> = ${N * M}장` : (N > 1 ? `단독형 <b>${N}대</b> 나란히` : '단독형 1장')}</span>`
       + `<span>전체 <b>${fmt(totalW)}×${fmt(totalH)}</b>mm</span>`
       + `<span>해상도 <b>${resW != null ? fmt(resW) + '×' + fmt(resH) : '—'}</b></span>`
       + `<span>무게 <b>${weightKg != null ? fmt(weightKg, 1) + 'kg' : '—'}</b></span>`
-      + (f.over ? ` <span class="notice warn fitExpand">`
+      + (f.over && !isVW ? ` <span class="notice warn fitExpand">`
+        + `요청 <b>${f.reqN}대</b>는 벽 폭을 넘어 <b>${N}대</b>까지 놓았습니다. `
+        + `<button type="button" class="tiny primary" data-expand="sv">공간 넓혀 ${f.reqN}대 놓기</button></span>` : '')
+      + (f.over && isVW ? ` <span class="notice warn fitExpand">`
         + ((N < f.reqN || M < f.reqM) ? `요청 <b>${f.reqN}×${f.reqM}</b> 은(는) 공간을 넘어 <b>${N}×${M}</b> 로 맞췄습니다. ` : `패널이 현재 공간보다 큽니다. `)
         + `<button type="button" class="tiny primary" data-expand="sv">공간 넓혀 ${f.reqN}×${f.reqM} 로 확장</button></span>` : '');
   }
@@ -4849,7 +4882,7 @@ handleSharedLink();   // 공유 링크(#share=)로 들어온 경우 그 구성�
   $('#svPickStandalone')?.addEventListener('click', () => openSvPick('standalone_signage'));
   $('#svPickVideoWall')?.addEventListener('click', () => openSvPick('video_wall'));
   mountSignageDocsButton();   // LCD 제품가이드·제안서(제품 자료실, DEC-163)
-  ['svCols', 'svRows'].forEach(id => $('#' + id)?.addEventListener('input', () => { render(); renderPreview(); renderReadout(); }));
+  ['svCols', 'svRows', 'svCount'].forEach(id => $('#' + id)?.addEventListener('input', () => { render(); renderPreview(); renderReadout(); syncPvToggles(); }));
   ['spaceW', 'spaceH'].forEach(id => $('#' + id)?.addEventListener('input', render));
   syncSignageCard = render;   // 모듈 전역에 노출(LED 모델 선택 시 바 갱신용)
   render();
