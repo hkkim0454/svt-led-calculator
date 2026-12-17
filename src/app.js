@@ -585,8 +585,10 @@ function vwSelected() {
   return !!m && m.category === 'video_wall';
 }
 // 단독형 사이니지 대수(나란히, 1~4대) — 오너 요청 2026-12-17('115인치 2대, LED 없이 모니터만').
-//   화면은 **항상 붙여서** 가로로 나란히 놓는다(오너 선택). 비디오월에는 쓰지 않는다.
+//   가로로 나란히 놓고, 화면 사이는 **좌우 5mm** 띄운다(오너 지시 2026-12-17 '모니터 좌우간 5mm 띄울거야').
+//   비디오월에는 쓰지 않는다(비디오월은 지금처럼 맞붙인다).
 const SV_COUNT_MAX = 4;
+const SV_STANDALONE_GAP_MM = 5;
 function svStandaloneCount() {
   return Math.max(1, Math.min(SV_COUNT_MAX, Math.floor(num($('#svCount')?.value) || 1)));
 }
@@ -619,15 +621,17 @@ function computeSvFit() {
   const reqM = isVW ? Math.max(1, Math.min(30, Math.floor(num($('#svRows')?.value) || 1))) : 1;
   if (pw == null || ph == null) return { m, isVW, pw: null, ph: null, reqN, reqM, N: reqN, M: reqM, over: false };
   const sW = spaceWmm(), sH = spaceHmm();
-  const maxN = Math.floor(sW / pw), maxM = Math.floor(Math.max(0, sH - bh) / ph);
-  // 단독형도 대수(reqN)만큼 가로로 붙여 놓는다 — 1대면 지금까지와 같다(언제나 1장 표시, 넘침 판정 없음).
+  // 단독형 여러 대는 화면 사이를 gap 만큼 띄운다 — N대 폭 = N × pw + (N − 1) × gap.
+  const gap = isVW ? 0 : SV_STANDALONE_GAP_MM;
+  const maxN = Math.floor((sW + gap) / (pw + gap)), maxM = Math.floor(Math.max(0, sH - bh) / ph);
+  // 단독형도 대수(reqN)만큼 가로로 나란히 놓는다 — 1대면 지금까지와 같다(언제나 1장 표시, 넘침 판정 없음).
   const N = Math.min(reqN, Math.max(1, maxN));   // 최소 1장은 표시(패널이 공간보다 커도)
   const M = isVW ? Math.min(reqM, Math.max(1, maxM)) : 1;
   const over = isVW ? (N < reqN || M < reqM || maxN < 1 || maxM < 1)   // 패널 1장도 안 들어가는 경우 포함
     : (reqN > 1 && (N < reqN || maxN < 1));                            // 단독형 여러 대: 벽 폭이 모자랄 때만
-  const needW = reqN * pw + 2 * EXPAND_SIDE_MARGIN_MM;      // 좌우 여백 고정
+  const needW = reqN * pw + (reqN - 1) * gap + 2 * EXPAND_SIDE_MARGIN_MM;   // 좌우 여백 고정
   const needH = bh + reqM * ph;                            // 화면 하단 높이(bh)는 그대로 유지, 위로만 확장
-  return { m, isVW, pw, ph, reqN, reqM, N, M, maxN, maxM, over, needW, needH, bh };
+  return { m, isVW, pw, ph, gap, reqN, reqM, N, M, maxN, maxM, over, needW, needH, bh };
 }
 
 // LED '배열 직접 지정' 계산(공용): 요청 열·행을 공간에 들어가는 최대치로 제한하고, 요청대로 두려면
@@ -723,10 +727,13 @@ function resolvePreviewTargetCentered() {
     const nm = svm.model || ('삼성 ' + svm.display.screenSizeInch + '형');
     const name = isVW ? `${nm} · 비디오월 ${N}×${M}` : `${nm} · 단독형${N > 1 ? ` ${N}대` : ''}`;
     if (pw == null || ph == null) return { name, error: '이 사이니지는 외형(mm) 데이터가 없어 미리보기를 표시할 수 없습니다.' };
-    const totalW = N * pw, totalH = M * ph;
+    const gap = svf.gap || 0;                               // 단독형 여러 대: 화면 사이 간격(mm)
+    const totalW = N * pw + (N - 1) * gap, totalH = M * ph;
+    // 3D 에 넘길 화면 사이 자리(LED 왼쪽 끝 기준 mm) — 간격의 가운데. 단독형 여러 대일 때만.
+    const seams = (!isVW && N > 1) ? Array.from({ length: N - 1 }, (_, i) => (pw + gap) * (i + 1) - gap / 2) : [];
     return {
       m: null, svMode: true, name,
-      svSizeInfo: { isVW, inch, N, M, totInch },
+      svSizeInfo: { isVW, inch, N, M, totInch, gap, seams },
       r: {
         fits: true, total: N * M, cols: N, rows: M,
         actualW: totalW, actualH: totalH, marginW: Math.max(0, (sW - totalW) / 2),
@@ -1299,8 +1306,7 @@ function renderPreview3D() {
       w: r.actualW, h: r.actualH, marginW: r.marginW, mount,
       cols: r.cols, rows: r.rows, depth: (m && m.depth) || 60,
       // 단독형 사이니지를 여러 대 붙였으면 화면 사이 이음선 자리(mm)를 넘긴다(DEC-202). 그 밖에는 빈 목록.
-      seams: (svMode && svSizeInfo && !svSizeInfo.isVW && r.cols > 1)
-        ? Array.from({ length: r.cols - 1 }, (_, i) => (r.actualW / r.cols) * (i + 1)) : [],
+      seams: (svMode && svSizeInfo && svSizeInfo.seams) ? svSizeInfo.seams : [],
     },
     items,
     // LED 화면 이미지 — 정면 뷰에서 넣은 그림을 3D에서도 그대로 쓴다(같은 맞춤·같은 위치).
@@ -2217,8 +2223,8 @@ function renderSignageReadout(box) {
     // 단독형 여러 대(나란히, 붙여서) — 구성 · 전체 크기 · 총 무게를 먼저 보인다. 1대면 지금까지와 같다.
     if (N > 1) {
       cells.push(
-        { k: '구성', v: `단독형 ${N}대`, u: '나란히', hero: true },
-        { k: '전체 크기', v: (p.widthMm != null) ? `${fmt(p.widthMm * N)} × ${fmt(p.heightMm)}` : '—', u: 'mm' },
+        { k: '구성', v: `단독형 ${N}대`, u: `나란히 · 간격 ${f.gap}mm`, hero: true },
+        { k: '전체 크기', v: (p.widthMm != null) ? `${fmt(p.widthMm * N + (N - 1) * f.gap)} × ${fmt(p.heightMm)}` : '—', u: 'mm' },
         { k: '총 무게', v: (p.weightKg != null) ? fmt(p.weightKg * N, 1) : '—', u: 'kg' },
         { k: '총 소비전력(On)', v: (m.power?.typicalW != null) ? fmt(m.power.typicalW * N) : '—', u: 'W' },
       );
@@ -4831,12 +4837,12 @@ handleSharedLink();   // 공유 링크(#share=)로 들어온 경우 그 구성�
     }
     const f = computeSvFit();                         // 공간에 맞춘 N×M(초과분 제한) + 확장 필요 공간
     const N = f.N, M = f.M;
-    const totalW = N * m.physical.widthMm, totalH = M * m.physical.heightMm;
+    const totalW = N * m.physical.widthMm + (N - 1) * (f.gap || 0), totalH = M * m.physical.heightMm;
     const weightKg = (m.physical.weightKg != null) ? m.physical.weightKg * N * M : null;
     const resW = (m.display.resolution.width != null) ? m.display.resolution.width * N : null;   // 단독형 여러 대도 가로로 합산
     const resH = (m.display.resolution.height != null) ? m.display.resolution.height * (isVW ? M : 1) : null;
     summary.innerHTML =
-      `<span>${isVW ? `배열 <b>${N}×${M}</b> = ${N * M}장` : (N > 1 ? `단독형 <b>${N}대</b> 나란히` : '단독형 1장')}</span>`
+      `<span>${isVW ? `배열 <b>${N}×${M}</b> = ${N * M}장` : (N > 1 ? `단독형 <b>${N}대</b> 나란히(간격 ${f.gap}mm)` : '단독형 1장')}</span>`
       + `<span>전체 <b>${fmt(totalW)}×${fmt(totalH)}</b>mm</span>`
       + `<span>해상도 <b>${resW != null ? fmt(resW) + '×' + fmt(resH) : '—'}</b></span>`
       + `<span>무게 <b>${weightKg != null ? fmt(weightKg, 1) + 'kg' : '—'}</b></span>`
