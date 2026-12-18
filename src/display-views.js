@@ -31,17 +31,17 @@ function seated(ex, eyeY, floorY, s) {
 
 /**
  * 측면 보기 — 방을 옆에서 자른 모습. 화면 높이 · 눈높이 · 시선 · 올려다보는 각도.
- * @param {object} p { roomD, ceiling, screenH, bottom, near, far, eye } mm
+ * @param {object} p { roomD, ceiling, screenH, bottom, near, far, eye, nearLimit } mm — nearLimit 은 가장 가까운 자리 한계(DEC-225)
  */
 export function sideViewSvg(p = {}) {
-  const { roomD, ceiling, screenH, bottom, near, far, eye } = p;
+  const { roomD, ceiling, screenH, bottom, near, far, eye, nearLimit } = p;
   const VW = 420, VMAX = 250, L = 46, Rm = 46, Tm = 26, B = 44;
   const top = bottom + screenH, depth = Math.max(roomD, far), hMax = Math.max(ceiling, top);
   const s = Math.min((VW - L - Rm) / depth, (VMAX - Tm - B) / hMax);
   const VH = Math.round(Tm + B + hMax * s);                    // 그림 높이는 내용만큼(넓은 방에서 빈 곳이 남지 않게)
   const ox = L + ((VW - L - Rm) - depth * s) / 2, floorY = VH - B;
   const X = d => ox + d * s, Y = h => floorY - h * s;
-  const rg = viewRanges({ screenH, near, far });
+  const rg = viewRanges({ screenH, near, far, nearLimit });
   const o = [open(VW, VH, `측면 보기. 화면 아래 ${f2(bottom)}m, 위 ${f2(top)}m, 눈높이 ${f2(eye)}m`)];
   const b0 = Math.min(rg.recNear, roomD), b1 = Math.min(rg.recFar, roomD);
   if (b1 > b0) o.push(rect(X(b0), Y(ceiling), (b1 - b0) * s, ceiling * s, 'dvZone view'));
@@ -120,19 +120,19 @@ export function frontViewSvg(p = {}) {
 
 /**
  * 상단 보기(평면도) — 위에서 본 방. 자리 구역 · 맨 앞줄/맨 뒷줄 · 끝자리 각도 · 고른 자리.
- * @param {object} p { roomW, roomD, screenW, screenH, near, far, seatSpan, pick } mm (pick = {x,d} 또는 null)
+ * @param {object} p { roomW, roomD, screenW, screenH, near, far, seatSpan, pick, nearLimit } mm (pick = {x,d} 또는 null)
  * @returns {string} SVG. 뿌리 요소의 data-cx · data-oy · data-s(px/mm) 로 누른 점을 방 좌표로 바꾼다.
  */
 export function planViewSvg(p = {}) {
-  const { roomW, roomD, screenW, screenH, near, far, seatSpan, pick } = p;
+  const { roomW, roomD, screenW, screenH, near, far, seatSpan, pick, nearLimit } = p;
   const R = VIEW_RULES, VW = 600, VMAX = 480, L = 50, Rm = 86, Tm = 30, B = 36;
   const depth = Math.max(roomD, far);
   const s = Math.min((VW - L - Rm) / roomW, (VMAX - Tm - B) / depth);
   const VH = Math.round(Tm + B + depth * s);
   const cx = L + (VW - L - Rm) / 2, oy = Tm, half = roomW / 2;
   const X = x => cx + x * s, Y = d => oy + d * s;
-  const cell = planCellSize(roomW, roomD), rows = planRows({ roomW, roomD, screenH, cell });
-  const rg = viewRanges({ screenH, near, far, roomW });
+  const cell = planCellSize(roomW, roomD), rows = planRows({ roomW, roomD, screenH, nearLimit, cell });
+  const rg = viewRanges({ screenH, near, far, roomW, nearLimit });
   const o = [open(VW, VH, `상단 보기. 방 가로 ${f2(roomW)}m, 깊이 ${f2(roomD)}m. 누르면 그 자리의 거리와 각도를 보여 줍니다`,
     ` data-cx="${n(cx)}" data-oy="${n(oy)}" data-s="${s}" data-room-w="${roomW}" data-room-d="${roomD}"`)];
   for (const r of rows) for (const u of r.runs) {
@@ -186,7 +186,7 @@ export function planViewSvg(p = {}) {
   }
   o.push(txt(X(-half) - 7, Y(roomD / 2) + 4, f2(roomD), 'dvDim', 'end'));
   o.push(line(X(-half), Y(depth) + 10, X(half), Y(depth) + 10, 'dvDimLine'), txt(X(0), Y(depth) + 25, f2(roomW)));
-  const info = pick ? seatInfo({ ...pick, screenW, screenH }) : null;
+  const info = pick ? seatInfo({ ...pick, screenW, screenH, nearLimit }) : null;
   if (info) {
     // 시야 부채꼴(DEC-220) — 고른 자리에서 화면 양 끝까지. 각도는 '고른 자리'의 화면 가로 각도(seatInfo)와 같은 값이다.
     const px = X(pick.x), py = Y(pick.d);
@@ -249,12 +249,12 @@ export const EH_SAMPLES = Object.freeze([
 ]);
 
 /**
- * @param {object} p { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick } mm
+ * @param {object} p { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick, nearLimit } mm
  * @returns {{seat:{x:number,d:number,picked:boolean}, camera:{x,y,z}, target:{x,y,z}, room:{w,d,h},
  *   screen:{w,h,bottom}, chairs:Array<{x:number,z:number}>, samples:Array, info:object}|null}
  */
 export function seatViewSpec(p = {}) {
-  const { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick } = p;
+  const { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick, nearLimit } = p;
   if (!(roomW > 0 && roomD > 0 && ceiling > 0 && screenW > 0 && screenH > 0 && near > 0 && far >= near)) return null;
   const picked = !!(pick && pick.d > 0);
   const seat = picked ? { x: pick.x, d: pick.d, picked } : { x: 0, d: Math.min(far, roomD), picked };   // 고르기 전: 맨 뒷줄 가운데
@@ -272,6 +272,6 @@ export function seatViewSpec(p = {}) {
     seat, camera: { x: seat.x, y: e, z: seat.d }, target: { x: 0, y: b + screenH / 2, z: 0 },
     room: { w: roomW, d: roomD, h: ceiling }, screen: { w: screenW, h: screenH, bottom: b },
     chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e })), viewerBody: VIEWER3D, samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100 })),
-    info: seatInfo({ x: seat.x, d: seat.d, screenW, screenH }),
+    info: seatInfo({ x: seat.x, d: seat.d, screenW, screenH, nearLimit }),
   };
 }

@@ -3,15 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { VIEW_RULES, screenFromInches, defaultSeatSpan, BDM_GUIDES, bdmDistance, bdmGuides, seatBdm }
+import { VIEW_RULES, screenFromInches, defaultSeatSpan, BDM_GUIDES, bdmDistance, bdmGuides, seatBdm, nearLimitMm }
   from '../src/display-calc.js';
 import { planViewSvg, bdmTableHtml } from '../src/display-views.js';
 import { bdmFarViewerM } from '../src/engine.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const s65 = screenFromInches(65);
+const NL = nearLimitMm({ kind: 'lcd', pixelMm: s65.h / 2160 });     // 65인치 4K 의 가장 가까운 자리 한계 1.29m (DEC-225)
 const P = { roomW: 5100, roomD: 5000, ceiling: 2700, screenW: s65.w, screenH: s65.h, bottom: 900,
-  near: 1800, far: 4500, eye: 1200, seatSpan: defaultSeatSpan(5100), pick: null };
+  near: 1800, far: 4500, eye: 1200, seatSpan: defaultSeatSpan(5100), pick: null, nearLimit: NL };
 const texts = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
 
 test('① BDM 기준선 넷 — 오너 자료의 %EH 2 · 2.5 · 3 · 4 = 화면 세로 × 4 · 5 · 6 · 8, LED 설계 엔진과 같은 식', () => {
@@ -38,7 +39,7 @@ test('② 이름 — × 5 는 권장(사내 기준), × 6 은 최대 시청거�
 
 test('③ 판정 기준은 그대로이고 ADM 은 넣지 않는다', () => {
   assert.equal(VIEW_RULES.farFactor, 6);
-  assert.equal(VIEW_RULES.nearFactor, 1.5);
+  assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 3);    // 가까운 자리는 DEC-225 에서 픽셀 기준으로 바꿨다
   const calc = read('../src/display-calc.js');
   const block = calc.slice(calc.indexOf('// ── BDM 시청거리 기준선'));
   assert.doesNotMatch(block, /3438|3,438/);

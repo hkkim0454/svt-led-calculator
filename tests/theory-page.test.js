@@ -53,7 +53,9 @@ test('② 코드 값 — 화면에 채우는 숫자가 계산 모듈의 상수 �
   assert.equal(text.premiumK, PREMIUM_NEAR_VIEW_K.toFixed(2));
   assert.equal(text.premiumK, '3.44');
   assert.equal(text.dcFar, String(DC.farFactor));
-  assert.equal(text.dcNear, String(DC.nearFactor));
+  assert.equal(text.dcArcMin, '3,438'); assert.equal(text.dcLedNear, String(DC.ledNearK));   // 가까운 자리 = 픽셀 기준(DEC-225)
+  assert.equal(text.dcNear, undefined);
+  for (const [k, v] of Object.entries(text)) assert.ok(v != null && !/undefined|NaN/.test(v), `${k} = ${v}`);
   assert.equal(text.dcWidth, String(DC.maxWidthAngle));
   assert.equal(text.seatOffBad, String(SEAT.offAxisBadDeg));
   assert.equal(text.seatEye, String(SEATED_EYE_MM));

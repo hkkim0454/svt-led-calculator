@@ -16,7 +16,8 @@ export const ASPECTS = Object.freeze({
 /** 판정 기준. 값을 바꾸려면 검사(tests/display-calc.test.js)와 근거(docs/audit.md)를 함께 고친다. */
 export const VIEW_RULES = Object.freeze({
   farFactor: 6,        // 가장 먼 자리 ≤ 화면 높이 × 6
-  nearFactor: 1.5,     // 가장 가까운 자리 ≥ 화면 높이 × 1.5
+  nearArcMin: 3438,    // LCD(TV · 모니터 · 사이니지): 가장 가까운 자리 ≥ 픽셀 간격(mm) × 3,438 — 1분각, 1 ÷ tan(1′) (DEC-225)
+  ledNearK: 3,         // LED: 가장 가까운 자리(m) ≥ 피치(mm) × 3 — 오너 기준 '최소 시청거리' (DEC-225)
   maxWidthAngle: 60,   // 맨 앞자리에서 화면 가로가 차지하는 각도(°) 상한
   maxLookUp: 30,       // 맨 앞자리에서 화면 위끝을 올려다보는 각도(°) 상한
   maxSideAngle: 45,    // 맨 앞줄 끝자리의 가로 각도(°) 권장 상한
@@ -25,8 +26,39 @@ export const VIEW_RULES = Object.freeze({
   wallMargin: 500,     // 좌석 폭 자동값 = 방 가로 − 양쪽 벽 여유(각 500mm)
 });
 
+/** TV · 모니터 해상도 목록 — [가로, 세로]. 사이니지는 모델 자료의 해상도를 쓴다. */
+export const RESOLUTIONS = Object.freeze({
+  FHD: Object.freeze([1920, 1080]),
+  '4K': Object.freeze([3840, 2160]),
+  '8K': Object.freeze([7680, 4320]),
+});
+
 const DEG = 180 / Math.PI;
 const pos = v => Number.isFinite(v) && v > 0;
+
+/**
+ * LCD 픽셀 간격(mm) = 유효 화면 세로 ÷ 세로 해상도 (DEC-225).
+ *   유효 화면 세로는 대각(diagMm)과 해상도의 화면비로 구한다 — 사이니지의 바깥 크기에는 베젤이 들어 있어서다.
+ *   대각이 없으면 screenH(화면 세로)를 그대로 쓴다. 해상도가 없으면 null.
+ */
+export function lcdPixelMm({ diagMm, resW, resH, screenH } = {}) {
+  if (!pos(resH)) return null;
+  const activeH = (pos(diagMm) && pos(resW)) ? diagMm * resH / Math.hypot(resW, resH) : screenH;
+  return pos(activeH) ? activeH / resH : null;
+}
+
+/**
+ * 가장 가까운 자리 한계(mm) — 픽셀이 보이지 않는 거리 (DEC-225).
+ *   LED  : 피치(mm) × 3 = 거리(m)              → pixelMm × ledNearK × 1000
+ *   LCD  : 픽셀 간격(mm) × 3,438(1분각)          → 4K 는 화면 세로 × 1.59, FHD 는 × 3.18 과 같다
+ * @param {{kind:'led'|'lcd', pixelMm:number}} p  pixelMm = LED 피치 또는 LCD 픽셀 간격(화면 세로 ÷ 세로 해상도)
+ * @returns {number|null}
+ */
+export function nearLimitMm({ kind, pixelMm } = {}) {
+  if (!pos(pixelMm)) return null;
+  const mm = kind === 'led' ? pixelMm * VIEW_RULES.ledNearK * 1000 : pixelMm * VIEW_RULES.nearArcMin;
+  return Math.round(mm * 1e6) / 1e6;     // 1.26 × 3000 = 3780.0000000000005 같은 부동소수 꼬리를 지운다 — 3.78m 입력이 경계에서 떨어지지 않게
+}
 
 /** 대각 인치 + 영상비 → 화면 가로 · 세로(mm). 순수 기하다(제품 스펙을 지어내지 않는다). */
 export function screenFromInches(inches, aspect = '16:9') {
@@ -48,12 +80,14 @@ export function defaultSeatSpan(roomW) {
 
 const m2 = mm => (mm / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 const deg = v => String(Math.round(v));
+const mmTxt = v => v.toLocaleString('ko-KR', { maximumFractionDigits: 3 });
 
 /**
  * 보기 판정 여섯 가지.
- * @param {object} p  { screenW, screenH, bottom, ceiling, near, far, eye, seatSpan } — 모두 mm
+ * @param {object} p  { screenW, screenH, bottom, ceiling, near, far, eye, seatSpan, pixelKind, pixelMm, resLabel } — 길이는 모두 mm
  *   screenW·screenH 화면 가로 · 세로 / bottom 바닥~화면 아래 / ceiling 천장 높이
  *   near·far 화면에서 가장 가까운 · 먼 자리까지 / eye 앉은 눈높이 / seatSpan 맨 앞줄 좌석 전체 폭
+ *   pixelKind 'led' | 'lcd' / pixelMm LED 피치 또는 LCD 픽셀 간격 / resLabel 판정 문구에 붙이는 해상도 이름(LCD, 선택)
  * @returns {{ok:boolean, error?:string, checks?:Array, passed?:number, values?:object}}
  */
 export function viewChecks(p = {}) {
@@ -62,19 +96,23 @@ export function viewChecks(p = {}) {
   if (!pos(near) || !pos(far)) return { ok: false, error: '시청 범위(가까운 자리 · 먼 자리)를 입력해 주세요.' };
   if (near > far) return { ok: false, error: '가까운 자리가 먼 자리보다 멀게 입력되어 있습니다.' };
   if (!pos(ceiling)) return { ok: false, error: '천장 높이를 입력해 주세요.' };
+  const led = p.pixelKind === 'led', px = Number(p.pixelMm);
+  if (!pos(px)) return { ok: false, error: led ? 'LED 피치를 입력해 주세요.' : '화면 해상도를 확인해 주세요.' };
   const R = VIEW_RULES;
   const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
   const span = Math.max(0, Number(seatSpan) || 0);
   const top = b + screenH;
-  const farLimit = screenH * R.farFactor, nearLimit = screenH * R.nearFactor;
+  const farLimit = screenH * R.farFactor, nearLimit = nearLimitMm({ kind: led ? 'led' : 'lcd', pixelMm: px });
+  const nearBasis = led ? `피치 ${mmTxt(px)}mm × ${R.ledNearK}`
+    : `${p.resLabel ? `${p.resLabel} ` : ''}픽셀 간격 ${mmTxt(px)}mm × ${R.nearArcMin.toLocaleString('ko-KR')}(1분각)`;
   const widthAngle = 2 * Math.atan(screenW / 2 / near) * DEG;
   const lookUp = Math.max(0, Math.atan((top - e) / near) * DEG);
   const sideAngle = Math.atan(span / 2 / near) * DEG;
   const checks = [
     { id: 'far', label: '가장 먼 자리에서 읽히는지', pass: far <= farLimit,
       detail: `${m2(far)}m ${far <= farLimit ? '≤' : '>'} 화면 높이 ${m2(screenH)}m × ${R.farFactor}배(${m2(farLimit)}m)` },
-    { id: 'near', label: '가장 가까운 자리가 너무 가깝지 않은지', pass: near >= nearLimit,
-      detail: `${m2(near)}m ${near >= nearLimit ? '≥' : '<'} 화면 높이 × ${R.nearFactor}(${m2(nearLimit)}m)` },
+    { id: 'near', label: '가장 가까운 자리에서 픽셀이 보이지 않는지', pass: near >= nearLimit,
+      detail: `${m2(near)}m ${near >= nearLimit ? '≥' : '<'} ${nearBasis} (${m2(nearLimit)}m)` },
     { id: 'width', label: '맨 앞자리에서 한눈에 들어오는지', pass: widthAngle <= R.maxWidthAngle,
       detail: `맨 앞자리에서 화면 가로 ${deg(widthAngle)}° (${R.maxWidthAngle}° 이하)` },
     { id: 'lookup', label: '올려다보는 각도', pass: lookUp <= R.maxLookUp,
@@ -94,14 +132,14 @@ export function viewChecks(p = {}) {
 
 /**
  * 결과 요약에 쓰는 값 — 권장 자리 범위와 좌우 폭(편한 45° / 볼 수 있는 60°, 방 가로로 제한).
- * @param {object} p { screenH, near, far, roomW } mm
+ * @param {object} p { screenH, near, far, roomW, nearLimit } mm — nearLimit 은 nearLimitMm() 의 값
  */
-export function viewRanges({ screenH, near, far, roomW } = {}) {
-  if (!pos(screenH) || !pos(near) || !pos(far)) return null;
+export function viewRanges({ screenH, near, far, roomW, nearLimit } = {}) {
+  if (!pos(screenH) || !pos(near) || !pos(far) || !pos(nearLimit)) return null;
   const R = VIEW_RULES, half = pos(roomW) ? roomW / 2 : Infinity;
   const at = (d, a) => Math.min(half, d * Math.tan(a / DEG));
   return {
-    recNear: screenH * R.nearFactor, recFar: screenH * R.farFactor,
+    recNear: nearLimit, recFar: screenH * R.farFactor,
     front: { comfort: at(near, R.comfortAngle), view: at(near, R.viewAngle) },
     back: { comfort: at(far, R.comfortAngle), view: at(far, R.viewAngle) },
   };
@@ -111,15 +149,16 @@ export function viewRanges({ screenH, near, far, roomW } = {}) {
 // 새 기준을 만들지 않는다 — 위의 VIEW_RULES(권장 거리 · 편한 45° · 볼 수 있는 60°)를 자리 하나에 적용할 뿐이다.
 
 /**
- * 자리 하나의 구역. x = 화면 가운데에서 옆으로(mm, 부호 무관), d = 화면 벽에서 떨어진 거리(mm).
+ * 자리 하나의 구역. x = 화면 가운데에서 옆으로(mm, 부호 무관), d = 화면 벽에서 떨어진 거리(mm),
+ *   nearLimit = 가장 가까운 자리 한계(mm, nearLimitMm() 의 값).
  * @returns {'comfort'|'view'|'near'|'far'|'side'}
  *   comfort 편한 자리(권장 거리 안 · 45° 이내) / view 볼 수 있는 자리(권장 거리 안 · 60° 이내)
  *   near 너무 가까움 / far 너무 멂 / side 너무 비스듬함 — 뒤의 셋은 '권장 범위 밖'이다.
  */
-export function seatZone({ x, d, screenH } = {}) {
+export function seatZone({ x, d, screenH, nearLimit } = {}) {
   const R = VIEW_RULES;
-  if (!pos(screenH) || !pos(d)) return 'near';
-  if (d < screenH * R.nearFactor) return 'near';
+  if (!pos(screenH) || !pos(d) || !pos(nearLimit)) return 'near';
+  if (d < nearLimit) return 'near';
   if (d > screenH * R.farFactor) return 'far';
   const a = Math.atan(Math.abs(Number(x) || 0) / d) * DEG;
   return a <= R.comfortAngle ? 'comfort' : a <= R.viewAngle ? 'view' : 'side';
@@ -140,15 +179,15 @@ export function planCellSize(roomW, roomD, maxCells = 40) {
  * 좌표: x 는 화면 가운데가 0(왼쪽 −, 오른쪽 +), d 는 화면 벽이 0.
  * @returns {Array<{d0:number,d1:number,runs:Array<{x0:number,x1:number,zone:'comfort'|'view'|'out'}>}>}
  */
-export function planRows({ roomW, roomD, screenH, cell } = {}) {
-  if (!pos(roomW) || !pos(roomD) || !pos(screenH)) return [];
+export function planRows({ roomW, roomD, screenH, nearLimit, cell } = {}) {
+  if (!pos(roomW) || !pos(roomD) || !pos(screenH) || !pos(nearLimit)) return [];
   const c = pos(cell) ? cell : planCellSize(roomW, roomD);
   const half = roomW / 2, nx = Math.ceil(roomW / c - 1e-9), ny = Math.ceil(roomD / c - 1e-9);
   const left = -nx * c / 2, rows = [];
   for (let j = 0; j < ny; j++) {
     const runs = [];
     for (let i = 0; i < nx; i++) {
-      const zone = zoneGroup(seatZone({ x: left + (i + 0.5) * c, d: (j + 0.5) * c, screenH }));
+      const zone = zoneGroup(seatZone({ x: left + (i + 0.5) * c, d: (j + 0.5) * c, screenH, nearLimit }));
       const x0 = Math.max(-half, left + i * c), x1 = Math.min(half, left + (i + 1) * c);
       const last = runs[runs.length - 1];
       if (last && last.zone === zone) last.x1 = x1; else runs.push({ x0, x1, zone });
@@ -160,11 +199,11 @@ export function planRows({ roomW, roomD, screenH, cell } = {}) {
 
 /**
  * 고른 자리 하나의 값 — 구역 · 가운데 기준 각도 · 그 자리에서 화면 가로가 차지하는 각도.
- * @param {object} p { x, d, screenW, screenH } mm
+ * @param {object} p { x, d, screenW, screenH, nearLimit } mm
  */
-export function seatInfo({ x, d, screenW, screenH } = {}) {
+export function seatInfo({ x, d, screenW, screenH, nearLimit } = {}) {
   if (!pos(d) || !pos(screenW) || !pos(screenH)) return null;
-  const sx = Number(x) || 0, zone = seatZone({ x: sx, d, screenH });
+  const sx = Number(x) || 0, zone = seatZone({ x: sx, d, screenH, nearLimit });
   return {
     zone, group: zoneGroup(zone), distance: d, offset: sx,
     offAxis: Math.atan(Math.abs(sx) / d) * DEG,
