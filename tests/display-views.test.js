@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { VIEW_RULES, screenFromInches, defaultSeatSpan, viewRanges, seatZone, zoneGroup, planCellSize, planRows, seatInfo }
   from '../src/display-calc.js';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText } from '../src/display-views.js';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, rowEndAngles, bdmTableHtml } from '../src/display-views.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const near1 = (a, b, tol = 0.05) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
@@ -90,7 +90,7 @@ test('⑥ 상단 보기 — 기준 예의 숫자: 맨 앞 ±1.8 / ±2.55 · 맨 
   assert.equal(t.filter(x => x === '49°').length, 2); assert.equal(t.filter(x => x === '24°').length, 2);
   // 끝자리 = 방 가로에서 양쪽 벽 여유 0.5m 를 뺀 ±2.05m(기존 규칙) → 앞줄 48.7° · 뒷줄 24.5°
   for (const v of ['1.80', '4.50', '5.00', '5.10']) assert.ok(t.includes(v), v);
-  // 맨 앞줄 끝자리 49° 는 판정(45° 이하 권장)과 같이 '확인 필요' 색, 맨 뒷줄은 판정 대상이 아니다
+  // 맨 앞줄 끝자리 49° 는 45 ~ 60° 구간이라 주황(warn), 맨 뒷줄 24° 는 45° 이하라 검정이다(구간별 색, DEC-225)
   assert.equal([...svg.matchAll(/class="dvSeat warn"/g)].length, 2);
   assert.equal([...svg.matchAll(/class="dvSeat"/g)].length, 2);
   assert.equal(VIEW_RULES.maxSideAngle, 45);
@@ -256,4 +256,47 @@ test('⑯ 화면 계약 — 앉은 관객 켜기/끄기 칸, 3D 는 관객 치�
   for (const [k, v] of [['bdm2', '#0B7A43'], ['bdm25', '#1F5FC4'], ['bdm3', '#D2470C'], ['bdm4', '#7A808A']]) {
     assert.match(css, new RegExp(`--${k}:${v}`)); assert.match(g3, new RegExp(`${k}: '${v}'`));
   }
+});
+
+// ── 끝자리 각도의 구간별 색과 설명 (DEC-225) ─────────────────────────────────────────────
+// 오너 질문 '69도 47도는 무슨 뜻이야?' — 숫자만 있고 뜻이 없었고, 맨 뒷줄은 45° 를 넘어도 색이 바뀌지 않았다.
+test('⑰ 끝자리 각도 — 두 줄 모두 구간별 색(45° 이하 검정 · 60° 이하 주황 · 그 밖 빨강)이고, 기준은 VIEW_RULES 다', () => {
+  // 오너 화면과 같은 값: 방 가로 10.6m · 끝자리 ±4.75m · 맨 앞줄 1.8m → 69°, 맨 뒷줄 4.5m → 47°
+  const big = { roomW: 10600, seatSpan: 9500, near: 1800, far: 4500 };
+  const e = rowEndAngles(big);
+  assert.equal(e.end, 4750);
+  assert.deepEqual(e.rows.map(r => [r.name, Math.round(r.angle), r.grade, r.label]),
+    [['맨 앞줄', 69, 'out', '권장 범위 밖'], ['맨 뒷줄', 47, 'warn', '볼 수 있는 자리']]);
+  // 경계 — 기준 값과 같으면 안쪽 구간이다(판정 viewChecks 의 '이하'와 같은 방향).
+  const at = deg => rowEndAngles({ roomW: 99000, seatSpan: 2 * 1000 * Math.tan(deg * Math.PI / 180), near: 1000, far: 1000 }).rows[0].grade;
+  assert.equal(at(VIEW_RULES.comfortAngle - 0.01), ''); assert.equal(at(VIEW_RULES.comfortAngle + 0.01), 'warn');
+  assert.equal(at(VIEW_RULES.viewAngle - 0.01), 'warn'); assert.equal(at(VIEW_RULES.viewAngle + 0.01), 'out');
+  assert.equal(VIEW_RULES.comfortAngle, 45); assert.equal(VIEW_RULES.viewAngle, 60);
+  // 도면 — 점과 숫자가 같은 색 표식을 쓴다. 맨 뒷줄도 색이 바뀐다.
+  const svg = planViewSvg({ ...P, ...big, roomD: 14000 });
+  assert.equal([...svg.matchAll(/class="dvSeat out"/g)].length, 2);
+  assert.equal([...svg.matchAll(/class="dvSeat warn"/g)].length, 2);
+  assert.equal([...svg.matchAll(/class="dvLabel out"[^>]*>69°</g)].length, 2);
+  assert.equal([...svg.matchAll(/class="dvLabel warn"[^>]*>47°</g)].length, 2);
+  // 끝자리가 없으면(자리 폭 0) 점 · 숫자 · 표의 설명이 모두 없다.
+  assert.deepEqual(rowEndAngles({ ...big, seatSpan: 0 }), { end: 0, rows: [] });
+});
+
+test('⑱ 끝자리 각도의 뜻 — 옆 표의 맨 앞줄 · 맨 뒷줄에 각도와 구간을 적고, 범례가 색을 풀어 준다', () => {
+  const h = bdmTableHtml({ screenH: 1690, roomD: 14000, near: 1800, far: 4500, roomW: 10600, seatSpan: 9500 });
+  assert.match(h, /<span class="dcEnd out">끝자리 69° · 권장 범위 밖<\/span>/);
+  assert.match(h, /<span class="dcEnd warn">끝자리 47° · 볼 수 있는 자리<\/span>/);
+  // 45° 이하는 색 표식 없이 '편한 자리'
+  assert.match(bdmTableHtml({ screenH: s65.h, roomD: 5000, near: 3000, far: 4500, roomW: 5100, seatSpan: 2000 }),
+    /<span class="dcEnd">끝자리 18° · 편한 자리<\/span>/);
+  // 방 가로를 주지 않으면(옛 호출) 표는 이전 그대로다.
+  assert.doesNotMatch(bdmTableHtml({ screenH: s65.h, roomD: 5000, near: 1800, far: 4500 }), /dcEnd/);
+  // 화면 — 표에 방 가로와 자리 폭을 넘기고, 범례와 색 규칙이 있다.
+  assert.match(read('../src/display-app.js'), /bdmTableHtml\(\{ screenH: scr\.h, roomD, near, far, roomW, seatSpan \}\)/);
+  assert.match(read('../src/display.html'), /줄 끝 점과 숫자 = 끝자리의 가운데 기준 각도 · 검정 45° 이하 · 주황 45 ~ 60° · 빨강 60° 초과/);
+  const css = read('../src/display.css');
+  assert.match(css, /\.dvSeat\.out\{fill:var\(--vp-no\)\}/); assert.match(css, /\.dvLabel\.out\{fill:var\(--vp-no-ink\)\}/);
+  assert.match(css, /\.dcEnd\.warn\{color:var\(--vp-cond-ink\)\}/); assert.match(css, /\.dcEnd\.out\{color:var\(--vp-no-ink\)\}/);
+  // 위쪽 '여섯 가지 기준' 판정은 그대로다 — 맨 앞줄 45° 이하.
+  assert.equal(VIEW_RULES.maxSideAngle, 45);
 });
