@@ -171,3 +171,41 @@ export function seatInfo({ x, d, screenW, screenH } = {}) {
     widthAngle: (Math.atan((sx + screenW / 2) / d) - Math.atan((sx - screenW / 2) / d)) * DEG,
   };
 }
+
+// ── BDM 시청거리 기준선 — 오너 자료 「디스플레이 산출」 'ADM,BDM공식' 시트의 BDM 표 (DEC-216) ───────────────
+// **판정 기준이 아니다.** 위의 판정 여섯 가지(VIEW_RULES)는 그대로 두고, 상단 보기에 기준선과 수치를 보여 주기만 한다.
+//   BDM: FV = IH × 200 × %EH   (engine.js 의 bdmFarViewerM 과 같은 식 — 검사가 두 값을 대조한다)
+//   IH 는 화면 세로(mm), FV 는 그 %EH 글자가 읽히는 가장 먼 거리(mm). ADM 은 오너 지시로 넣지 않는다.
+
+/** 기준선 목록(%EH). key 는 판정 기준 '가장 먼 자리 ≤ 화면 높이 × 6' 과 같은 선이다. */
+export const BDM_GUIDES = Object.freeze([
+  Object.freeze({ id: 'bdm2', eh: 2, name: '최적 시청거리', short: '최적' }),
+  Object.freeze({ id: 'bdm25', eh: 2.5, name: '권장 시청거리(사내 기준)', short: '권장' }),
+  Object.freeze({ id: 'bdm3', eh: 3, name: '최대 시청거리 한계', short: '최대 한계', key: true }),
+  Object.freeze({ id: 'bdm4', eh: 4, name: '큰 글씨 전용 · 한계 밖', short: '큰 글씨 전용' }),
+]);
+
+/** BDM 식 — 화면 세로(mm)와 %EH → 가장 먼 거리(mm). */
+export const bdmDistance = (screenH, eh) => screenH * 200 * eh / 100;
+
+/**
+ * 화면 세로(mm)에 맞춘 BDM 기준선 — 가까운 순서. factor = 화면 세로의 몇 배, inRoom = 방 깊이(roomD) 안인지.
+ * @returns {Array<{id,eh,name,short,key,factor,d,inRoom}>}
+ */
+export function bdmGuides({ screenH, roomD } = {}) {
+  if (!pos(screenH)) return [];
+  const lim = pos(roomD) ? roomD : Infinity;
+  return BDM_GUIDES.map(g => {
+    const d = bdmDistance(screenH, g.eh);
+    return { ...g, key: !!g.key, factor: 2 * g.eh, d, inRoom: d <= lim };
+  });
+}
+
+/**
+ * 자리 하나의 BDM 값 — 화면 세로의 몇 배인지(multiple)와, 그 자리에서 읽히려면 글자가 화면 세로의 몇 %(EH) 이상이어야
+ * 하는지(ehPercent). BDM 식을 거꾸로 푼 것이다(%EH = FV ÷ (IH × 200) × 100).
+ */
+export function seatBdm({ d, screenH } = {}) {
+  if (!pos(d) || !pos(screenH)) return null;
+  return { multiple: d / screenH, ehPercent: d / (screenH * 200) * 100 };
+}
