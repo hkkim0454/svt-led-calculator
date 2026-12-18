@@ -58,6 +58,8 @@
   --seg-track:rgba(118,118,128,.14);
   --seg-thumb:#FFFFFF;
   --seg-thumb-shadow:0 3px 8px rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.10);
+  --seg-on:#1C1C1E;      /* 선택된 칸 바탕 (DEC-215) — 글자 색과 같은 계열이라 새 색이 늘지 않는다 */
+  --seg-on-ink:#FFFFFF;
 
   --shadow-card:0 1px 2px rgba(20,26,40,.04), 0 18px 48px -20px rgba(20,26,40,.28);
   --shadow-pop:0 30px 80px -20px rgba(20,26,40,.45);
@@ -107,6 +109,8 @@
     --seg-track:rgba(118,118,128,.24);
     --seg-thumb:#636366;
     --seg-thumb-shadow:0 3px 8px rgba(0,0,0,.4);
+    --seg-on:#F5F5F7;      /* 어두운 화면에서는 밝게 뒤집는다 */
+    --seg-on-ink:#1C1C1E;
 
     --shadow-card:0 1px 2px rgba(0,0,0,.5), 0 24px 60px -24px rgba(0,0,0,.7);
     --shadow-pop:0 40px 90px -20px rgba(0,0,0,.8);
@@ -246,7 +250,8 @@ input:focus{outline:none;background:var(--field-fill-focus);box-shadow:0 0 0 4px
   transition:background .18s, color .18s, box-shadow .18s;
 }
 .seg button:hover{background:transparent}
-.seg button.on{background:var(--seg-thumb);color:var(--ink);box-shadow:var(--seg-thumb-shadow)}
+/* 선택된 쪽은 진한 바탕 + 뒤집은 글자 — 흰 바탕만으로는 구분이 약했다 (DEC-215) */
+.seg button.on{background:var(--seg-on);color:var(--seg-on-ink);box-shadow:none}
 
 .rowbtns{margin-top:14px;display:flex;flex-wrap:wrap;gap:9px}
 .rowbtns .tiny{min-width:0}
