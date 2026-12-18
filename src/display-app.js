@@ -3,7 +3,8 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges } from './display-calc.js?v=506';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo } from './display-calc.js?v=507';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText } from './display-views.js?v=507';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -14,11 +15,12 @@ const m2 = mm => fmt(mm / 1000, 2);
 
 const STATE_KEY = 'svtled_display_v1';     // 이 탭의 입력값(새로 고쳐도 남게)
 const LED_LAST_KEY = 'svtled_last_v1';     // LED 설계의 마지막 상태 — **읽기만** 한다
-const FIELDS = ['dcRoomW', 'dcCeiling', 'dcNear', 'dcFar', 'dcEye', 'dcSeatSpan', 'dcKind', 'dcModel',
+const FIELDS = ['dcRoomW', 'dcRoomD', 'dcCeiling', 'dcNear', 'dcFar', 'dcEye', 'dcSeatSpan', 'dcKind', 'dcModel',
   'dcInches', 'dcAspect', 'dcLedW', 'dcLedH', 'dcBottom'];
 
 const STANDALONE = SIGNAGE_MODELS.filter(m => m.category === 'standalone_signage'
   && m.physical.widthMm != null && m.physical.heightMm != null);
+let pick = null;                            // 상단 보기에서 고른 자리 { x, d } (mm). 저장하지 않는다.
 const inchOf = m => (m.model && /(\d+)/.test(m.model)) ? parseInt(m.model.match(/(\d+)/)[1], 10)
   : (m.display?.screenSizeCm != null ? Math.round(m.display.screenSizeCm / 2.54) : null);
 
@@ -62,8 +64,10 @@ function render() {
   if (!res.ok) {
     err.hidden = false; err.textContent = res.error;
     list.innerHTML = ''; score.innerHTML = ''; $('#dcMetrics').innerHTML = ''; $('#dcSummary').innerHTML = '';
+    $('#dcViews').hidden = true;
     return;
   }
+  renderViews({ scr, roomW, near, far, bottom, seatSpan, ceiling: num($('#dcCeiling').value) * 1000, eye: num($('#dcEye').value) * 1000 });
   err.hidden = true;
   score.innerHTML = `<b>${res.passed}</b><span>/ ${res.checks.length} 충족</span>`;
   list.innerHTML = res.checks.map(c => `<li class="dcCheck ${c.pass ? 'ok' : 'warn'}" data-check="${c.id}">`
@@ -86,6 +90,46 @@ function render() {
   $('#dcSummary').innerHTML = lines.map((t, i) => `<li><i>(${i + 1})</i><span>${t}</span></li>`).join('');
 }
 
+/** 도면 세 가지와 고른 자리. 그림은 display-views.js 가 만든 SVG 를 그대로 넣는다. */
+function renderViews({ scr, roomW, near, far, bottom, seatSpan, ceiling, eye }) {
+  const dIn = num($('#dcRoomD').value) * 1000, roomD = dIn > 0 ? dIn : far + 500;
+  const note = $('#dcViewNote'), notes = [];
+  if (!(dIn > 0)) notes.push('방 깊이가 비어 있어, 가장 먼 자리보다 0.5 m 깊은 방으로 그렸습니다.');
+  else if (far > dIn) notes.push(`가장 먼 자리(${m2(far)} m)가 방 깊이(${m2(dIn)} m)보다 멉니다. 방 깊이나 시청 범위를 확인해 주세요.`);
+  if (scr.w > roomW) notes.push(`화면 가로(${m2(scr.w)} m)가 방 가로(${m2(roomW)} m)보다 넓습니다.`);
+  note.hidden = !notes.length; note.textContent = notes.join(' ');
+  if (pick && (Math.abs(pick.x) > roomW / 2 || pick.d > roomD)) pick = null;      // 방이 줄어 자리가 밖으로 나가면 지운다
+  const p = { roomW, roomD, ceiling, screenW: scr.w, screenH: scr.h, bottom, near, far, eye, seatSpan, pick };
+  $('#dcViews').hidden = false;
+  $('#dcSide').innerHTML = sideViewSvg(p);
+  $('#dcFront').innerHTML = frontViewSvg(p);
+  $('#dcPlan').innerHTML = planViewSvg(p);
+  const info = pick ? seatInfo({ ...pick, screenW: scr.w, screenH: scr.h }) : null;
+  $('#dcPickClear').hidden = !info;
+  if (!info) {
+    $('#dcPick').innerHTML = '<b>고른 자리</b><div class="dcPickEmpty">도면에서 자리를 누르면 거리와 각도를 보여 줍니다.</div>';
+    return;
+  }
+  const z = zoneText(info.zone), off = Math.abs(info.offset);
+  const where = off < 50 ? '화면 가운데 줄' : `가운데에서 ${info.offset < 0 ? '왼쪽' : '오른쪽'}으로 <b>${m2(off)} m</b>`;
+  $('#dcPick').innerHTML = `<b>고른 자리</b> <span class="dcTag ${z.tone}">${esc(z.label)}</span>`
+    + `<div>화면에서 <b>${m2(info.distance)} m</b> · ${where}</div>`
+    + `<div>가운데 기준 각도 <b>${fmt(info.offAxis)}°</b></div>`
+    + `<div>화면 가로가 차지하는 각도 <b>${fmt(info.widthAngle)}°</b></div>`;
+}
+
+/** 상단 보기를 누른 점 → 방 좌표(mm). 방 밖이면 null. */
+function pickFromEvent(e) {
+  const svg = $('#dcPlan svg');
+  if (!svg || !svg.getScreenCTM) return null;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse()), ds = svg.dataset, s = Number(ds.s);
+  if (!(s > 0)) return null;
+  const x = (q.x - Number(ds.cx)) / s, d = (q.y - Number(ds.oy)) / s;
+  if (Math.abs(x) > Number(ds.roomW) / 2 || d <= 0 || d > Number(ds.roomD)) return null;
+  return { x: Math.round(x / 50) * 50, d: Math.max(50, Math.round(d / 50) * 50) };
+}
+
 function saveState() {
   try { localStorage.setItem(STATE_KEY, JSON.stringify(Object.fromEntries(FIELDS.map(id => [id, $('#' + id).value])))); } catch { /* 비공개 창 */ }
 }
@@ -102,7 +146,7 @@ function restoreState() {
   } catch { /* 저장값이 깨졌으면 기본값으로 */ }
 }
 
-/** LED 설계 탭의 마지막 공간 값(가로 · 천장 · 하단 높이)을 가져온다. 읽기만 한다. */
+/** LED 설계 탭의 마지막 공간 값(가로 · 깊이 · 천장 · 하단 높이)을 가져온다. 읽기만 한다. */
 function importFromLed() {
   const note = $('#dcImportNote');
   let s = null;
@@ -114,7 +158,9 @@ function importFromLed() {
   $('#dcRoomW').value = String(Number(s.spaceW) / 1000);
   $('#dcCeiling').value = String(Number(s.spaceH) / 1000);
   if (Number(s.baseHeight) >= 0) $('#dcBottom').value = String(Math.round(Number(s.baseHeight)));
-  note.textContent = `가져왔습니다: 가로 ${m2(s.spaceW)} m · 천장 ${m2(s.spaceH)} m · 하단 ${fmt(s.baseHeight || 0)} mm`;
+  const hasD = Number(s.spaceD) > 0;                       // LED 설계에서 깊이를 비워 두었으면(자동) 지금 값을 그대로 둔다
+  if (hasD) $('#dcRoomD').value = String(Number(s.spaceD) / 1000);
+  note.textContent = `가져왔습니다: 가로 ${m2(s.spaceW)} m${hasD ? ` · 깊이 ${m2(s.spaceD)} m` : ''} · 천장 ${m2(s.spaceH)} m · 하단 ${fmt(s.baseHeight || 0)} mm`;
   saveState(); render();
 }
 
@@ -127,4 +173,6 @@ for (const id of FIELDS) {
   $('#' + id).addEventListener('change', () => { saveState(); render(); });
 }
 $('#dcImport').addEventListener('click', importFromLed);
+$('#dcPlan').addEventListener('click', e => { const p = pickFromEvent(e); if (p) { pick = p; render(); } });
+$('#dcPickClear').addEventListener('click', () => { pick = null; render(); });
 render();
