@@ -61,7 +61,8 @@ test('타일 모드에서는 관리 버튼을 숨기고, 관리 모드에서는 
   assert.match(css, /^#modelList:not\(\.manage\) \.msize\{display:block;/m);
   // 타일 규칙은 전부 #modelList 에 한정한다 — '기존 모델 추가' 창의 목록(.loadRow)에는 닿지 않는다.
   const head = css.indexOf('02 모델 목록 — 타일로 고르기');
-  const block = css.slice(css.indexOf('*/', head) + 2);        // 설명 주석 다음의 규칙만 본다
+  const from = css.indexOf('*/', head) + 2, next = css.indexOf('/* ──', from);   // 설명 주석 다음부터, 다음 구역 머리 전까지만 본다
+  const block = css.slice(from, next < 0 ? undefined : next);
   const selectors = [...block.matchAll(/^([^{}\n/]+)\{/gm)].map(m => m[1]);
   assert.ok(selectors.length >= 12);
   for (const s of selectors) {

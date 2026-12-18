@@ -31,7 +31,7 @@ test('② 기준 예 — 여섯 가지 가운데 옆자리 각도만 확인 필�
   assert.equal(r.passed, 5);
   assert.equal(byId(r, 'far').pass, true);       // 4.5m ≤ 0.81 × 6 = 4.86m
   near1(r.values.farLimit, 4856.6, 0.1);
-  assert.equal(byId(r, 'near').pass, true);      // 1.8m ≥ 4K 픽셀 0.375mm × 3,438 = 1.29m (DEC-226)
+  assert.equal(byId(r, 'near').pass, true);      // 1.8m ≥ 4K 픽셀 0.375mm × 3,438 = 1.29m (DEC-227)
   near1(r.values.nearLimit, 1288.3, 0.1);
   assert.equal(byId(r, 'near').label, '가장 가까운 자리에서 픽셀이 보이지 않는지');
   assert.match(byId(r, 'near').detail, /1\.8m ≥ 4K 픽셀 간격 0\.375mm × 3,438\(1분각\) \(1\.29m\)/);
@@ -48,7 +48,7 @@ test('② 기준 예 — 여섯 가지 가운데 옆자리 각도만 확인 필�
 
 test('③ 경계 — 기준과 꼭 같으면 충족, 조금 넘으면 확인 필요', () => {
   const h = 1000, w = 1000;
-  // 가까운 자리 경계는 LED 피치 0.5mm → 0.5 × 3 = 1.5m 로 잰다(DEC-226).
+  // 가까운 자리 경계는 LED 피치 0.5mm → 0.5 × 3 = 1.5m 로 잰다(DEC-227).
   const at = o => viewChecks({ screenW: w, screenH: h, bottom: 0, ceiling: 3000, near: 2000, far: 6000, eye: 1200, seatSpan: 0,
     pixelKind: 'led', pixelMm: 0.5, ...o });
   assert.equal(byId(at({ far: 6000 }), 'far').pass, true);
@@ -101,7 +101,7 @@ test('⑤ 권장 자리 · 좌우 폭 — 가까운 자리 한계 ~ 화면 높�
   assert.equal(defaultSeatSpan(5100), 4100);
   assert.equal(defaultSeatSpan(600), 0);
   assert.equal(VIEW_RULES.farFactor, 6); assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 3);
-  assert.equal(VIEW_RULES.nearFactor, undefined);    // 화면 세로 × 1.5 는 DEC-226 에서 없앴다
+  assert.equal(VIEW_RULES.nearFactor, undefined);    // 화면 세로 × 1.5 는 DEC-227 에서 없앴다
   assert.equal(VIEW_RULES.maxWidthAngle, 60); assert.equal(VIEW_RULES.maxLookUp, 30); assert.equal(VIEW_RULES.maxSideAngle, 45);
 });
 
@@ -174,7 +174,7 @@ test('⑨ LED 설계에서 구성한 화면 적용 — LED 설계가 적어 둔 
   assert.match(app, /const a = \(applied && applied\.w === w && applied\.h === h\) \? applied : null;/);
 });
 
-test('⑨ 가장 가까운 자리 = 픽셀이 보이지 않는 거리 — LED 피치 × 3, LCD 픽셀 간격 × 3,438(1분각) (DEC-226)', () => {
+test('⑨ 가장 가까운 자리 = 픽셀이 보이지 않는 거리 — LED 피치 × 3, LCD 픽셀 간격 × 3,438(1분각) (DEC-227)', () => {
   // 3,438 은 1 ÷ tan(1′) 이다.
   near1(1 / Math.tan(Math.PI / 180 / 60), VIEW_RULES.nearArcMin, 0.5);
   // LED: 피치(mm) × 3 = 거리(m) — 오너 기준.
@@ -200,7 +200,7 @@ test('⑨ 가장 가까운 자리 = 픽셀이 보이지 않는 거리 — LED �
   assert.equal(lcdPixelMm({ diagMm: 1000, resW: 0, resH: 0, screenH: 500 }), null);
 });
 
-test('⑩ 화면 — TV 해상도 · LED 피치 칸이 판정에 들어가고, 가져온 LED 의 피치도 칸에 넣는다 (DEC-226)', () => {
+test('⑩ 화면 — TV 해상도 · LED 피치 칸이 판정에 들어가고, 가져온 LED 의 피치도 칸에 넣는다 (DEC-227)', () => {
   const html = read('../src/display.html'), app = read('../src/display-app.js');
   assert.match(html, /<select id="dcRes"><option value="FHD">FHD \(세로 1080\)<\/option><option value="4K" selected>4K \(세로 2160\)<\/option><option value="8K">8K \(세로 4320\)<\/option><\/select>/);
   assert.match(html, /<input type="number" id="dcLedPitch" value="1\.26"/);

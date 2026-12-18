@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=523';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=524';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -31,7 +31,7 @@ function seated(ex, eyeY, floorY, s) {
 
 /**
  * 측면 보기 — 방을 옆에서 자른 모습. 화면 높이 · 눈높이 · 시선 · 올려다보는 각도.
- * @param {object} p { roomD, ceiling, screenH, bottom, near, far, eye, nearLimit } mm — nearLimit 은 가장 가까운 자리 한계(DEC-226)
+ * @param {object} p { roomD, ceiling, screenH, bottom, near, far, eye, nearLimit } mm — nearLimit 은 가장 가까운 자리 한계(DEC-227)
  */
 export function sideViewSvg(p = {}) {
   const { roomD, ceiling, screenH, bottom, near, far, eye, nearLimit } = p;

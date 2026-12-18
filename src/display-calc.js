@@ -16,8 +16,8 @@ export const ASPECTS = Object.freeze({
 /** 판정 기준. 값을 바꾸려면 검사(tests/display-calc.test.js)와 근거(docs/audit.md)를 함께 고친다. */
 export const VIEW_RULES = Object.freeze({
   farFactor: 6,        // 가장 먼 자리 ≤ 화면 높이 × 6
-  nearArcMin: 3438,    // LCD(TV · 모니터 · 사이니지): 가장 가까운 자리 ≥ 픽셀 간격(mm) × 3,438 — 1분각, 1 ÷ tan(1′) (DEC-226)
-  ledNearK: 3,         // LED: 가장 가까운 자리(m) ≥ 피치(mm) × 3 — 오너 기준 '최소 시청거리' (DEC-226)
+  nearArcMin: 3438,    // LCD(TV · 모니터 · 사이니지): 가장 가까운 자리 ≥ 픽셀 간격(mm) × 3,438 — 1분각, 1 ÷ tan(1′) (DEC-227)
+  ledNearK: 3,         // LED: 가장 가까운 자리(m) ≥ 피치(mm) × 3 — 오너 기준 '최소 시청거리' (DEC-227)
   maxWidthAngle: 60,   // 맨 앞자리에서 화면 가로가 차지하는 각도(°) 상한
   maxLookUp: 30,       // 맨 앞자리에서 화면 위끝을 올려다보는 각도(°) 상한
   maxSideAngle: 45,    // 맨 앞줄 끝자리의 가로 각도(°) 권장 상한
@@ -37,7 +37,7 @@ const DEG = 180 / Math.PI;
 const pos = v => Number.isFinite(v) && v > 0;
 
 /**
- * LCD 픽셀 간격(mm) = 유효 화면 세로 ÷ 세로 해상도 (DEC-226).
+ * LCD 픽셀 간격(mm) = 유효 화면 세로 ÷ 세로 해상도 (DEC-227).
  *   유효 화면 세로는 대각(diagMm)과 해상도의 화면비로 구한다 — 사이니지의 바깥 크기에는 베젤이 들어 있어서다.
  *   대각이 없으면 screenH(화면 세로)를 그대로 쓴다. 해상도가 없으면 null.
  */
@@ -48,7 +48,7 @@ export function lcdPixelMm({ diagMm, resW, resH, screenH } = {}) {
 }
 
 /**
- * 가장 가까운 자리 한계(mm) — 픽셀이 보이지 않는 거리 (DEC-226).
+ * 가장 가까운 자리 한계(mm) — 픽셀이 보이지 않는 거리 (DEC-227).
  *   LED  : 피치(mm) × 3 = 거리(m)              → pixelMm × ledNearK × 1000
  *   LCD  : 픽셀 간격(mm) × 3,438(1분각)          → 4K 는 화면 세로 × 1.59, FHD 는 × 3.18 과 같다
  * @param {{kind:'led'|'lcd', pixelMm:number}} p  pixelMm = LED 피치 또는 LCD 픽셀 간격(화면 세로 ÷ 세로 해상도)

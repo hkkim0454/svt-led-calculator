@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=523';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec } from './display-views.js?v=523';
-import { createSeatView } from './display-3d.js?v=523';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=524';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec } from './display-views.js?v=524';
+import { createSeatView } from './display-3d.js?v=524';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -26,7 +26,7 @@ let applied = null;                         // LED 설계에서 가져온 화면
 let pick = null;                            // 상단 보기에서 고른 자리 { x, d } (mm). 저장하지 않는다.
 /**
  * 사이니지 한 대의 픽셀 간격(mm) — 바깥 크기(베젤 포함)가 아니라, 화면 대각과 해상도의 화면비로 구한 유효 화면 세로 ÷ 세로 해상도.
- *   대각이 자료에 없으면 바깥 세로로 계산한다(베젤만큼 약간 크게 나온다). 해상도가 없으면 null. (DEC-226)
+ *   대각이 자료에 없으면 바깥 세로로 계산한다(베젤만큼 약간 크게 나온다). 해상도가 없으면 null. (DEC-227)
  */
 function signagePixelMm(m) {
   const d = m?.display, r = d?.resolution;
@@ -38,7 +38,7 @@ const inchOf = m => (m.model && /(\d+)/.test(m.model)) ? parseInt(m.model.match(
 
 /**
  * 지금 고른 화면 — { w, h, title, kindLabel, inch, res, pixelKind, pixelMm, resLabel } (mm). 정할 수 없으면 null.
- *   pixelKind · pixelMm 은 '가장 가까운 자리' 판정에 쓴다(DEC-226): LED 는 피치, LCD 는 화면 세로 ÷ 세로 해상도.
+ *   pixelKind · pixelMm 은 '가장 가까운 자리' 판정에 쓴다(DEC-227): LED 는 피치, LCD 는 화면 세로 ÷ 세로 해상도.
  */
 function currentScreen() {
   const kind = $('#dcKind').value;
@@ -60,7 +60,7 @@ function currentScreen() {
   const w = num($('#dcLedW').value), h = num($('#dcLedH').value);
   if (!(w > 0 && h > 0)) return null;
   const led = { pixelKind: 'led', pixelMm: num($('#dcLedPitch').value), resLabel: null };
-  // LED 설계에서 가져온 사이니지 비디오월은 LCD 다 — 피치 칸이 아니라 패널의 픽셀 간격으로 판정한다(DEC-226).
+  // LED 설계에서 가져온 사이니지 비디오월은 LCD 다 — 피치 칸이 아니라 패널의 픽셀 간격으로 판정한다(DEC-227).
   const lcdWall = a => (a && a.kind === 'signage' && a.pixelMm > 0) ? { pixelKind: 'lcd', pixelMm: a.pixelMm, resLabel: a.resLabel || null } : led;
   const a = (applied && applied.w === w && applied.h === h) ? applied : null;   // 가져온 크기 그대로일 때만 이름을 보인다
   if (a) {
@@ -246,7 +246,7 @@ function applyLedScreen() {
   }
   $('#dcKind').value = 'led';
   $('#dcLedW').value = String(w); $('#dcLedH').value = String(h);
-  if (Number(s.pitch) > 0) $('#dcLedPitch').value = String(Number(s.pitch));     // 가장 가까운 자리 판정에 쓴다(DEC-226)
+  if (Number(s.pitch) > 0) $('#dcLedPitch').value = String(Number(s.pitch));     // 가장 가까운 자리 판정에 쓴다(DEC-227)
   if (Number(s.baseHeight) >= 0) $('#dcBottom').value = String(Math.round(Number(s.baseHeight)));
   note.textContent = `적용했습니다: ${applied.name} ${fmt(applied.cols)} × ${fmt(applied.rows)} · ${fmt(w, 1)} × ${fmt(h, 1)} mm`
     + `${Number(s.pitch) > 0 ? ` · 피치 ${s.pitch} mm` : ''} · 하단 ${fmt(s.baseHeight || 0)} mm${wallNote}`;

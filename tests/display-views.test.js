@@ -10,7 +10,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const near1 = (a, b, tol = 0.05) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 // 기준 예(참고 화면과 같은 값): 65인치 · 방 5.1 × 5.0m · 천장 2.7m · 하단 0.9m · 시청 1.8~4.5m · 눈높이 1.2m.
 const s65 = screenFromInches(65);
-const NL = nearLimitMm({ kind: 'lcd', pixelMm: s65.h / 2160 });     // 65인치 4K 의 가장 가까운 자리 한계 1.29m (DEC-226)
+const NL = nearLimitMm({ kind: 'lcd', pixelMm: s65.h / 2160 });     // 65인치 4K 의 가장 가까운 자리 한계 1.29m (DEC-227)
 const P = { roomW: 5100, roomD: 5000, ceiling: 2700, screenW: s65.w, screenH: s65.h, bottom: 900,
   near: 1800, far: 4500, eye: 1200, seatSpan: defaultSeatSpan(5100), pick: null, nearLimit: NL };
 const texts = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
