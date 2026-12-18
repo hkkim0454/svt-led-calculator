@@ -1,6 +1,6 @@
 // display-3d.js — '디스플레이 계산기' 탭의 '자리에서 본 모습(3D)'. (DEC-221)
 // ─────────────────────────────────────────────────────────────────────────────
-// 그리기만 한다. 카메라 · 의자 · 화면 · 글자 시험판의 값은 display-views.js 의 seatViewSpec() 이 정하고,
+// 그리기만 한다. 카메라 · 의자 · 화면 · 글자 시험판(견본 높이 · 읽히는 거리)의 값은 display-views.js 의 seatViewSpec() 이 정하고,
 //   여기서는 그 값을 Three.js 로 옮길 뿐이다. LED 설계 탭의 3D(render3d-gl.js)와 공간 디자인은 쓰지 않는다 —
 //   저장소에 들어 있는 Three.js(src/vendor/three)만 불러온다. 단위: spec 은 mm, Three.js 장면은 m.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -15,20 +15,62 @@ const COLOR = { bg: 0xe9ecef, floor: 0xcfc9bf, wall: 0xe4e7eb, front: 0xd9dde2, 
   frame: 0x15181d, chair: 0x8fb3a0, viewer: 0x6f7782, hair: 0x3c3a39 };
 // 이름표 색 — BDM 기준선의 밝은 화면 색과 같다(display.css 의 --bdm2 · --bdm25 · --bdm3 · --bdm4)
 const LABEL = { bdm2: '#0B7A43', bdm25: '#1F5FC4', bdm3: '#D2470C', bdm4: '#7A808A' };
+// 어두운 바탕용 이름표 색 — display.css 의 어두운 화면 값과 같다
+const LABEL_DARK = { bdm2: '#5BE39A', bdm25: '#7DB2FF', bdm3: '#FF9259', bdm4: '#A3A8B0' };
+// 화면 그림의 바탕 두 가지(DEC-239) — 'dark' 어두운 무대(기본) · 'light' 밝은 보고서
+const SCREEN = {
+  dark: { ink: '#F3F5F8', sub: 'rgba(255,255,255,.62)', hair: 'rgba(255,255,255,.16)', accent: '#4C97FF', chipInk: '#0B0E14', label: LABEL_DARK },
+  light: { ink: '#1C2026', sub: '#5E6672', hair: 'rgba(20,24,30,.14)', accent: '#1F4FD8', chipInk: '#FFFFFF', label: LABEL },
+};
+export const SCREEN_TONES = Object.freeze(Object.keys(SCREEN));
 
-/**
- * 글자 시험판을 그린 캔버스 — 흰 바탕에 크기별로 한글 · 영문 두 줄. 작은 글자에서 큰 글자 순서(위 → 아래).
- *   한글은 '한' 의 실제 높이, 영문은 대문자 'H' 의 높이가 화면 세로의 %EH 가 되게 맞춘다.
- *   왼쪽 이름표는 BDM 기준선과 같은 색(밝은 바탕용)으로 '%EH' 와 'BDM ×배수' 를 적는다. (DEC-221 · DEC-223)
- */
+// 글자 견본에 쓰는 글자
 const KO = '가나다라마바사아자차카타파하', EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-function sampleCanvas(spec) {
-  const { w, h } = spec.screen;
-  const W = 2048, H = Math.max(256, Math.min(4096, Math.round(W * h / w)));
+/**
+ * 화면에 띄울 그림을 그린 캔버스 — 발표 장표처럼 꾸민 글자 시험판. (DEC-221 · DEC-223 · DEC-239)
+ *   글자 견본: 크기별로 한글 · 영문 두 줄, 작은 글자에서 큰 글자 순서. 한글은 '한' 의 실제 높이, 영문은 대문자 'H' 의
+ *     높이가 화면 세로의 %EH 가 되게 맞춘다. 이 규칙은 바탕과 상관없이 같다.
+ *   이름표: BDM 기준선과 같은 색으로 '%EH' 와 'BDM ×배수' 를 적는다.
+ *   오른쪽 그림: 글자 크기별로 읽히는 최대 거리(spec.samples[].far, mm) — 어두운 바탕은 호(弧), 밝은 바탕은 막대.
+ *     가로가 좁은 화면(가로 ÷ 세로 < 1.5)에서는 그리지 않는다.
+ *   가로로 긴 화면(가로 ÷ 세로 > 3)은 견본을 두 단으로 나눈다. 값은 모두 spec 에서 받고 여기서 계산하지 않는다.
+ * @param {object} spec  seatViewSpec() 의 결과
+ * @param {'dark'|'light'} tone  바탕
+ * @param {number} maxW  그래픽 장치가 받는 가장 큰 그림 폭(px)
+ */
+function screenCanvas(spec, tone = 'dark', maxW = 2048) {
+  const T = SCREEN[tone] || SCREEN.dark, dark = T === SCREEN.dark;
+  const { w, h } = spec.screen, ratio = w / h;
+  const W = Math.min(ratio > 2.4 ? 4096 : 2048, Math.max(1024, maxW)), H = Math.max(256, Math.min(4096, Math.round(W * h / w)));
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  g.fillStyle = '#F4F6F9'; g.fillRect(0, 0, W, H);
+  const u = H / 100, t = Math.min(u, W / 150);     // u: 세로 자리(화면 세로의 1%) · t: 머리말 · 이름표의 글자 단위
   const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  const font = (weight, size) => { g.font = `${weight} ${size.toFixed(1)}px ${family}`; };
+  const hair = (x, y, len) => { g.fillStyle = T.hair; g.fillRect(x, y, len, Math.max(1, 0.1 * t)); };
+  const pad = Math.min(W * 0.045, 9 * u);
+  const visW = ratio >= 1.5 ? Math.min(W * 0.30, 90 * u) : 0, visX = W - pad - visW;
+  const far = s => (Number.isFinite(s.far) ? `${(s.far / 1000).toFixed(1)} m` : '');
+  // 바탕
+  if (dark) {
+    const lg = g.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, '#090B10'); lg.addColorStop(1, '#141A27'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  } else {
+    g.fillStyle = '#F5F6F8'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(20,24,30,.045)';
+    for (let i = 1; i < 12; i++) g.fillRect(pad + (W - 2 * pad) * i / 12, 0, Math.max(1, 0.08 * t), H);
+    g.fillStyle = T.accent; g.fillRect(pad, 5.2 * u, 5.5 * t, 0.8 * t);
+  }
+  // 머리말
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  font(700, 2.1 * t); g.fillStyle = T.accent; g.fillText('LEGIBILITY CHECK  ·  글자 크기 시험', pad, 10.4 * u);
+  const title = '글자 크기별 가독성', sub = '화면 세로 대비 글자 높이(%EH)와 BDM 배수';
+  font(700, 5.4 * t); g.fillStyle = T.ink; g.fillText(title, pad, 17.6 * u);
+  const tw = g.measureText(title).width;
+  font(500, 2.3 * t);
+  if (pad + tw + 3 * t + g.measureText(sub).width <= W - pad) { g.fillStyle = T.sub; g.fillText(sub, pad + tw + 3 * t, 17.6 * u); }
+  hair(pad, 21.2 * u, W - 2 * pad);
+  // 글자 견본
   const glyphH = (ch, weight) => {                 // font-size 100px 일 때 글자 높이(px)
     g.font = `${weight} 100px ${family}`;
     const m = g.measureText(ch);
@@ -36,27 +78,64 @@ function sampleCanvas(spec) {
   };
   const koH = glyphH('한', 500), enH = glyphH('H', 500);
   const rows = [...spec.samples].reverse();        // 2% → 4%
-  const total = rows.reduce((t, s) => t + (H * s.eh / 100) * 3.3, 0);
-  const left = W * 0.17, right = W * 0.97;
-  let y = Math.max(H * 0.06, (H - total) / 2);
-  g.textBaseline = 'alphabetic';
-  for (const s of rows) {
-    const px = H * s.eh / 100, top = y;
-    const line = (text, unit) => {                 // 화면 폭을 넘으면 글자 수를 줄인다(크기는 그대로)
-      g.font = `500 ${(px * 100 / unit).toFixed(1)}px ${family}`;
-      let t = text; while (t.length > 4 && g.measureText(t).width > right - left) t = t.slice(0, -1);
-      return t;
-    };
-    g.fillStyle = '#2B2F36';
-    y += px; g.fillText(line(KO, koH), left, y);
-    y += px * 0.85; const en = line(EN, enH); y += px; g.fillText(en, left, y);
-    // 이름표 — 두 줄 가운데 높이에
-    const mid = (top + y) / 2, lab = Math.max(H * 0.032, px * 0.9);
-    g.fillStyle = LABEL[s.id] || '#555';
-    g.font = `700 ${lab.toFixed(1)}px ${family}`; g.fillText(`${s.eh}%`, W * 0.04, mid);
-    g.font = `600 ${(lab * 0.6).toFixed(1)}px ${family}`; g.fillText(`BDM ×${s.eh * 2}`, W * 0.04, mid + lab * 0.85);
-    y += px * 1.45;
+  const groups = ratio > 3 ? [rows.slice(0, 2), rows.slice(2)] : [rows];
+  const areaR = visW ? visX - 5 * u : W - pad, gap = 5 * t;
+  const colW = (areaR - pad - gap * (groups.length - 1)) / groups.length;
+  groups.forEach((group, j) => {
+    const x0 = pad + j * (colW + gap), left = x0 + 19 * t, right = x0 + colW;
+    let y = (groups.length > 1 ? 33 : 26.5) * u;
+    group.forEach((s, i) => {
+      const px = H * s.eh / 100, top = y;
+      const line = (text, unit) => {               // 칸 폭을 넘으면 글자 수를 줄인다(크기는 그대로)
+        g.font = `500 ${(px * 100 / unit).toFixed(1)}px ${family}`;
+        let x = text; while (x.length > 4 && g.measureText(x).width > right - left) x = x.slice(0, -1);
+        return x;
+      };
+      g.fillStyle = T.ink;
+      y += px; g.fillText(line(KO, koH), left, y);
+      y += px * 0.7; const en = line(EN, enH); y += px; g.fillText(en, left, y);
+      // 이름표 — 두 줄 가운데 높이에
+      const mid = (top + y) / 2, color = T.label[s.id] || T.sub;
+      g.fillStyle = color; g.beginPath(); g.roundRect(x0, mid - 1.9 * t, 7.6 * t, 3.8 * t, 1.9 * t); g.fill();
+      font(800, 2.3 * t); g.fillStyle = T.chipInk; g.textAlign = 'center'; g.fillText(`${s.eh}%`, x0 + 3.8 * t, mid + 0.82 * t);
+      g.textAlign = 'left'; font(600, 1.75 * t); g.fillStyle = T.sub; g.fillText(`BDM ×${s.eh * 2}`, x0 + 8.8 * t, mid + 0.62 * t);
+      y += px * 1.3;
+      if (!dark && i < group.length - 1) hair(x0, y - px * 0.72, colW);
+    });
+  });
+  // 오른쪽 그림 — 글자 크기별로 읽히는 최대 거리
+  if (visW && dark) {                              // 화면을 가운데 둔 거리 호
+    const cx = visX + visW / 2, cy = 80 * u, maxR = Math.min(visW / 2, 48 * u), top = Math.max(...rows.map(s => s.eh));
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, maxR * 1.25);
+    glow.addColorStop(0, 'rgba(76,151,255,.34)'); glow.addColorStop(1, 'rgba(76,151,255,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    g.lineCap = 'round'; g.textAlign = 'center';
+    for (const s of rows) {
+      const r = maxR * s.eh / top, color = T.label[s.id] || T.sub;
+      g.strokeStyle = color; g.lineWidth = 0.55 * u; g.setLineDash(s.eh === top ? [1.2 * u, 1.4 * u] : []);
+      g.beginPath(); g.arc(cx, cy, r, Math.PI + 0.42, 2 * Math.PI - 0.42); g.stroke(); g.setLineDash([]);
+      font(700, 1.9 * u); const text = `×${s.eh * 2}  ${far(s)}`, textW = g.measureText(text).width;
+      g.fillStyle = '#0D1119'; g.fillRect(cx - textW / 2 - 0.8 * u, cy - r - 1.3 * u, textW + 1.6 * u, 2.6 * u);
+      g.fillStyle = color; g.fillText(text, cx, cy - r + 0.7 * u);
+    }
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(cx - maxR * 0.22, cy - 0.5 * u, maxR * 0.44, u, 0.5 * u); g.fill();
+    font(600, 1.9 * u); g.fillStyle = T.sub; g.fillText('글자 크기별로 읽히는 최대 거리', cx, 86.2 * u);
+    g.textAlign = 'left';
+  } else if (visW) {                               // 거리 막대
+    const top = Math.max(...rows.map(s => s.eh));
+    font(700, 2.2 * u); g.fillStyle = T.ink; g.fillText('읽히는 최대 거리', visX, 27.8 * u);
+    rows.forEach((s, i) => {
+      const y = (33 + i * 11.5) * u;
+      font(700, 2.0 * u); g.fillStyle = T.sub; g.fillText(`${s.eh}% · BDM ×${s.eh * 2}`, visX, y + 1.4 * u);
+      g.fillStyle = 'rgba(20,24,30,.07)'; g.fillRect(visX, y + 2.8 * u, visW, 3.6 * u);
+      g.fillStyle = T.label[s.id] || T.sub; g.fillRect(visX, y + 2.8 * u, visW * s.eh / top, 3.6 * u);
+      font(800, 2.4 * u); g.fillStyle = T.ink; g.textAlign = 'right'; g.fillText(far(s), visX + visW, y + 1.5 * u); g.textAlign = 'left';
+    });
   }
+  // 꼬리말
+  hair(pad, 90 * u, W - 2 * pad);
+  font(600, 1.8 * t); g.fillStyle = T.sub; g.fillText('FV = IH × 200 × %EH', pad, 94.6 * u);
+  g.textAlign = 'right'; g.fillText(`화면 ${(w / 1000).toFixed(2)} × ${(h / 1000).toFixed(2)} m`, W - pad, 94.6 * u); g.textAlign = 'left';
   return c;
 }
 
@@ -118,7 +197,7 @@ function disposeTree(obj) {
 /**
  * 3D 보기를 만든다. WebGL 을 쓸 수 없으면 host 에 안내 글을 넣고 ok:false 를 돌려준다.
  * @param {HTMLElement} host  캔버스를 넣을 칸
- * @returns {{ok:boolean, update:(spec:object)=>void, reset:()=>void, setPeople:(mode:string)=>void, tilt:(deg:number)=>void,
+ * @returns {{ok:boolean, update:(spec:object)=>void, reset:()=>void, setPeople:(mode:string)=>void, setScreen:(tone:string)=>void, tilt:(deg:number)=>void,
  *   getLook:()=>({yaw:number,hfov:number}|null), onLook:(fn:Function)=>void}}
  */
 export function createSeatView(host) {
@@ -127,7 +206,7 @@ export function createSeatView(host) {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   } catch {
     host.innerHTML = '<div class="dcSeat3dNo">이 브라우저에서는 3D 를 그릴 수 없습니다(WebGL 꺼짐).</div>';
-    return { ok: false, update() {}, reset() {}, setPeople() {}, tilt() {}, getLook() { return null; }, onLook() {} };
+    return { ok: false, update() {}, reset() {}, setPeople() {}, setScreen() {}, tilt() {}, getLook() { return null; }, onLook() {} };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
@@ -136,7 +215,7 @@ export function createSeatView(host) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 5, 6); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 200);
   const world = new THREE.Group(); scene.add(world);
-  let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', last = null, lookFn = null;
+  let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', tone = 'dark', last = null, lookFn = null;
   // 지금 바라보는 방향(평면) — yaw: 화면 쪽(−z)이 0, 오른쪽(+x)으로 돌면 +(라디안) · hfov: 가로 화각(라디안). (DEC-235)
   const getLook = () => (base ? { yaw: base.yaw + look.yaw * DEG, hfov: 2 * Math.atan(Math.tan(FOV / 2 * DEG) * camera.aspect) } : null);
 
@@ -194,11 +273,11 @@ export function createSeatView(host) {
     const left = plane(D, H, COLOR.wall); left.rotation.y = Math.PI / 2; left.position.set(-W / 2, H / 2, D / 2);
     const right = plane(D, H, COLOR.wall); right.rotation.y = -Math.PI / 2; right.position.set(W / 2, H / 2, D / 2);
     world.add(floor, ceil, front, back, left, right);
-    // 화면 — 테두리 + 글자 시험판(빛을 받지 않는 재질: 실제 화면처럼 스스로 밝다)
+    // 화면 — 테두리 + 화면 그림(빛을 받지 않는 재질: 실제 화면처럼 스스로 밝다)
     const sw = M(screen.w), sh = M(screen.h), sy = M(screen.bottom) + sh / 2;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.03, sh + 0.03, 0.05), new THREE.MeshLambertMaterial({ color: COLOR.frame }));
     frame.position.set(0, sy, 0.025);
-    const tex = new THREE.CanvasTexture(sampleCanvas(spec));
+    const tex = new THREE.CanvasTexture(screenCanvas(spec, tone, renderer.capabilities.maxTextureSize));
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const face = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex }));
     face.position.set(0, sy, 0.052);
@@ -237,8 +316,18 @@ export function createSeatView(host) {
     const keep = look; update(last); look = keep; draw();
   }
 
+  // 화면 바탕 — 'dark' 어두운 · 'light' 밝은. 시점은 그대로 두고 장면만 다시 만든다 (DEC-239)
+  function setScreen(next) {
+    tone = SCREEN_TONES.includes(next) ? next : 'dark';
+    if (!last) return;
+    const keep = look; update(last); look = keep; draw();
+  }
+
+  // 글꼴이 늦게 도착하면 화면 그림의 글자가 대체 글꼴로 그려진 채 남는다 — 글꼴이 준비되면 한 번 다시 그린다 (DEC-239)
+  document.fonts?.ready.then(() => { if (last) { const keep = look; update(last); look = keep; draw(); } });
+
   // 고개를 위아래로 deg 만큼 돌린다(버튼용). 한계 ±55° 안에서만.
   function tilt(deg) { look.pitch += deg; clampLook(); draw(); }
 
-  return { ok: true, update, setPeople, tilt, getLook, onLook(fn) { lookFn = fn; }, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
+  return { ok: true, update, setPeople, setScreen, tilt, getLook, onLook(fn) { lookFn = fn; }, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
 }

@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade } from './display-calc.js?v=533';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=534';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -386,7 +386,9 @@ export function seatViewSpec(p = {}) {
   return {
     seat, camera: { x: seat.x, y: e, z: seat.d }, target: { x: 0, y: b + screenH / 2, z: 0 },
     room: { w: roomW, d: roomD, h: ceiling }, screen: { w: screenW, h: screenH, bottom: b },
-    chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e })), viewerBody: VIEWER3D, samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100 })),
+    chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e })), viewerBody: VIEWER3D,
+    // 글자 견본 — h: 글자 높이(mm) · far: 그 크기가 읽히는 최대 거리(mm, BDM)
+    samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100, far: bdmDistance(screenH, s.eh) })),
     info: seatInfo({ x: seat.x, d: seat.d, screenW, screenH, nearLimit }),
   };
 }
