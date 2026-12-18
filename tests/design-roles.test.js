@@ -51,9 +51,11 @@ test('⑤ 디스플레이 계산기 탭은 LED 설계 탭과 같은 디자인 �
   const css = read('../src/display.css'), html = read('../src/display.html'), app = read('../src/display-app.js');
   // 남색 면 · 배경 끄기 · 주 버튼 덮어쓰기 같은 이 탭만의 겉모양이 없다
   assert.doesNotMatch(css, /16233A|dcMast|dcFoot|\.bg-orbs|button\.primary|header\.top|\.siteTabs/);
-  // 따로 정한 색 값은 도면 구역 색 여섯 개(밝은 화면 셋 · 어두운 화면 셋)와 흰 글자뿐이다
+  // 따로 정한 색 값은 도면 구역 색 여섯 개(밝은 화면 셋 · 어두운 화면 셋), BDM 기준선 색 여덟 개(밝은 화면 넷 · 어두운 화면 넷,
+  //   오너 지시 'BDM 4,5,6 색상을 다르게 구분을 해줘' DEC-219 로 의도적으로 더함)와 흰 글자뿐이다
   const hexes = [...css.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0].toUpperCase());
-  assert.deepEqual([...new Set(hexes)].sort(), ['#A9E2C0', '#D6F2E1', '#F3EBD3', '#1F6B45', '#17432F', '#4A4230', '#FFF'].sort());   // #fff 는 판정 알약의 글자색
+  assert.deepEqual([...new Set(hexes)].sort(), ['#A9E2C0', '#D6F2E1', '#F3EBD3', '#1F6B45', '#17432F', '#4A4230', '#FFF',
+    '#0B7A43', '#1F5FC4', '#D2470C', '#7A808A', '#5BE39A', '#7DB2FF', '#FF9259', '#A3A8B0'].sort());   // #fff 는 판정 알약의 글자색
   assert.match(css, /--dv-line:var\(--ink\)/);
   // LED 설계 탭의 부품을 그대로 쓴다: 머리 · 탭 · 단계 바로가기 · 카드 머리 · 묶음 제목 · 숫자 격자 · 알약 · 바닥글
   assert.match(html, /<div class="wrap">\s*<header class="top">/);
