@@ -240,6 +240,49 @@ export function bdmGuides({ screenH, roomD } = {}) {
   });
 }
 
+// ── 읽힘 띠(DEC-231) — 상단 보기 세로축에 붙이는 BDM 구간 띠 ─────────────────────────────────────────
+// **판정 기준이 아니다.** 화면에서 방 끝까지를 BDM 배수 0.5 단위로 잘게 나눠, 읽힘이 좋은 쪽에서 나쁜 쪽으로
+// 색을 한 단계씩 바꿔 보이기 위한 표시용 구간이다. 등급 경계는 위 BDM 기준선(×4 · ×5 · ×6 · ×8)과 같다.
+//   g = ×4 까지(최적 — 가까울수록 작은 글자도 읽힌다) · y = ×5 까지(권장) · o = ×6 까지(최대 한계)
+//   r = ×8 까지(큰 글씨만) · x = 그 밖.  level 은 등급 안에서 몇 번째 칸인지(1부터, 멀수록 커진다).
+export const BDM_BAND_STEP = 0.5;
+const BAND_GRADES = Object.freeze([['g', 0], ['y', 4], ['o', 5], ['r', 6], ['x', 8]]);   // [등급, 시작 배수]
+
+/** 배수(화면 세로의 몇 배) → { grade, level }. x 등급은 칸을 나누지 않는다(level 1). */
+export function bdmBandGrade(multiple) {
+  const m = Math.max(0, Number(multiple) || 0);
+  let i = BAND_GRADES.length - 1;
+  while (i > 0 && m < BAND_GRADES[i][1] - 1e-9) i--;
+  const [grade, from] = BAND_GRADES[i];
+  return { grade, level: grade === 'x' ? 1 : Math.floor((m - from) / BDM_BAND_STEP + 1e-9) + 1 };
+}
+
+/**
+ * 읽힘 띠의 칸들 — 화면(0)에서 방 끝(roomD)까지, 가까운 순서. 마지막 칸은 방 끝에서 자른다.
+ * @returns {Array<{m0:number, m1:number, d0:number, d1:number, grade:string, level:number}>} m = 배수, d = 거리(mm)
+ */
+export function bdmBands({ screenH, roomD } = {}) {
+  if (!pos(screenH) || !pos(roomD)) return [];
+  const out = [], end = roomD / screenH;
+  for (let k = 0; k * BDM_BAND_STEP < end - 1e-9; k++) {
+    const m0 = k * BDM_BAND_STEP, m1 = Math.min(end, m0 + BDM_BAND_STEP);
+    out.push({ m0, m1, d0: m0 * screenH, d1: m1 * screenH, ...bdmBandGrade(m0) });
+  }
+  return out;
+}
+
+/**
+ * 세로축 눈금 — 방 안에 드는 정수 배수(×1 · ×2 …)와 그 거리(mm). minGap(mm)보다 촘촘하면 건너뛰어(stride) 적는다.
+ * 방 끝에서 endGap(mm) 안쪽인 눈금은 '방 끝' 글자와 겹치므로 뺀다.
+ * @returns {Array<{multiple:number, d:number}>}
+ */
+export function bdmTicks({ screenH, roomD, minGap = 0, endGap = 0 } = {}) {
+  if (!pos(screenH) || !pos(roomD)) return [];
+  const stride = Math.max(1, Math.ceil((minGap - 1e-9) / screenH)), out = [];
+  for (let k = stride; k * screenH <= roomD - Math.max(endGap, 1); k += stride) out.push({ multiple: k, d: k * screenH });
+  return out;
+}
+
 /**
  * 자리 하나의 BDM 값 — 화면 세로의 몇 배인지(multiple)와, 그 자리에서 읽히려면 글자가 화면 세로의 몇 %(EH) 이상이어야
  * 하는지(ehPercent). BDM 식을 거꾸로 푼 것이다(%EH = FV ÷ (IH × 200) × 100).

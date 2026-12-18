@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=526';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks } from './display-calc.js?v=527';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -143,7 +143,7 @@ export function rowEndAngles({ roomW, seatSpan, near, far } = {}) {
  */
 export function planViewSvg(p = {}) {
   const { roomW, roomD, screenW, screenH, near, far, seatSpan, pick, nearLimit } = p;
-  const R = VIEW_RULES, VW = 600, VMAX = 480, L = 50, Rm = 86, Tm = 30, B = 36;
+  const R = VIEW_RULES, VW = 600, VMAX = 480, L = 68, Rm = 86, Tm = 30, B = 36;   // L = 읽힘 띠 + 거리 눈금 자리(DEC-231)
   const depth = Math.max(roomD, far);
   const s = Math.min((VW - L - Rm) / roomW, (VMAX - Tm - B) / depth);
   const VH = Math.round(Tm + B + depth * s);
@@ -202,7 +202,18 @@ export function planViewSvg(p = {}) {
     low = ty;
     o.push(txt(X(half) + 7, ty, big, cls, 'start'), txt(X(half) + 7, ty + 13, small, 'dvDimSub', 'start'));
   }
-  o.push(txt(X(-half) - 7, Y(roomD / 2) + 4, f2(roomD), 'dvDim', 'end'));
+  // 읽힘 띠(DEC-231) — 왼쪽 세로축. 화면에서 방 끝까지를 BDM 배수 0.5 단위로 나눠 좋은 쪽 → 나쁜 쪽으로 색을 바꾼다.
+  //   눈금은 정수 배수(×1 · ×2 …)마다 화면에서의 거리(m)를 적고, 같은 높이에 바닥을 가로지르는 가는 점선을 긋는다.
+  //   바닥 색(편한 자리 · 볼 수 있는 자리 · 권장 범위 밖)은 그대로다 — 띠는 읽힘, 바닥은 좋은 좌석을 보인다.
+  const bx = X(-half) - 18, bw = 14, tx0 = bx - 4;
+  o.push(rect(bx, Y(0), bw, roomD * s, 'dvBandBack'));
+  for (const b of bdmBands({ screenH, roomD })) o.push(rect(bx, Y(b.d0), bw, (b.d1 - b.d0) * s, `dvBand ${b.grade}${b.level}`));
+  o.push(rect(bx, Y(0), bw, roomD * s, 'dvBandFrame'));
+  for (const t of bdmTicks({ screenH, roomD, minGap: 27 / s, endGap: 34 / s })) {
+    o.push(line(bx, Y(t.d), X(half), Y(t.d), 'dvBandTick'));
+    o.push(txt(tx0, Y(t.d) + 2, f2(t.d), 'dvBandDim', 'end'), txt(tx0, Y(t.d) + 13, `×${t.multiple}`, 'dvDimSub', 'end'));
+  }
+  o.push(txt(tx0, Y(roomD) - 7, f2(roomD), 'dvBandDim', 'end'), txt(tx0, Y(roomD) + 4, '방 끝', 'dvDimSub', 'end'));
   o.push(line(X(-half), Y(depth) + 10, X(half), Y(depth) + 10, 'dvDimLine'), txt(X(0), Y(depth) + 25, f2(roomW)));
   const info = pick ? seatInfo({ ...pick, screenW, screenH, nearLimit }) : null;
   if (info) {
