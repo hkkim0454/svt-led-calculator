@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { VIEW_RULES, screenFromInches, defaultSeatSpan, viewRanges, seatZone, zoneGroup, planCellSize, planRows, seatInfo }
+import { VIEW_RULES, screenFromInches, defaultSeatSpan, viewRanges, seatZone, zoneGroup, planCellSize, planRows, seatInfo, nearLimitMm }
   from '../src/display-calc.js';
 import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, rowEndAngles, bdmTableHtml } from '../src/display-views.js';
 
@@ -10,24 +10,27 @@ const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const near1 = (a, b, tol = 0.05) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 // 기준 예(참고 화면과 같은 값): 65인치 · 방 5.1 × 5.0m · 천장 2.7m · 하단 0.9m · 시청 1.8~4.5m · 눈높이 1.2m.
 const s65 = screenFromInches(65);
+const NL = nearLimitMm({ kind: 'lcd', pixelMm: s65.h / 2160 });     // 65인치 4K 의 가장 가까운 자리 한계 1.29m (DEC-227)
 const P = { roomW: 5100, roomD: 5000, ceiling: 2700, screenW: s65.w, screenH: s65.h, bottom: 900,
-  near: 1800, far: 4500, eye: 1200, seatSpan: defaultSeatSpan(5100), pick: null };
+  near: 1800, far: 4500, eye: 1200, seatSpan: defaultSeatSpan(5100), pick: null, nearLimit: NL };
 const texts = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
 
-test('① 자리 구역 — 권장 거리(화면 높이 × 1.5 ~ × 6) 안에서 45° 이내는 편한 자리, 60° 이내는 볼 수 있는 자리', () => {
-  const z = (x, d) => seatZone({ x, d, screenH: s65.h });
+test('① 자리 구역 — 권장 거리(가까운 자리 한계 ~ 화면 높이 × 6) 안에서 45° 이내는 편한 자리, 60° 이내는 볼 수 있는 자리', () => {
+  const z = (x, d) => seatZone({ x, d, screenH: s65.h, nearLimit: NL });
   assert.equal(z(0, 1800), 'comfort');
   assert.equal(z(1800, 1800), 'comfort');            // 딱 45°
   assert.equal(z(2050, 1800), 'view');               // 49° — 맨 앞줄 끝자리
   assert.equal(z(-2050, 1800), 'view');              // 좌우 대칭
   assert.equal(z(2400, 1300), 'side');               // 62°
-  assert.equal(z(0, 1000), 'near');                  // 1.21m 보다 가깝다
+  assert.equal(z(0, 1000), 'near');                  // 1.29m 보다 가깝다
+  assert.equal(z(0, 1288), 'near'); assert.equal(z(0, 1289), 'comfort');    // 경계 = 4K 픽셀 간격 × 3,438
+  assert.equal(seatZone({ x: 0, d: 1800, screenH: s65.h }), 'near');       // 한계 없이는 권장 범위로 치지 않는다
   assert.equal(z(0, 5000), 'far');                   // 4.86m 보다 멀다
-  assert.equal(seatZone({ x: 0, d: 0, screenH: s65.h }), 'near');
+  assert.equal(seatZone({ x: 0, d: 0, screenH: s65.h, nearLimit: NL }), 'near');
   assert.deepEqual(['comfort', 'view', 'near', 'far', 'side'].map(zoneGroup), ['comfort', 'view', 'out', 'out', 'out']);
   // 새 기준을 만들지 않았다 — 요약(viewRanges)과 같은 각도 · 같은 배수를 쓴다.
   const src = read('../src/display-calc.js'), fn = src.slice(src.indexOf('export function seatZone'), src.indexOf('export const zoneGroup'));
-  assert.match(fn, /R\.nearFactor/); assert.match(fn, /R\.farFactor/);
+  assert.match(fn, /d < nearLimit/); assert.match(fn, /R\.farFactor/);
   assert.match(fn, /R\.comfortAngle/); assert.match(fn, /R\.viewAngle/);
   assert.doesNotMatch(fn, /\b(45|60|1\.5|6)\b/);
 });
@@ -36,7 +39,7 @@ test('② 평면도 칸 — 줄마다 빈틈없이 방 가로를 덮고 좌우 �
   assert.equal(planCellSize(5100, 5000), 250);
   assert.equal(planCellSize(12000, 9000), 500);
   assert.equal(planCellSize(26000, 13000), 1000);
-  const rows = planRows({ roomW: 5100, roomD: 5000, screenH: s65.h });
+  const rows = planRows({ roomW: 5100, roomD: 5000, screenH: s65.h, nearLimit: NL });
   assert.equal(rows.length, 20);
   for (const r of rows) {
     assert.equal(r.runs[0].x0, -2550); assert.equal(r.runs.at(-1).x1, 2550);
@@ -44,22 +47,23 @@ test('② 평면도 칸 — 줄마다 빈틈없이 방 가로를 덮고 좌우 �
     assert.deepEqual(r.runs.map(u => u.zone), r.runs.map(u => u.zone).reverse(), '좌우 대칭');
     near1(r.runs[0].x0, -r.runs.at(-1).x1, 1e-9);
   }
-  // 화면 바로 앞(1.21m 안쪽)과 맨 뒤(4.86m 바깥)는 전부 권장 범위 밖
+  // 화면 바로 앞(1.29m 안쪽)과 맨 뒤(4.86m 바깥)는 전부 권장 범위 밖
   for (const j of [0, 1, 2, 3, 19]) assert.deepEqual(rows[j].runs.map(u => u.zone), ['out']);
   // 맨 앞줄(1.8m)이 지나는 줄: 가운데는 편한 자리, 양옆은 볼 수 있는 자리. 편한 폭은 요약의 ±1.8m 와 한 칸 안에서 같다.
   const front = rows.find(r => r.d0 <= 1800 && r.d1 > 1800), mid = front.runs.find(u => u.zone === 'comfort');
   assert.deepEqual(front.runs.map(u => u.zone), ['view', 'comfort', 'view']);
-  near1(mid.x1, viewRanges({ screenH: s65.h, near: 1800, far: 4500, roomW: 5100 }).front.comfort, 250);
+  near1(mid.x1, viewRanges({ screenH: s65.h, near: 1800, far: 4500, roomW: 5100, nearLimit: NL }).front.comfort, 250);
   // 맨 뒷줄(4.5m)이 지나는 줄: 방 가로 전체가 편한 자리
   assert.deepEqual(rows.find(r => r.d0 <= 4500 && r.d1 > 4500).runs.map(u => u.zone), ['comfort']);
-  assert.deepEqual(planRows({ roomW: 0, roomD: 5000, screenH: 800 }), []);
+  assert.deepEqual(planRows({ roomW: 0, roomD: 5000, screenH: 800, nearLimit: NL }), []);
+  assert.deepEqual(planRows({ roomW: 5100, roomD: 5000, screenH: 800 }), []);
 });
 
 test('③ 고른 자리 — 거리 · 가운데 기준 각도 · 화면 가로가 차지하는 각도', () => {
-  const c = seatInfo({ x: 0, d: 1800, screenW: s65.w, screenH: s65.h });
+  const c = seatInfo({ x: 0, d: 1800, screenW: s65.w, screenH: s65.h, nearLimit: NL });
   assert.equal(c.zone, 'comfort'); near1(c.offAxis, 0, 1e-9);
   near1(c.widthAngle, 43.6, 0.1);                    // 판정 '맨 앞자리 화면 가로 44°' 와 같은 값
-  const s = seatInfo({ x: 800, d: 3200, screenW: s65.w, screenH: s65.h });
+  const s = seatInfo({ x: 800, d: 3200, screenW: s65.w, screenH: s65.h, nearLimit: NL });
   near1(s.offAxis, 14.04, 0.01); near1(s.widthAngle, 23.96, 0.01);
   assert.equal(seatInfo({ x: -800, d: 3200, screenW: s65.w, screenH: s65.h }).widthAngle.toFixed(6), s.widthAngle.toFixed(6));
   assert.equal(seatInfo({ x: 0, d: 0, screenW: 1000, screenH: 500 }), null);
@@ -180,7 +184,7 @@ test('⑪ 상단 보기 시야 부채꼴 — 고른 자리에서 화면 양 끝�
   const cx = Number(ds[1]), oy = Number(ds[2]), sc = Number(ds[3]);
   assert.equal(Number(cone[4]), Math.round(oy * 10) / 10);         // 화면 벽
   assert.ok(Math.abs((Number(cone[3]) - cx) / sc + P.screenW / 2) < 2 && Math.abs((Number(cone[5]) - cx) / sc - P.screenW / 2) < 2, '화면 양 끝이 아니다');
-  const info = seatInfo({ ...pick, screenW: P.screenW, screenH: P.screenH });
+  const info = seatInfo({ ...pick, screenW: P.screenW, screenH: P.screenH, nearLimit: NL });
   assert.ok(t.includes(`${Math.round(info.widthAngle)}°`));
   assert.ok(svg.indexOf('dvCone') < svg.indexOf('class="dvPick"'), '점이 부채꼴 위에 있다');
   assert.match(svg, /class="dvHit"\/><\/svg>$/);
@@ -202,7 +206,7 @@ test('⑬ 자리에서 본 3D 장면 — 고르기 전 맨 뒷줄 가운데, 고
   assert.deepEqual(sp.room, { w: 5100, d: 5000, h: 2700 });
   const picked = seatViewSpec({ ...P, pick: { x: -800, d: 3200 } });
   assert.deepEqual(picked.camera, { x: -800, y: 1200, z: 3200 });
-  const info = seatInfo({ x: -800, d: 3200, screenW: P.screenW, screenH: P.screenH });
+  const info = seatInfo({ x: -800, d: 3200, screenW: P.screenW, screenH: P.screenH, nearLimit: NL });
   assert.equal(picked.info.widthAngle, info.widthAngle);           // 부채꼴 · 고른 자리 칸과 같은 각도
   // 의자: 맨 앞줄부터 1m 간격, 좌석 폭(±2.05m) 안에 0.65m 간격
   assert.deepEqual([...new Set(sp.chairs.map(c => c.z))], [1800, 2800, 3800]);   // 4.8m 는 방 깊이 − 0.3m(4.7m)를 넘는다

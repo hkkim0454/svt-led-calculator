@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=523"/>
-<link rel="stylesheet" href="./site-tabs.css?v=523"/>
-<link rel="stylesheet" href="./display.css?v=523"/>
+<link rel="stylesheet" href="./styles.css?v=524"/>
+<link rel="stylesheet" href="./site-tabs.css?v=524"/>
+<link rel="stylesheet" href="./display.css?v=524"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -113,13 +113,17 @@
               <select id="dcAspect"><option>16:9</option><option>21:9</option><option>4:3</option><option>32:9</option></select>
             </label>
           </div>
+          <label class="field"><span class="lab">해상도 — 가장 가까운 자리 판정에 씁니다</span>
+            <select id="dcRes"><option value="FHD">FHD (세로 1080)</option><option value="4K" selected>4K (세로 2160)</option><option value="8K">8K (세로 4320)</option></select>
+          </label>
         </div>
         <div id="dcKindLed" hidden>
           <div class="two">
             <label class="field"><span class="lab">LED 가로 (mm)</span><input type="number" id="dcLedW" value="4032" min="100" step="0.1"/></label>
             <label class="field"><span class="lab">LED 세로 (mm)</span><input type="number" id="dcLedH" value="2268" min="100" step="0.1"/></label>
           </div>
-          <div class="hint">LED 설계 탭의 '실제 설치 크기'를 넣으면 같은 구성으로 판정합니다.</div>
+          <label class="field"><span class="lab">피치 (mm) — 가장 가까운 자리 = 피치 × 3 (m)</span><input type="number" id="dcLedPitch" value="1.26" min="0.1" step="0.01"/></label>
+          <div class="hint">LED 설계 탭의 '실제 설치 크기'를 넣으면 같은 구성으로 판정합니다. 'LED 설계에서 구성한 화면 적용'을 누르면 피치도 함께 들어옵니다.</div>
         </div>
         <div class="grpTitle"><b>2</b>설치 높이<span>화면 하단 (mm)</span></div>
         <label class="field"><span class="lab">화면 하단 높이 (mm) — 바닥에서 화면 아래까지</span><input type="number" id="dcBottom" value="900" min="0" step="50"/></label>
@@ -193,12 +197,12 @@
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v523</span>
+        <span class="verTag">화면 버전 v524</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=523"></script>
+<script type="module" src="./display-app.js?v=524"></script>
 </body>
 </html>

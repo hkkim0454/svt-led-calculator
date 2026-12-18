@@ -2,16 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ASPECTS, VIEW_RULES, screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges }
-  from '../src/display-calc.js';
+import { ASPECTS, VIEW_RULES, RESOLUTIONS, screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges,
+  nearLimitMm, lcdPixelMm } from '../src/display-calc.js';
+import { SIGNAGE_MODELS } from '../src/signage-data.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const near1 = (a, b, tol = 0.05) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 const byId = (r, id) => r.checks.find(c => c.id === id);
-// 기준 예: 65인치(16:9) · 방 가로 5.1m · 천장 2.7m · 하단 0.9m · 시청 1.8~4.5m · 눈높이 1.2m.
+// 기준 예: 65인치(16:9) 4K · 방 가로 5.1m · 천장 2.7m · 하단 0.9m · 시청 1.8~4.5m · 눈높이 1.2m.
 const s65 = screenFromInches(65);
 const base = { screenW: s65.w, screenH: s65.h, bottom: 900, ceiling: 2700, near: 1800, far: 4500, eye: 1200,
-  seatSpan: defaultSeatSpan(5100) };
+  seatSpan: defaultSeatSpan(5100), pixelKind: 'lcd', pixelMm: s65.h / 2160, resLabel: '4K' };
 
 test('① 인치 → 화면 크기는 순수 기하 — 65인치 16:9 = 1,439 × 809 mm, 영상비 네 가지', () => {
   near1(s65.w, 1439.0, 0.1); near1(s65.h, 809.4, 0.1);
@@ -30,8 +31,10 @@ test('② 기준 예 — 여섯 가지 가운데 옆자리 각도만 확인 필�
   assert.equal(r.passed, 5);
   assert.equal(byId(r, 'far').pass, true);       // 4.5m ≤ 0.81 × 6 = 4.86m
   near1(r.values.farLimit, 4856.6, 0.1);
-  assert.equal(byId(r, 'near').pass, true);      // 1.8m ≥ 0.81 × 1.5 = 1.21m
-  near1(r.values.nearLimit, 1214.1, 0.1);
+  assert.equal(byId(r, 'near').pass, true);      // 1.8m ≥ 4K 픽셀 0.375mm × 3,438 = 1.29m (DEC-227)
+  near1(r.values.nearLimit, 1288.3, 0.1);
+  assert.equal(byId(r, 'near').label, '가장 가까운 자리에서 픽셀이 보이지 않는지');
+  assert.match(byId(r, 'near').detail, /1\.8m ≥ 4K 픽셀 간격 0\.375mm × 3,438\(1분각\) \(1\.29m\)/);
   near1(r.values.widthAngle, 43.6, 0.1);         // 화면 가로 44°
   assert.equal(byId(r, 'width').pass, true);
   near1(r.values.lookUp, 15.8, 0.1);             // 위끝 1.71m, 눈 1.2m, 1.8m 앞
@@ -45,11 +48,20 @@ test('② 기준 예 — 여섯 가지 가운데 옆자리 각도만 확인 필�
 
 test('③ 경계 — 기준과 꼭 같으면 충족, 조금 넘으면 확인 필요', () => {
   const h = 1000, w = 1000;
-  const at = o => viewChecks({ screenW: w, screenH: h, bottom: 0, ceiling: 3000, near: 2000, far: 6000, eye: 1200, seatSpan: 0, ...o });
+  // 가까운 자리 경계는 LED 피치 0.5mm → 0.5 × 3 = 1.5m 로 잰다(DEC-227).
+  const at = o => viewChecks({ screenW: w, screenH: h, bottom: 0, ceiling: 3000, near: 2000, far: 6000, eye: 1200, seatSpan: 0,
+    pixelKind: 'led', pixelMm: 0.5, ...o });
   assert.equal(byId(at({ far: 6000 }), 'far').pass, true);
   assert.equal(byId(at({ far: 6001 }), 'far').pass, false);
   assert.equal(byId(at({ near: 1500 }), 'near').pass, true);
   assert.equal(byId(at({ near: 1499, far: 6000 }), 'near').pass, false);
+  assert.match(byId(at({ near: 1499 }), 'near').detail, /1\.5m < 피치 0\.5mm × 3 \(1\.5m\)/);
+  // LED P1.26 은 3.78m 에서 꼭 충족한다(부동소수 꼬리로 떨어지지 않는다).
+  assert.equal(byId(at({ near: 3780, pixelMm: 1.26 }), 'near').pass, true);
+  assert.equal(byId(at({ near: 3779, pixelMm: 1.26 }), 'near').pass, false);
+  // LCD 는 픽셀 간격 × 3,438 — 0.5mm 면 1,719mm.
+  assert.equal(byId(at({ near: 1719, pixelKind: 'lcd' }), 'near').pass, true);
+  assert.equal(byId(at({ near: 1718, pixelKind: 'lcd' }), 'near').pass, false);
   assert.equal(byId(at({ bottom: 2000 }), 'ceiling').pass, true);    // 위끝 3.0m = 천장
   assert.equal(byId(at({ bottom: 2001 }), 'ceiling').pass, false);
   // 가로 각도 60° 는 거리 = 가로 × (√3 / 2) 일 때다.
@@ -72,19 +84,24 @@ test('④ 잘못된 입력은 판정하지 않고 이유를 알린다', () => {
   assert.match(viewChecks({ ...base, near: 0 }).error, /시청 범위/);
   assert.match(viewChecks({ ...base, near: 5000, far: 4000 }).error, /가까운 자리가 먼 자리보다/);
   assert.match(viewChecks({ ...base, ceiling: 0 }).error, /천장 높이/);
+  assert.match(viewChecks({ ...base, pixelKind: 'led', pixelMm: 0 }).error, /LED 피치를 입력해 주세요/);
+  assert.match(viewChecks({ ...base, pixelMm: null }).error, /화면 해상도를 확인해 주세요/);
   assert.equal(viewChecks().ok, false);
 });
 
-test('⑤ 권장 자리 · 좌우 폭 — 화면 높이 × 1.5 ~ × 6, 45° / 60° 를 방 가로로 제한', () => {
-  const g = viewRanges({ screenH: s65.h, near: 1800, far: 4500, roomW: 5100 });
-  near1(g.recNear, 1214.1, 0.1); near1(g.recFar, 4856.6, 0.1);
+test('⑤ 권장 자리 · 좌우 폭 — 가까운 자리 한계 ~ 화면 높이 × 6, 45° / 60° 를 방 가로로 제한', () => {
+  const nearLimit = nearLimitMm({ kind: 'lcd', pixelMm: s65.h / 2160 });
+  const g = viewRanges({ screenH: s65.h, near: 1800, far: 4500, roomW: 5100, nearLimit });
+  near1(g.recNear, 1288.3, 0.1); near1(g.recFar, 4856.6, 0.1);
+  assert.equal(viewRanges({ screenH: s65.h, near: 1800, far: 4500 }), null);    // 가까운 자리 한계 없이는 범위를 정하지 않는다
   near1(g.front.comfort, 1800, 1e-6);          // 1.8 × tan45°
   near1(g.front.view, 2550, 1e-6);             // 1.8 × tan60° = 3.12 → 방 반폭 2.55
   near1(g.back.comfort, 2550, 1e-6);           // 4.5 → 방 반폭
   assert.equal(viewRanges({ screenH: 0, near: 1, far: 2 }), null);
   assert.equal(defaultSeatSpan(5100), 4100);
   assert.equal(defaultSeatSpan(600), 0);
-  assert.equal(VIEW_RULES.farFactor, 6); assert.equal(VIEW_RULES.nearFactor, 1.5);
+  assert.equal(VIEW_RULES.farFactor, 6); assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 3);
+  assert.equal(VIEW_RULES.nearFactor, undefined);    // 화면 세로 × 1.5 는 DEC-227 에서 없앴다
   assert.equal(VIEW_RULES.maxWidthAngle, 60); assert.equal(VIEW_RULES.maxLookUp, 30); assert.equal(VIEW_RULES.maxSideAngle, 45);
 });
 
@@ -155,4 +172,41 @@ test('⑨ LED 설계에서 구성한 화면 적용 — LED 설계가 적어 둔 
   assert.match(ap, /\$\('#dcBottom'\)\.value = String\(Math\.round\(Number\(s\.baseHeight\)\)\);/);
   // 가져온 이름은 크기가 그대로일 때만 보인다(손으로 고치면 'LED 가로 × 세로'로 돌아간다)
   assert.match(app, /const a = \(applied && applied\.w === w && applied\.h === h\) \? applied : null;/);
+});
+
+test('⑨ 가장 가까운 자리 = 픽셀이 보이지 않는 거리 — LED 피치 × 3, LCD 픽셀 간격 × 3,438(1분각) (DEC-227)', () => {
+  // 3,438 은 1 ÷ tan(1′) 이다.
+  near1(1 / Math.tan(Math.PI / 180 / 60), VIEW_RULES.nearArcMin, 0.5);
+  // LED: 피치(mm) × 3 = 거리(m) — 오너 기준.
+  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 1.26 }), 3780);
+  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 0.84 }), 2520);
+  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 2.5 }), 7500);
+  // LCD: 4K 는 화면 세로 × 1.59, FHD 는 × 3.18 (기술 근거 탭 04절).
+  const h = s65.h;
+  near1(nearLimitMm({ kind: 'lcd', pixelMm: h / RESOLUTIONS['4K'][1] }) / h, 1.59, 0.005);
+  near1(nearLimitMm({ kind: 'lcd', pixelMm: h / RESOLUTIONS.FHD[1] }) / h, 3.18, 0.005);
+  near1(nearLimitMm({ kind: 'lcd', pixelMm: h / RESOLUTIONS.FHD[1] }), 2576.7, 0.1);   // TV 65인치 FHD 2.58m
+  assert.deepEqual(Object.keys(RESOLUTIONS), ['FHD', '4K', '8K']);
+  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 0 }), null);
+  // 사이니지: 바깥 크기가 아니라 대각 · 화면비로 구한 유효 화면 세로 ÷ 세로 해상도.
+  const px = code => {
+    const m = SIGNAGE_MODELS.find(x => x.model === code), r = m.display.resolution;
+    return lcdPixelMm({ diagMm: m.display.screenSizeCm * 10, resW: r.width, resH: r.height, screenH: m.physical.heightMm });
+  };
+  near1(nearLimitMm({ kind: 'lcd', pixelMm: px('QM65C') }), 1271.9, 0.1);   // 4K 65인치 1.27m
+  near1(nearLimitMm({ kind: 'lcd', pixelMm: px('QM32C') }), 1250.1, 0.1);   // FHD 32인치 1.25m
+  // 대각이 없으면 화면 세로를 그대로, 해상도가 없으면 null.
+  assert.equal(lcdPixelMm({ resH: 1000, screenH: 500 }), 0.5);
+  assert.equal(lcdPixelMm({ diagMm: 1000, resW: 0, resH: 0, screenH: 500 }), null);
+});
+
+test('⑩ 화면 — TV 해상도 · LED 피치 칸이 판정에 들어가고, 가져온 LED 의 피치도 칸에 넣는다 (DEC-227)', () => {
+  const html = read('../src/display.html'), app = read('../src/display-app.js');
+  assert.match(html, /<select id="dcRes"><option value="FHD">FHD \(세로 1080\)<\/option><option value="4K" selected>4K \(세로 2160\)<\/option><option value="8K">8K \(세로 4320\)<\/option><\/select>/);
+  assert.match(html, /<input type="number" id="dcLedPitch" value="1\.26"/);
+  assert.ok(html.indexOf('id="dcRes"') > html.indexOf('id="dcKindInch"') && html.indexOf('id="dcRes"') < html.indexOf('id="dcKindLed"'));
+  assert.ok(html.indexOf('id="dcLedPitch"') > html.indexOf('id="dcKindLed"'));
+  assert.match(app, /'dcRes'/); assert.match(app, /'dcLedPitch'/);
+  assert.match(app, /pixelKind: scr\?\.pixelKind, pixelMm: scr\?\.pixelMm/);
+  assert.match(app, /\$\('#dcLedPitch'\)\.value = String\(Number\(s\.pitch\)\)/);
 });
