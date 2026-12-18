@@ -18,17 +18,17 @@
 
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
-import { buildFurnitureGroup, disposeFurniture } from './furniture-gl.js?v=502';
-import { createMaterialLibrary } from './materials-gl.js?v=502';
-import { MOODS } from './materials.js?v=502';
-import { roomFinishForDesign, consoleFinishForDesign, auditoriumSurfaceFinish } from './design-finish.js?v=502';
+import { buildFurnitureGroup, disposeFurniture } from './furniture-gl.js?v=503';
+import { createMaterialLibrary } from './materials-gl.js?v=503';
+import { MOODS } from './materials.js?v=503';
+import { roomFinishForDesign, consoleFinishForDesign, auditoriumSurfaceFinish } from './design-finish.js?v=503';
 import {
   applyDesignLighting, shadowSettingsForDesign, keyLightPlacementForDesign,
   fillLightPlacementForDesign,
   stageWashForDesign,
-} from './design-lighting.js?v=502';
-import { ledImageFit } from './led-image.js?v=502';
-import { renderMode, lightLevels, DEFAULT_RENDER_MODE } from './render-mode.js?v=502';
+} from './design-lighting.js?v=503';
+import { ledImageFit } from './led-image.js?v=503';
+import { renderMode, lightLevels, DEFAULT_RENDER_MODE } from './render-mode.js?v=503';
 // 단위 환산·카메라 상수·모델 변환은 Three.js가 필요 없는 순수 계산이라 따로 뒀다
 //   (Three.js는 브라우저 전용이라 npm test 에서 못 불러온다 — gl-model.js 는 불러올 수 있다).
 import {
@@ -37,7 +37,7 @@ import {
   TOP_PITCH_DEG, orthoFitHeight,
   BASEBOARD_MM, CEILING_THK_MM, GRID_LIFT_MM, showCeiling, LIGHTS, shadowMapSize, clampFov, FOV_RANGE,
   CONTROLS_MAX_POLAR, drawnItems, clampEyeMm,
-} from './gl-model.js?v=502';
+} from './gl-model.js?v=503';
 
 // 그림자 기본 설정 — 디자인이 정하지 않은 공간은 **항상 이 값으로 되돌아온다.**
 const SHADOW_DEFAULTS = Object.freeze({ radius: 4, bias: -0.0006, normalBias: 0.02 });
@@ -409,6 +409,24 @@ function buildRoomGroup(model, shared) {
   //    상자와 화면을 나누면 옆면(두께)과 화면 색을 따로 줄 수 있다.
   const ledGroup = new THREE.Group();
   ledGroup.name = 'led';
+  // 크기가 다른 사이니지를 한 줄에 놓았으면(led.units, DEC-204) 화면마다 상자 + 화면을 따로 세운다.
+  //   이미지는 쓰지 않는다. 비어 있으면 아래의 기존 길(상자 하나)을 그대로 탄다.
+  const units = led.units || [];
+  for (const un of units) {
+    const ub = new THREE.Mesh(
+      new THREE.BoxGeometry(un.w, un.h, led.depth),
+      new THREE.MeshStandardMaterial({ color: GL_PALETTE.ledBody, roughness: 0.6, metalness: 0.1 }),
+    );
+    ub.position.set(led.x + un.x + un.w / 2, led.y + un.y + un.h / 2, led.depth / 2);
+    ub.name = 'ledUnitBody';
+    const us = new THREE.Mesh(
+      new THREE.PlaneGeometry(un.w, un.h),
+      new THREE.MeshBasicMaterial({ map: shared.screenTex(led.w / led.h), toneMapped: false }),
+    );
+    us.position.set(led.x + un.x + un.w / 2, led.y + un.y + un.h / 2, led.depth + u(1.5));
+    us.name = 'ledUnitScreen';
+    ledGroup.add(ub, us);
+  }
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(led.w, led.h, led.depth),
     new THREE.MeshStandardMaterial({ color: GL_PALETTE.ledBody, roughness: 0.6, metalness: 0.1 }),
@@ -429,6 +447,8 @@ function buildRoomGroup(model, shared) {
   screen.position.set(led.x + led.w / 2, led.y + led.h / 2, led.depth + u(1.5));
   screen.name = 'ledScreen';
   ledGroup.add(screen);
+  // 화면을 하나씩 세웠으면(units) 묶음 상자 · 화면은 감춘다(보이는 것만 바뀌고 나머지 흐름은 그대로).
+  if (units.length) { body.visible = false; screen.visible = false; }
   // 화면 사이 이음선 — 단독형 사이니지를 여러 대 붙였을 때만(model.led.seams). 두 대의 베젤이
   //   맞닿는 자리를 얇은 검은 띠로 화면 바로 앞에 그린다. 비어 있으면 아무것도 더하지 않는다.
   for (const sx of led.seams || []) {
