@@ -66,7 +66,7 @@ function sampleCanvas(spec) {
  *   앞뒤로 눌러 납작하게 한다. 머리 · 팔 · 다리를 더한다. 사람은 화면(−z) 쪽을 보고 의자 위에 앉는다.
  * 같은 모양을 여러 번 쓰므로 부위마다 InstancedMesh 하나로 그린다. (DEC-223)
  */
-function viewerMeshes(viewers, v) {
+function viewerMeshes(viewers, v, ghost = false) {
   const g = new THREE.Group();
   const eye = viewers[0].eye, seat = M(v.seat), sh = M(eye - v.shoulderDrop), half = M(v.shoulderW) / 2;
   const T = Math.max(0.12, sh - seat);                       // 좌판에서 어깨까지
@@ -76,8 +76,10 @@ function viewerMeshes(viewers, v) {
     [half - 0.02, sh - 0.07], [half, sh - 0.035], [half - 0.025, sh - 0.005], [half - 0.07, sh + 0.012],
     [0.11, sh + 0.04], [0.062, sh + 0.07], [0.055, Math.max(sh + 0.08, chin)], [0, Math.max(sh + 0.08, chin)]];
   const body = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 32);
-  const cloth = new THREE.MeshLambertMaterial({ color: COLOR.viewer });
-  const hair = new THREE.MeshLambertMaterial({ color: COLOR.hair });
+  // 반투명(ghost): 앞사람 뒤에 가려진 글자도 보이게 한다. 깊이는 그대로 써서 겹친 사람은 가장 앞 면만 옅게 보인다
+  //   (깊이를 끄면 같은 줄의 머리가 겹겹이 쌓여 짙은 동심원처럼 보였다).
+  const look3 = color => new THREE.MeshLambertMaterial(ghost ? { color, transparent: true, opacity: 0.22 } : { color });
+  const cloth = look3(COLOR.viewer), hair = look3(COLOR.hair);
   const parts = [
     { geo: body, mat: cloth, place: (o, p) => { o.scale.set(1, 1, 0.58); o.position.set(M(p.x), 0, M(p.z) + 0.07); } },
     { geo: new THREE.SphereGeometry(0.5, 28, 20), mat: hair, place: (o, p) => {   // 머리: 뒤에서 보면 머리카락
@@ -116,7 +118,7 @@ function disposeTree(obj) {
 /**
  * 3D 보기를 만든다. WebGL 을 쓸 수 없으면 host 에 안내 글을 넣고 ok:false 를 돌려준다.
  * @param {HTMLElement} host  캔버스를 넣을 칸
- * @returns {{ok:boolean, update:(spec:object)=>void, reset:()=>void, setPeople:(on:boolean)=>void}}
+ * @returns {{ok:boolean, update:(spec:object)=>void, reset:()=>void, setPeople:(mode:string)=>void, tilt:(deg:number)=>void}}
  */
 export function createSeatView(host) {
   let renderer;
@@ -124,7 +126,7 @@ export function createSeatView(host) {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   } catch {
     host.innerHTML = '<div class="dcSeat3dNo">이 브라우저에서는 3D 를 그릴 수 없습니다(WebGL 꺼짐).</div>';
-    return { ok: false, update() {}, reset() {}, setPeople() {} };
+    return { ok: false, update() {}, reset() {}, setPeople() {}, tilt() {} };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
@@ -133,7 +135,7 @@ export function createSeatView(host) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 5, 6); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 200);
   const world = new THREE.Group(); scene.add(world);
-  let base = null, look = { yaw: 0, pitch: 0 }, people = true, last = null;
+  let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', last = null;
 
   const draw = () => {
     if (!base) return;
@@ -150,15 +152,24 @@ export function createSeatView(host) {
   };
   new ResizeObserver(size).observe(host);
 
-  // 끌어서 둘러보기 — 고개를 돌리는 만큼만(좌우 ±90°, 위아래 ±55°)
+  // 끌어서 둘러보기 — 고개를 돌리는 만큼만(좌우 ±90°, 위아래 ±55°).
+  //   손가락(터치)으로는 좌우만 돌린다: 위아래로 밀면 브라우저가 페이지를 스크롤한다(CSS touch-action: pan-y).
+  //   위아래 고개는 '위 보기 · 아래 보기' 버튼(tilt)으로 돌린다. 마우스는 지금처럼 모든 방향. (DEC-232)
   let drag = null;
   const el = renderer.domElement;
-  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, ...look }; el.setPointerCapture(e.pointerId); });
+  const clampLook = () => {
+    look.yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, look.yaw));
+    look.pitch = Math.max(-LOOK.pitch, Math.min(LOOK.pitch, look.pitch));
+  };
+  el.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', ...look };
+    if (!drag.touch) el.setPointerCapture(e.pointerId);
+  });
   el.addEventListener('pointermove', e => {
     if (!drag) return;
-    look.yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, drag.yaw - (e.clientX - drag.x) * LOOK.step));
-    look.pitch = Math.max(-LOOK.pitch, Math.min(LOOK.pitch, drag.pitch + (e.clientY - drag.y) * LOOK.step));
-    draw();
+    look.yaw = drag.yaw - (e.clientX - drag.x) * LOOK.step * (drag.touch ? 1.4 : 1);
+    if (!drag.touch) look.pitch = drag.pitch + (e.clientY - drag.y) * LOOK.step;
+    clampLook(); draw();
   });
   const end = () => { drag = null; };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -201,7 +212,12 @@ export function createSeatView(host) {
       });
       world.add(seatM, backM);
     }
-    if (people && spec.viewers?.length) world.add(viewerMeshes(spec.viewers, spec.viewerBody));
+    if (people !== 'hide' && spec.viewers?.length) {
+      // 반투명일 때는 카메라에서 가까운 사람부터 그린다 — 깊이 검사로 뒤사람이 겹쳐 쌓이지 않는다
+      const cam = spec.camera, dist = v => Math.hypot(v.x - cam.x, v.z - cam.z);
+      const list = people === 'ghost' ? [...spec.viewers].sort((a, b) => dist(a) - dist(b)) : spec.viewers;
+      world.add(viewerMeshes(list, spec.viewerBody, people === 'ghost'));
+    }
     // 카메라 — 고른 자리의 앉은 눈높이에서 화면 가운데를 본다
     const cp = spec.camera, tg = spec.target;
     camera.position.set(M(cp.x), M(cp.y), M(cp.z));
@@ -210,12 +226,15 @@ export function createSeatView(host) {
     size();
   }
 
-  // 앉은 관객 보이기/숨기기 — 시점(둘러본 방향)은 그대로 두고 장면만 다시 만든다
-  function setPeople(on) {
-    people = !!on;
+  // 앉은 관객 표시 — 'show' 보임 · 'ghost' 반투명 · 'hide' 숨김. 시점(둘러본 방향)은 그대로 두고 장면만 다시 만든다
+  function setPeople(mode) {
+    people = ['show', 'ghost', 'hide'].includes(mode) ? mode : 'show';
     if (!last) return;
     const keep = look; update(last); look = keep; draw();
   }
 
-  return { ok: true, update, setPeople, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
+  // 고개를 위아래로 deg 만큼 돌린다(버튼용). 한계 ±55° 안에서만.
+  function tilt(deg) { look.pitch += deg; clampLook(); draw(); }
+
+  return { ok: true, update, setPeople, tilt, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
 }

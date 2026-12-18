@@ -248,11 +248,13 @@ test('⑮ 3D 앉은 관객 — 고른 자리와 겹치는 의자만 비우고 �
   assert.ok(seatViewSpec({ ...P, eye: 1100 }).viewers.every(v => v.eye === 1100));
 });
 
-test('⑯ 화면 계약 — 앉은 관객 켜기/끄기 칸, 3D 는 관객 치수를 spec 으로만 받는다, 시험판은 흰 바탕 한글 · 영문 (DEC-223)', () => {
+test('⑯ 화면 계약 — 앉은 관객 표시 칸, 3D 는 관객 치수를 spec 으로만 받는다, 시험판은 흰 바탕 한글 · 영문 (DEC-223 · DEC-232)', () => {
   const html = read('../src/display.html'), app = read('../src/display-app.js'), g3 = read('../src/display-3d.js');
-  assert.match(html, /<input type="checkbox" id="dcSeat3dPeople" checked\/> 앉은 관객/);
-  assert.match(app, /\$\('#dcSeat3dPeople'\)\.addEventListener\('change', e => seat3d\?\.setPeople\(e\.target\.checked\)\);/);
-  assert.match(g3, /viewerMeshes\(spec\.viewers, spec\.viewerBody\)/);
+  // DEC-232 에서 켜기/끄기 칸을 보임 · 반투명 · 숨김 세 단계로 바꿨다(의도적 변경)
+  assert.match(html, /<div class="seg" id="dcSeat3dPeople"><button type="button" data-people="show" class="on">보임<\/button><button type="button" data-people="ghost">반투명<\/button><button type="button" data-people="hide">숨김<\/button><\/div>/);
+  assert.match(app, /seat3d\?\.setPeople\(people\)/);
+  assert.match(g3, /viewerMeshes\(list, spec\.viewerBody, people === 'ghost'\)/);
+  assert.match(g3, /people === 'ghost' \? \[\.\.\.spec\.viewers\]\.sort\(\(a, b\) => dist\(a\) - dist\(b\)\)/);
   assert.match(g3, /const chairs = spec\.chairs\.filter\(c => !c\.own\);/);
   assert.match(g3, /const KO = '가나다라마바사아자차카타파하', EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';/);
   // 이름표 색은 BDM 기준선의 밝은 화면 색과 같다
@@ -303,4 +305,54 @@ test('⑱ 끝자리 각도의 뜻 — 옆 표의 맨 앞줄 · 맨 뒷줄에 각
   assert.match(css, /\.dcEnd\.warn\{color:var\(--vp-cond-ink\)\}/); assert.match(css, /\.dcEnd\.out\{color:var\(--vp-no-ink\)\}/);
   // 위쪽 '여섯 가지 기준' 판정은 그대로다 — 맨 앞줄 45° 이하.
   assert.equal(VIEW_RULES.maxSideAngle, 45);
+});
+
+test('⑲ 3D 자리 옮기기 — 의자 한 칸씩, 끝에서는 멈춘다 · 바로 가기 세 자리 (DEC-232)', async () => {
+  const { seatGrid, seatMove, seatPreset, seatViewSpec } = await import('../src/display-views.js');
+  const g = seatGrid(P);
+  assert.deepEqual(g.zs, [1800, 2800, 3800]);
+  assert.deepEqual(g.xs, [-1950, -1300, -650, 0, 650, 1300, 1950]);
+  // 3D 의자와 같은 격자다
+  const sp = seatViewSpec(P);
+  assert.equal(sp.chairs.length, g.xs.length * g.zs.length);
+  // 고르기 전 자리(맨 뒷줄 가운데 4.5 m)에서 앞줄로 → 3.8 m 줄, 뒤로는 더 갈 곳이 없다
+  assert.deepEqual(seatMove(P, sp.seat, 'front'), { x: 0, d: 3800 });
+  assert.equal(seatMove(P, sp.seat, 'back'), null);
+  // 의자 사이(325, 3000)에서: 앞뒤는 가까운 의자 가로에, 옆은 가까운 줄에 맞춘다
+  assert.deepEqual(seatMove(P, { x: 325, d: 3000 }, 'front'), { x: 0, d: 2800 });   // 325 는 0 · 650 의 한가운데 — 먼저 찾은 0
+  assert.deepEqual(seatMove(P, { x: 325, d: 3000 }, 'back'), { x: 0, d: 3800 });
+  assert.deepEqual(seatMove(P, { x: 325, d: 3000 }, 'left'), { x: 0, d: 2800 });
+  assert.deepEqual(seatMove(P, { x: 325, d: 3000 }, 'right'), { x: 650, d: 2800 });
+  // 끝 의자에서 바깥으로는 null
+  assert.equal(seatMove(P, { x: 1950, d: 1800 }, 'right'), null);
+  assert.equal(seatMove(P, { x: -1950, d: 1800 }, 'left'), null);
+  assert.equal(seatMove(P, { x: 0, d: 1800 }, 'front'), null);
+  assert.equal(seatMove(P, { x: 0, d: 1800 }, 'up'), null);
+  // 바로 가기
+  assert.deepEqual(seatPreset(P, 'front'), { x: 0, d: 1800 });
+  assert.deepEqual(seatPreset(P, 'back'), { x: 0, d: 3800 });
+  assert.deepEqual(seatPreset(P, 'worst'), { x: 1950, d: 3800 });
+  assert.equal(seatPreset(P, 'x'), null);
+  // 의자가 없으면(입력 오류) 옮길 수 없다
+  assert.equal(seatMove({ ...P, near: 0 }, { x: 0, d: 1000 }, 'back'), null);
+  assert.equal(seatPreset({ ...P, roomW: 0 }, 'front'), null);
+});
+
+test('⑳ 화면 계약 — 3D 조작 버튼 · 터치는 좌우만(페이지 스크롤 유지) · 고개 버튼 · 반투명 관객 (DEC-232)', () => {
+  const html = read('../src/display.html'), app = read('../src/display-app.js'), g3 = read('../src/display-3d.js'), css = read('../src/display.css');
+  for (const v of ['left', 'front', 'back', 'right']) assert.match(html, new RegExp(`data-move="${v}"`));
+  for (const v of ['front', 'back', 'worst']) assert.match(html, new RegExp(`data-preset="${v}"`));
+  assert.match(html, /data-tilt="10">위 보기<\/button><button type="button" class="tiny" data-tilt="-10">아래 보기<\/button><button type="button" class="tiny" id="dcSeat3dReset">처음 시점/);
+  // 자리 옮기기는 '고른 자리'를 바꾸고 다시 그린다 — 상단 보기와 같은 값
+  assert.match(app, /const next = move \? seatMove\(seatCtx\.p, seatCtx\.seat, move\) : preset \? seatPreset\(seatCtx\.p, preset\) : null;\n  if \(next\) \{ pick = next; render\(\); \}/);
+  assert.match(app, /b\.disabled = !seatCtx/);
+  // 터치: 세로 스크롤은 브라우저에, 위아래 고개는 마우스만
+  assert.match(css, /\.dcSeat3d\{[^}]*touch-action:pan-y/);
+  assert.match(g3, /if \(!drag\.touch\) look\.pitch = /);
+  assert.match(g3, /function tilt\(deg\) \{ look\.pitch \+= deg; clampLook\(\); draw\(\); \}/);
+  assert.match(g3, /people !== 'hide'/);
+  assert.match(g3, /ghost \? \{ color, transparent: true, opacity: 0\.22 \} : \{ color \}/);
+  // 확대(줌)는 넣지 않는다 — 글자가 실제보다 크게 보이면 %EH 판단이 틀어진다
+  assert.match(g3, /const FOV = 50;/);
+  assert.doesNotMatch(g3, /camera\.fov\s*=|\.zoom\s*=|'wheel'/);
 });

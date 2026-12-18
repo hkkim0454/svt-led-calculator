@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks } from './display-calc.js?v=527';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks } from './display-calc.js?v=528';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -283,6 +283,58 @@ export const EH_SAMPLES = Object.freeze([
 ]);
 
 /**
+ * 3D 의자 격자 — 가로 위치(xs)와 줄 거리(zs), mm. 맨 앞줄(near)부터 1 m 간격으로 맨 뒷줄(far, 방 깊이 − 0.3 m 이하)까지,
+ *   한 줄에는 좌석 폭 안에 0.65 m 간격(가운데 0). 그림 · 자리 옮기기용 값이고 판정에는 쓰지 않는다. (DEC-221 · DEC-232)
+ */
+export function seatGrid(p = {}) {
+  const { roomW, roomD, near, far, seatSpan } = p;
+  if (!(roomW > 0 && roomD > 0 && near > 0 && far >= near)) return { xs: [], zs: [] };
+  const half = Math.min(roomW / 2 - 300, Math.max(0, Number(seatSpan) || 0) / 2);
+  const n = Math.max(0, Math.floor(half / SEAT3D.seatPitch));
+  const xs = [], zs = [];
+  for (let i = -n; i <= n; i++) xs.push(i * SEAT3D.seatPitch);
+  for (let z = near; z <= Math.min(far, roomD - 300) + 1; z += SEAT3D.rowPitch) zs.push(z);
+  return { xs, zs };
+}
+
+const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), list[0]);
+
+/**
+ * 3D 에서 의자 한 칸 옮겨 앉기. 앞뒤로 옮기면 가로는 가장 가까운 의자에, 옆으로 옮기면 줄은 가장 가까운 줄에 맞춘다.
+ * @param {object} p   seatViewSpec 과 같은 입력
+ * @param {{x:number,d:number}} seat  지금 자리(mm)
+ * @param {'left'|'right'|'front'|'back'} dir  front = 화면 쪽(앞줄)
+ * @returns {{x:number,d:number}|null}  더 갈 곳이 없으면 null (DEC-232)
+ */
+export function seatMove(p, seat, dir) {
+  const { xs, zs } = seatGrid(p);
+  if (!xs.length || !zs.length || !seat) return null;
+  const eps = 1;
+  if (dir === 'front' || dir === 'back') {
+    const z = dir === 'front' ? [...zs].reverse().find(v => v < seat.d - eps) : zs.find(v => v > seat.d + eps);
+    return z === undefined ? null : { x: nearest(xs, seat.x), d: z };
+  }
+  if (dir === 'left' || dir === 'right') {
+    const x = dir === 'left' ? [...xs].reverse().find(v => v < seat.x - eps) : xs.find(v => v > seat.x + eps);
+    return x === undefined ? null : { x, d: nearest(zs, seat.d) };
+  }
+  return null;
+}
+
+/**
+ * 바로 가기 자리 — front: 맨 앞줄 가운데, back: 맨 뒷줄 가운데, worst: 맨 뒷줄 오른쪽 끝(화면에서 가장 멀고 비스듬한 의자).
+ * @returns {{x:number,d:number}|null} (DEC-232)
+ */
+export function seatPreset(p, kind) {
+  const { xs, zs } = seatGrid(p);
+  if (!xs.length || !zs.length) return null;
+  if (kind === 'front') return { x: 0, d: zs[0] };
+  if (kind === 'back') return { x: 0, d: zs[zs.length - 1] };
+  if (kind === 'worst') return { x: xs[xs.length - 1], d: zs[zs.length - 1] };
+  return null;
+}
+
+/**
  * @param {object} p { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick, nearLimit } mm
  * @returns {{seat:{x:number,d:number,picked:boolean}, camera:{x,y,z}, target:{x,y,z}, room:{w,d,h},
  *   screen:{w,h,bottom}, chairs:Array<{x:number,z:number}>, samples:Array, info:object}|null}
@@ -293,15 +345,9 @@ export function seatViewSpec(p = {}) {
   const picked = !!(pick && pick.d > 0);
   const seat = picked ? { x: pick.x, d: pick.d, picked } : { x: 0, d: Math.min(far, roomD), picked };   // 고르기 전: 맨 뒷줄 가운데
   const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
-  const half = Math.min(roomW / 2 - 300, Math.max(0, Number(seatSpan) || 0) / 2);
+  const { xs, zs } = seatGrid(p);
   const chairs = [];
-  for (let z = near; z <= Math.min(far, roomD - 300) + 1; z += SEAT3D.rowPitch) {
-    const n = Math.max(0, Math.floor(half / SEAT3D.seatPitch));
-    for (let i = -n; i <= n; i++) {
-      const x = i * SEAT3D.seatPitch;
-      chairs.push({ x, z, own: Math.abs(x - seat.x) < OWN_SEAT.x && Math.abs(z - seat.d) < OWN_SEAT.z });
-    }
-  }
+  for (const z of zs) for (const x of xs) chairs.push({ x, z, own: Math.abs(x - seat.x) < OWN_SEAT.x && Math.abs(z - seat.d) < OWN_SEAT.z });
   return {
     seat, camera: { x: seat.x, y: e, z: seat.d }, target: { x: 0, y: b + screenH / 2, z: 0 },
     room: { w: roomW, d: roomD, h: ceiling }, screen: { w: screenW, h: screenH, bottom: b },
