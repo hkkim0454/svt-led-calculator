@@ -33,36 +33,47 @@ test('③ 점검 규칙은 순수 함수다 — 아무것도 불러오지 않고
   assert.doesNotMatch(src.replace(/\/\/.*$/gm, ''), /document|window|localStorage/);
 });
 
-test('④ 요건 문서와 CSS 의 값이 같다 — 보조 #16233A · 포인트 = --accent · 목표 범위', () => {
+test('④ 요건 문서의 값 — 보조 #16233A · 포인트 = --accent · 목표 범위. 지금은 적용한 화면이 없다(보류)', () => {
   const doc = read('../docs/DESIGN.md'), css = read('../src/display.css'), base = read('../src/styles.css');
   assert.match(doc, /바탕 70 : 보조 25 : 포인트 5/);
   assert.match(doc, /`--role-secondary` `#16233A`/);
-  assert.match(css, /--role-secondary:#16233A;/);
-  assert.match(css, /--role-accent:var\(--accent\);/);
   assert.match(base, /--accent:#007AFF;/);
   assert.match(base, /--paper:#EEF1F6;/);
   for (const [k, [lo, hi]] of Object.entries({ 바탕: ROLE_TARGETS.base, 보조: ROLE_TARGETS.secondary, 포인트: ROLE_TARGETS.accent })) {
     assert.match(doc, new RegExp(`R\\d ${k} \\| \\d+% \\| ${lo} ~ ${hi}%`), k);
   }
+  // 오너 지시(2026-12-18, DEC-210)로 디스플레이 계산기의 색 역할 적용을 거두었다 — 문서에 '보류'로 적혀 있고 CSS 에 역할 이름표가 없다.
+  assert.match(doc, /\*\*적용 보류\*\*/);
+  assert.doesNotMatch(css + base, /--role-(secondary|accent)/);
 });
 
-test('⑤ 디스플레이 계산기 탭 적용 — 판정 머리 · 숫자 칸 · 바닥글은 보조색, 점수 · 주 버튼은 포인트색, 머리는 기본 모양', () => {
-  const css = read('../src/display.css'), html = read('../src/display.html');
-  assert.match(css, /\.dcPage \.bg-orbs\{display:none\}/);                                  // R1 배경 색 번짐 끔
-  for (const sel of ['.dcPage .dcVerdictHead', '.dcPage .dcMetrics .metric', '.dcPage .dcFoot']) {
-    const i = css.indexOf(sel + '{'); assert.ok(i >= 0, sel);
-    assert.match(css.slice(i, css.indexOf('}', i)), /background:var\(--role-secondary\)/, sel);
-  }
-  assert.match(css, /\.dcPage \.dcScore\{[^}]*background:var\(--role-accent\)/);            // R3 핵심 숫자 한 곳
-  assert.match(css, /\.dcPage button\.primary\{background:var\(--role-accent\);background-image:none/);   // R3 그라데이션 없음
-  assert.equal([...html.matchAll(/class="[^"]*\bprimary\b[^"]*"/g)].length, 1, '주 버튼은 화면에 하나');
-  // 남색 머리 띠는 오너 지시('남색 이 부분 너무 과해 기존으로 돌려줘', 2026-12-18)로 되돌렸다 — 머리 · 탭은 LED 설계 탭과 같다.
-  assert.doesNotMatch(html + css, /dcMast/);
+test('⑤ 디스플레이 계산기 탭은 LED 설계 탭과 같은 디자인 언어를 쓴다 — 같은 부품, 따로 만든 색 면 없음', () => {
+  const css = read('../src/display.css'), html = read('../src/display.html'), app = read('../src/display-app.js');
+  // 남색 면 · 배경 끄기 · 주 버튼 덮어쓰기 같은 이 탭만의 겉모양이 없다
+  assert.doesNotMatch(css, /16233A|dcMast|dcFoot|\.bg-orbs|button\.primary|header\.top|\.siteTabs/);
+  // 따로 정한 색 값은 도면 구역 색 여섯 개(밝은 화면 셋 · 어두운 화면 셋)와 흰 글자뿐이다
+  const hexes = [...css.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0].toUpperCase());
+  assert.deepEqual([...new Set(hexes)].sort(), ['#A9E2C0', '#D6F2E1', '#F3EBD3', '#1F6B45', '#17432F', '#4A4230', '#FFF'].sort());   // #fff 는 판정 알약의 글자색
+  assert.match(css, /--dv-line:var\(--ink\)/);
+  // LED 설계 탭의 부품을 그대로 쓴다: 머리 · 탭 · 단계 바로가기 · 카드 머리 · 묶음 제목 · 숫자 격자 · 알약 · 바닥글
   assert.match(html, /<div class="wrap">\s*<header class="top">/);
   assert.match(html, /<\/header>\s*<!--[^>]*-->\s*<nav class="siteTabs"/);
-  assert.match(html, /<div class="footnote dcFoot">/);
-  // 새로 쓴 색 값은 이름표 정의 한 곳뿐이다(역할 구역 안에 다른 # 색이 없다).
-  const roleCss = css.slice(css.indexOf('── 색 역할'));
-  const hexes = [...roleCss.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0].toUpperCase());
-  assert.deepEqual([...new Set(hexes)].sort(), ['#16233A', '#FFF', '#FFFFFF'].sort());
+  assert.match(html, /<nav class="stepNav" id="dcStepNav"/);
+  const steps = [...html.matchAll(/data-stepgo="(\d\d)"/g)].map(m => m[1]);
+  assert.deepEqual(steps, ['01', '02', '03', '04', '05']);
+  assert.deepEqual([...html.matchAll(/<div class="card" data-step="(\d\d)">/g)].map(m => m[1]), steps, '카드와 단계 버튼이 짝을 이룬다');
+  assert.equal([...html.matchAll(/<div class="card"/g)].length, 5);
+  assert.equal([...html.matchAll(/class="secHead"/g)].length, 5, '카드마다 제목 줄 하나');
+  assert.equal([...html.matchAll(/<div class="grpTitle"[^>]*><b>\d<\/b>/g)].length, 7, '묶음 제목: 입력 넷 + 도면 셋');
+  assert.match(html, /<div class="readGrid dcMetrics" id="dcMetrics">/);
+  assert.match(html, /<span class="vpAutoPill dcScore" id="dcScore"/);
+  assert.match(html, /<div class="footnote">/);
+  assert.equal([...html.matchAll(/class="[^"]*\bprimary\b[^"]*"/g)].length, 1, '주 버튼은 화면에 하나');
+  // 부품의 모양은 styles.css 에 있다(이 탭이 다시 정의하지 않는다)
+  const base = read('../src/styles.css');
+  for (const sel of ['.stepNav{', '.grpTitle{', '.readGrid{', '.metric.hero{', '.vpAutoPill{', '.secHead{', '.footnote{']) assert.ok(base.includes(sel), sel);
+  for (const sel of ['.grpTitle{', '.readGrid{', '.metric{', '.vpAutoPill{', '.secHead{', '.footnote{']) assert.ok(!css.includes('\n' + sel), `display.css 가 ${sel} 를 다시 정의한다`);
+  // 대표 숫자 한 칸은 LED 설계의 04 산출 스펙처럼 강조 칸이다
+  assert.match(app, /metric\('화면 크기', [^\n]*, 'm', true\)/);
+  assert.match(app, /score\.textContent = `\$\{res\.checks\.length\}가지 중 \$\{res\.passed\}가지 충족`;/);
 });

@@ -8,9 +8,13 @@
 .dcImport .dcNote{font-size:12px;color:var(--muted);line-height:1.45}
 
 /* 보기 판정 */
-.dcVerdictHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 14px}
-.dcScore{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--muted)}
-.dcScore b{font-size:22px;color:var(--ink)}
+.dcVerdictHead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 12px;margin:0 0 16px}
+.dcVerdictHead .secHead{margin:0;min-width:0}
+/* 점수는 LED 설계 탭 05 카드의 알약(.vpAutoPill)과 같은 모양이다. 모두 충족이면 초록, 아니면 주황. */
+.dcScore{font-variant-numeric:tabular-nums}
+.dcScore:empty{display:none}
+.dcScore.ok{background:var(--vp-ok-tint);color:var(--vp-ok-ink)}
+.dcScore.warn{background:var(--vp-cond-tint);color:var(--vp-cond-ink)}
 .dcChecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
 .dcCheck{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;
   background:var(--panel-solid);border:1px solid var(--line);min-width:0}
@@ -24,8 +28,8 @@
 .dcCheckTxt span{display:block;margin-top:3px;font-size:12px;color:var(--ink-2);line-height:1.5;overflow-wrap:anywhere}
 
 /* 결과 요약 */
-.dcMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border-radius:16px;overflow:hidden;
-  background:var(--line);border:1px solid var(--line);margin:0 0 14px}
+.dcMetrics{margin:0 0 14px}
+.dcMetrics .metric{min-width:0}
 .dcSummary{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .dcSummary li{display:flex;gap:10px;font-size:14px;line-height:1.55;color:var(--ink)}
 .dcSummary li i{flex:none;font-style:normal;font-family:var(--mono);font-weight:700;color:var(--accent)}
@@ -33,7 +37,7 @@
 
 @media(max-width:900px){
   .dcChecks{grid-template-columns:1fr}
-  .dcMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dcMetrics.readGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* 칸 묶음이 label 이 아닐 때(시청 범위)도 같은 간격 · 같은 이름표 모양 */
@@ -41,21 +45,19 @@
 .dcPage div.field .lab{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:7px}
 
 /* ── 도면: 측면 · 전면 · 상단 보기 (DEC-208) ────────────────────────────────────────────────
-   구역 면은 옅게(R4 — 면은 옅게, 표시는 작게), 선 · 글자는 남색, 고른 자리만 포인트색. 색 이름표는 여기 한 곳. */
-.dcPage{--dv-comfort:#A9E2C0;--dv-view:#D6F2E1;--dv-out:#F3EBD3;--dv-wall:#F6F7F9;--dv-line:#16233A}
+   구역 면은 옅게, 선 · 글자는 LED 설계 탭의 글자색(--ink), 고른 자리만 포인트색. 구역 색 이름표는 여기 한 곳. */
+.dcPage{--dv-comfort:#A9E2C0;--dv-view:#D6F2E1;--dv-out:#F3EBD3;--dv-wall:var(--field-fill);--dv-line:var(--ink)}
 @media (prefers-color-scheme: dark){
-  .dcPage{--dv-comfort:#1F6B45;--dv-view:#17432F;--dv-out:#4A4230;--dv-wall:#232326;--dv-line:#E6EAF2}
+  .dcPage{--dv-comfort:#1F6B45;--dv-view:#17432F;--dv-out:#4A4230}
 }
 .dcViews{display:grid;gap:12px}
 .dcViews[hidden]{display:none}
 .dcViewRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.dcView{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel-solid);min-width:0}
-.dcView h4{margin:0;padding:9px 14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;
-  font-size:13px;font-weight:800;background:var(--role-secondary);color:var(--role-on-secondary)}
-.dcView h4 span{font-size:11.5px;font-weight:600;color:var(--role-on-secondary-muted)}
-.dcViewBody{padding:8px 10px;min-width:0}
-.dcPlanGrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:4px 14px;align-items:start}
-.dcPlanSide{display:grid;gap:10px;align-content:start;padding:14px 14px 14px 0;min-width:0}
+.dcView{min-width:0}
+.dcView .grpTitle{margin-top:0}
+.dcViewBody{padding:8px 10px;min-width:0;border:1px solid var(--line);border-radius:var(--r-inner);background:var(--panel-solid)}
+.dcPlanGrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px 14px;align-items:start}
+.dcPlanSide{display:grid;gap:10px;align-content:start;min-width:0}
 .dcPlanSide .tiny{justify-self:start;margin:0}
 .dcViews .notice{margin-top:0}
 .dvSvg{display:block;width:100%;height:auto;font-family:var(--mono)}
@@ -90,7 +92,7 @@
 .dvPickLine{stroke:var(--accent);stroke-width:1.3;stroke-dasharray:2 3}
 .dvHit{fill:transparent}
 /* 고른 자리 · 범례 */
-.dcPick{border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7;color:var(--ink)}
+.dcPick{border:1px solid var(--line);border-radius:var(--r-inner);background:var(--panel-solid);padding:12px 14px;font-size:13px;line-height:1.7;color:var(--ink)}
 .dcPick b{font-variant-numeric:tabular-nums}
 .dcPickEmpty{color:var(--muted);font-size:12.5px}
 .dcTag{display:inline-block;margin-left:4px;padding:2px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:800;color:var(--ink)}
@@ -111,57 +113,13 @@
 .dcLegend i.pm::before{content:"±"}
 @media(max-width:900px){
   .dcViewRow,.dcPlanGrid{grid-template-columns:1fr}
-  .dcPlanSide{padding:0 12px 12px}
   /* 좁은 화면에서는 그림이 줄어드는 만큼 글자를 키워 읽을 수 있게 한다 */
   .dvDim,.dvLabel,.dvAngle{font-size:14px}
   #dcPlan .dvDim,#dcPlan .dvLabel{font-size:17px}
   #dcPlan .dvLabel{stroke-width:4px}
 }
 
-/* ── 색 역할(docs/DESIGN.md, DEC-207) — 바탕 70 : 보조 25 : 포인트 5 ─────────────────────────
-   바탕 = 밝은 무채색(--paper · 카드) / 보조 = 짙은 남색 한 계열 / 포인트 = 파랑 한 색.
-   이 탭에서만 적용한다(LED 설계 탭은 다음 단계). 색은 아래 이름표로만 쓴다. */
-.dcPage{
-  --role-secondary:#16233A;                         /* 보조: 짙은 남색 */
-  --role-on-secondary:#FFFFFF;                      /* 보조 면 위 글자 */
-  --role-on-secondary-muted:rgba(255,255,255,.74);  /* 보조 면 위 흐린 글자 */
-  --role-secondary-line:rgba(255,255,255,.16);      /* 보조 면 위 가는 선 */
-  --role-accent:var(--accent);                      /* 포인트: 파랑 */
-  background:var(--paper);
-}
-/* R1 — 바탕은 한 색조. 배경의 색 번짐을 끈다. */
-.dcPage .bg-orbs{display:none}
-
-/* 머리(제목 · 탭)는 LED 설계 탭과 같은 기본 모양이다 — 남색 머리 띠는 과하다는 오너 지시로 되돌렸다(2026-12-18, DEC-208). */
-
-/* R2 · R3 — 판정 머리: 보조색 면 + 점수(핵심 숫자 한 곳)는 포인트색 */
-.dcPage .dcVerdictHead{align-items:stretch;gap:0;margin:0 0 14px;border-radius:18px;overflow:hidden;
-  background:var(--role-secondary)}
-.dcPage .dcVerdictHead .secHead{flex:1 1 320px;padding:22px 24px}
-.dcPage .dcVerdictHead .secHead h3{color:var(--role-on-secondary)}
-.dcPage .dcVerdictHead .secHead p{color:var(--role-on-secondary-muted)}
-.dcPage .dcScore{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;
-  min-width:300px;padding:18px 28px;background:var(--role-accent);color:rgba(255,255,255,.86);
-  font-size:13px;font-variant-numeric:tabular-nums}
-.dcPage .dcScore b{font-size:44px;line-height:1;color:#fff}
-.dcPage .dcScore:empty{display:none}
-
-/* R2 — 결과 숫자 칸 */
-.dcPage .dcMetrics{background:var(--role-secondary-line);border-color:transparent}
-.dcPage .dcMetrics .metric{background:var(--role-secondary)}
-.dcPage .dcMetrics .metric .k,.dcPage .dcMetrics .metric .u{color:var(--role-on-secondary-muted)}
-.dcPage .dcMetrics .metric .v{color:var(--role-on-secondary);font-variant-numeric:tabular-nums}
-
-/* R2 — 바닥글 띠 */
-.dcPage .dcFoot{margin-top:0;padding:18px 22px;border:0;border-radius:18px;background:var(--role-secondary);
-  color:var(--role-on-secondary-muted)}
-.dcPage .dcFoot strong{color:var(--role-on-secondary)}
-.dcPage .dcFoot .verTag{background:rgba(255,255,255,.10);border-color:var(--role-secondary-line);color:var(--role-on-secondary-muted)}
-
-/* 움직임은 색 전환만 짧게(140ms 이하), 줄이기 설정이면 끈다. */
+/* 단계 바로가기 — LED 설계 탭의 .stepNav 를 그대로 쓰고 칸 수만 다섯으로 맞춘다. */
+.dcPage .stepNav{grid-template-columns:repeat(5,minmax(0,1fr))}
+/* 움직임 줄이기 설정이면 전환을 끈다. */
 @media (prefers-reduced-motion:reduce){ .dcPage *{transition:none!important;animation:none!important} }
-@media(max-width:900px){ .dcPage .dcScore{min-width:0;flex:1 1 100%;flex-direction:row;align-items:baseline;gap:8px} }
-
-/* R3 — 주 버튼은 포인트색 한 색(장식 그라데이션 없음). 화면에 하나만 둔다. */
-.dcPage button.primary{background:var(--role-accent);background-image:none;color:#fff;box-shadow:none}
-.dcPage button.primary:hover{background:var(--accent-2)}
