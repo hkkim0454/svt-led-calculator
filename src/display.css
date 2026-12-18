@@ -46,9 +46,11 @@
 
 /* ── 도면: 측면 · 전면 · 상단 보기 (DEC-208) ────────────────────────────────────────────────
    구역 면은 옅게, 선 · 글자는 LED 설계 탭의 글자색(--ink), 고른 자리만 포인트색. 구역 색 이름표는 여기 한 곳. */
-.dcPage{--dv-comfort:#A9E2C0;--dv-view:#D6F2E1;--dv-out:#F3EBD3;--dv-wall:var(--field-fill);--dv-line:var(--ink)}
+.dcPage{--dv-comfort:#A9E2C0;--dv-view:#D6F2E1;--dv-out:#F3EBD3;--dv-wall:var(--field-fill);--dv-line:var(--ink);
+  /* BDM 기준선 색(DEC-219) — ×4 최적 초록 → ×5 권장 파랑 → ×6 최대 한계 주황 → ×8 한계 밖 회색 */
+  --bdm2:#0B7A43;--bdm25:#1F5FC4;--bdm3:#D2470C;--bdm4:#7A808A}
 @media (prefers-color-scheme: dark){
-  .dcPage{--dv-comfort:#1F6B45;--dv-view:#17432F;--dv-out:#4A4230}
+  .dcPage{--dv-comfort:#1F6B45;--dv-view:#17432F;--dv-out:#4A4230;--bdm2:#5BE39A;--bdm25:#7DB2FF;--bdm3:#FF9259;--bdm4:#A3A8B0}
 }
 .dcViews{display:grid;gap:12px}
 .dcViews[hidden]{display:none}
@@ -80,13 +82,16 @@
 .dvDimLine.key{stroke:var(--dv-line);stroke-width:1.8}
 .dvDim{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
 /* BDM 기준선(DEC-216) — 화면 세로 × 4 · 5 · 6 · 8. × 6(판정 기준과 같은 선)만 굵게 */
-.dvBdm{stroke:var(--dv-line);stroke-width:1;stroke-dasharray:7 4;opacity:.55}
-.dvBdm.key{stroke-width:1.8;opacity:.9}
-.dvBdmLbl{font-size:10.5px;font-weight:700;fill:var(--ink-2);font-variant-numeric:tabular-nums;
+.dvBdm{stroke:var(--bdm-c,var(--dv-line));stroke-width:2;stroke-dasharray:8 4}
+.dvBdm.key{stroke-width:2.6}
+.dvBdmLbl{font-size:10.5px;font-weight:800;fill:var(--bdm-c,var(--ink));font-variant-numeric:tabular-nums;
   paint-order:stroke;stroke:var(--panel-solid);stroke-width:3px;stroke-linejoin:round}
-.dvBdmLbl.key{fill:var(--ink)}
-.dvBdmDim{font-size:11px;fill:var(--ink-2);font-variant-numeric:tabular-nums}
-.dvBdmDim.key{fill:var(--ink);font-weight:700}
+.dvBdmDim{font-size:11px;font-weight:700;fill:var(--bdm-c,var(--ink));font-variant-numeric:tabular-nums}
+.dvBdmDim.key{font-weight:800}
+.bdm2{--bdm-c:var(--bdm2)}
+.bdm25{--bdm-c:var(--bdm25)}
+.bdm3{--bdm-c:var(--bdm3)}
+.bdm4{--bdm-c:var(--bdm4)}
 .dvDimSub{font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
 .dvDim.key{fill:var(--ink);font-weight:700}
 .dvLabel,.dvAngle{font-size:11px;font-weight:700;fill:var(--ink);font-variant-numeric:tabular-nums;
@@ -117,9 +122,11 @@
 .dcBdm thead th{font-size:11px;color:var(--muted);font-weight:700}
 .dcBdm tr.key th,.dcBdm tr.key td{font-weight:800}
 .dcBdm tr.out th,.dcBdm tr.out td{color:var(--muted)}
+.dcBdm tbody th{color:var(--bdm-c,var(--ink))}
+.dcBdmSw{display:inline-block;width:14px;height:0;margin-right:6px;vertical-align:middle;border-top:3px dashed var(--bdm-c,var(--dv-line))}
 .dcBdm tr.seat th,.dcBdm tr.seat td{background:var(--panel)}
 .dcBdmNote{font-size:11.5px;color:var(--muted);line-height:1.5}
-.dcLegend i.bdm{height:0;border:0;border-top:1.8px dashed var(--dv-line);border-radius:0}
+.dcLegend i.bdm{height:0;border:0;border-top:2.4px dashed var(--bdm-c,var(--dv-line));border-radius:0}
 .dcLegend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12px;color:var(--ink-2);line-height:1.45}
 .dcLegend li{display:flex;gap:8px;align-items:center}
 .dcLegend i{flex:none;width:18px;height:12px;border-radius:3px;border:1px solid var(--line);box-sizing:border-box}

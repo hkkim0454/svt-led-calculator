@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=515';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=516';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -157,10 +157,10 @@ export function planViewSvg(p = {}) {
   const guides = bdmGuides({ screenH, roomD }).filter(g => g.inRoom);
   const side = [];                                             // 오른쪽 여백 글자 — [y, 큰 글자, 작은 글자, class]
   for (const g of guides) {
-    o.push(line(X(-half), Y(g.d), X(half), Y(g.d), `dvBdm${g.key ? ' key' : ''}`));
+    o.push(line(X(-half), Y(g.d), X(half), Y(g.d), `dvBdm ${g.id}${g.key ? ' key' : ''}`));   // 색은 기준마다 다르다(DEC-219)
     const crowded = [near, far].some(d => Y(g.d) > Y(d) - 14 && Y(g.d) < Y(d) + 36);
-    if (!crowded) o.push(txt(X(-half) + 6, Y(g.d) - 5, `BDM ×${fx(g.factor)} ${g.short}`, `dvBdmLbl${g.key ? ' key' : ''}`, 'start'));
-    side.push([Y(g.d), f2(g.d), `${g.eh}% EH`, `dvBdmDim${g.key ? ' key' : ''}`]);
+    if (!crowded) o.push(txt(X(-half) + 6, Y(g.d) - 5, `BDM ×${fx(g.factor)} ${g.short}`, `dvBdmLbl ${g.id}${g.key ? ' key' : ''}`, 'start'));
+    side.push([Y(g.d), f2(g.d), `${g.eh}% EH`, `dvBdmDim ${g.id}${g.key ? ' key' : ''}`]);
   }
   // 맨 앞줄 · 맨 뒷줄
   const end = Math.min(half, Math.max(0, seatSpan) / 2);
@@ -214,8 +214,8 @@ export function bdmTableHtml({ screenH, roomD, near, far } = {}) {
   const gs = bdmGuides({ screenH, roomD });
   if (!gs.length) return '';
   const row = (cls, a, b, c, d) => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
-  const body = gs.map(g => row(`${g.key ? 'key' : ''}${g.inRoom ? '' : ' out'}`.trim(),
-    `BDM ${g.eh}%`, `×${fx(g.factor)}`, `${f2(g.d)} m${g.inRoom ? '' : ' · 방 밖'}`, g.name));
+  const body = gs.map(g => row(`${g.id}${g.key ? ' key' : ''}${g.inRoom ? '' : ' out'}`,
+    `<i class="dcBdmSw"></i>BDM ${g.eh}%`, `×${fx(g.factor)}`, `${f2(g.d)} m${g.inRoom ? '' : ' · 방 밖'}`, g.name));
   const seat = [['맨 앞줄', near], ['맨 뒷줄', far]].filter(([, d]) => d > 0)
     .map(([k, d]) => row('seat', k, `×${fx(d / screenH)}`, `${f2(d)} m`, `글자 ≥ 화면 세로의 ${fx(d / (screenH * 2))}%`));
   return `<table class="dcBdm"><caption>BDM 시청거리 · 화면 세로 ${f2(screenH)} m</caption>`
