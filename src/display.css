@@ -97,8 +97,10 @@
 .dvLabel,.dvAngle{font-size:11px;font-weight:700;fill:var(--ink);font-variant-numeric:tabular-nums;
   paint-order:stroke;stroke:var(--panel-solid);stroke-width:3px;stroke-linejoin:round}
 .dvLabel.warn{fill:var(--vp-cond-ink)}
+.dvLabel.out{fill:var(--vp-no-ink)}          /* 끝자리 60° 초과 — 권장 범위 밖(DEC-225) */
 .dvSeat{fill:var(--dv-line)}
 .dvSeat.warn{fill:var(--vp-cond)}
+.dvSeat.out{fill:var(--vp-no)}
 .dvPerson{fill:none;stroke:var(--dv-line);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .dvHead{fill:var(--dv-line)}
 .dvBackBody{fill:var(--dv-line);opacity:.82}
@@ -137,6 +139,9 @@
 .dcBdm tbody th{color:var(--bdm-c,var(--ink))}
 .dcBdmSw{display:inline-block;width:14px;height:0;margin-right:6px;vertical-align:middle;border-top:3px dashed var(--bdm-c,var(--dv-line))}
 .dcBdm tr.seat th,.dcBdm tr.seat td{background:var(--panel)}
+.dcEnd{display:block;margin-top:2px;font-weight:700;color:var(--ink)}
+.dcEnd.warn{color:var(--vp-cond-ink)}
+.dcEnd.out{color:var(--vp-no-ink)}
 .dcBdmNote{font-size:11.5px;color:var(--muted);line-height:1.5}
 .dcLegend i.bdm{height:0;border:0;border-top:2.4px dashed var(--bdm-c,var(--dv-line));border-radius:0}
 .dcLegend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12px;color:var(--ink-2);line-height:1.45}

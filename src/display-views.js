@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=521';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=522';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -119,6 +119,24 @@ export function frontViewSvg(p = {}) {
 }
 
 /**
+ * 줄 끝자리의 가로 각도와 그 구간(DEC-225). 도면의 점 · 숫자와 옆 표가 같은 값을 쓴다.
+ * 구간은 바닥 색과 같은 기준이다 — 편한 자리(45° 이하) · 볼 수 있는 자리(60° 이하) · 권장 범위 밖.
+ * 위쪽 '여섯 가지 기준' 판정(맨 앞줄 45° 이하)은 display-calc 의 viewChecks 가 따로 한다 — 여기서는 색과 글자만 정한다.
+ * @returns {{end:number, rows:{name:string, d:number, angle:number, grade:''|'warn'|'out', label:string}[]}}
+ */
+export function rowEndAngles({ roomW, seatSpan, near, far } = {}) {
+  const R = VIEW_RULES;
+  const end = Math.min(roomW / 2, Math.max(0, seatSpan) / 2);
+  if (!(end > 0)) return { end: 0, rows: [] };
+  const rows = [['맨 앞줄', near], ['맨 뒷줄', far]].filter(([, d]) => d > 0).map(([name, d]) => {
+    const angle = Math.atan(end / d) * DEG;
+    const grade = angle <= R.comfortAngle ? '' : angle <= R.viewAngle ? 'warn' : 'out';
+    return { name, d, angle, grade, label: grade === '' ? '편한 자리' : grade === 'warn' ? '볼 수 있는 자리' : '권장 범위 밖' };
+  });
+  return { end, rows };
+}
+
+/**
  * 상단 보기(평면도) — 위에서 본 방. 자리 구역 · 맨 앞줄/맨 뒷줄 · 끝자리 각도 · 고른 자리.
  * @param {object} p { roomW, roomD, screenW, screenH, near, far, seatSpan, pick } mm (pick = {x,d} 또는 null)
  * @returns {string} SVG. 뿌리 요소의 data-cx · data-oy · data-s(px/mm) 로 누른 점을 방 좌표로 바꾼다.
@@ -163,17 +181,17 @@ export function planViewSvg(p = {}) {
     side.push([Y(g.d), f2(g.d), `${g.eh}% EH`, `dvBdmDim ${g.id}${g.key ? ' key' : ''}`]);
   }
   // 맨 앞줄 · 맨 뒷줄
-  const end = Math.min(half, Math.max(0, seatSpan) / 2);
-  const rowsInfo = [['맨 앞줄', near, rg.front, true], ['맨 뒷줄', far, rg.back, false]];
-  for (const [name, d, w, judged] of rowsInfo) {
-    const a = Math.atan(end / d) * DEG, warn = judged && a > R.maxSideAngle;
+  const ends = rowEndAngles({ roomW, seatSpan, near, far }), end = ends.end;
+  const rowsInfo = [['맨 앞줄', near, rg.front], ['맨 뒷줄', far, rg.back]];
+  for (const [name, d, w] of rowsInfo) {
+    const e = ends.rows.find(r => r.name === name), a = e ? e.angle : 0, grade = e && e.grade ? ` ${e.grade}` : '';
     o.push(line(X(-half), Y(d), X(half), Y(d), 'dvRow'));
     o.push(txt(X(0), Y(d) - 6, `${name} · ±${fm(w.comfort)} / ±${fm(w.view)} m`, 'dvLabel'));
     side.push([Y(d), f2(d), `BDM ×${fx(d / screenH)}`, 'dvDim key']);
     if (end > 0) for (const sgn of [-1, 1]) {
       const px = X(sgn * end), tx = Math.max(X(-half) + 13, Math.min(X(half) - 13, px));
-      o.push(`<circle class="dvSeat${warn ? ' warn' : ''}" cx="${n(px)}" cy="${n(Y(d))}" r="4.5"/>`);
-      o.push(txt(tx, Y(d) + 17, `${Math.round(a)}°`, `dvLabel${warn ? ' warn' : ''}`));
+      o.push(`<circle class="dvSeat${grade}" cx="${n(px)}" cy="${n(Y(d))}" r="4.5"/>`);
+      o.push(txt(tx, Y(d) + 17, `${Math.round(a)}°`, `dvLabel${grade}`));
     }
   }
   // 오른쪽 여백 — 거리(m)와 BDM 배수 두 줄. 위에서부터 겹치지 않게 아래로 비켜 놓는다.
@@ -213,16 +231,21 @@ export function zoneText(zone) {
 
 /**
  * 상단 보기 옆의 BDM 수치 표(DEC-216) — 기준선 네 줄 + 맨 앞줄 · 맨 뒷줄. 글자(HTML)만 만든다.
- * @param {object} p { screenH, roomD, near, far } mm
+ * @param {object} p { screenH, roomD, near, far } mm. roomW · seatSpan 을 주면 끝자리 각도를 함께 적는다(DEC-225).
  */
-export function bdmTableHtml({ screenH, roomD, near, far } = {}) {
+export function bdmTableHtml({ screenH, roomD, near, far, roomW, seatSpan } = {}) {
   const gs = bdmGuides({ screenH, roomD });
   if (!gs.length) return '';
   const row = (cls, a, b, c, d) => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
   const body = gs.map(g => row(`${g.id}${g.key ? ' key' : ''}${g.inRoom ? '' : ' out'}`,
     `<i class="dcBdmSw"></i>BDM ${g.eh}%`, `×${fx(g.factor)}`, `${f2(g.d)} m${g.inRoom ? '' : ' · 방 밖'}`, g.name));
+  const ends = roomW > 0 ? rowEndAngles({ roomW, seatSpan, near, far }).rows : [];
+  const endNote = k => {
+    const e = ends.find(r => r.name === k);
+    return e ? `<span class="dcEnd${e.grade ? ` ${e.grade}` : ''}">끝자리 ${Math.round(e.angle)}° · ${e.label}</span>` : '';
+  };
   const seat = [['맨 앞줄', near], ['맨 뒷줄', far]].filter(([, d]) => d > 0)
-    .map(([k, d]) => row('seat', k, `×${fx(d / screenH)}`, `${f2(d)} m`, `글자 ≥ 화면 세로의 ${fx(d / (screenH * 2))}%`));
+    .map(([k, d]) => row('seat', k, `×${fx(d / screenH)}`, `${f2(d)} m`, `글자 ≥ 화면 세로의 ${fx(d / (screenH * 2))}%${endNote(k)}`));
   return `<table class="dcBdm"><caption>BDM 시청거리 · 화면 세로 ${f2(screenH)} m</caption>`
     + '<thead><tr><th scope="col">기준</th><th scope="col">배수</th><th scope="col">거리</th><th scope="col">뜻</th></tr></thead>'
     + `<tbody>${body.join('')}${seat.join('')}</tbody></table>`
