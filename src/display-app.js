@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=528';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset } from './display-views.js?v=528';
-import { createSeatView } from './display-3d.js?v=528';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=529';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg } from './display-views.js?v=529';
+import { createSeatView } from './display-3d.js?v=529';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -161,13 +161,14 @@ function renderSeat3d(p) {
   if (!seat3d) seat3d = createSeatView($('#dcSeat3d'));
   seat3d.update(spec);
   seatCtx = spec ? { p, seat: spec.seat } : null;
+  $('#dcMiniPlan').innerHTML = seat3d.ok ? miniPlanSvg(spec) : '';
   for (const b of $('#dcSeat3dCtl').querySelectorAll('[data-move],[data-preset]')) {
     b.disabled = !seatCtx || !(b.dataset.move ? seatMove(p, spec.seat, b.dataset.move) : seatPreset(p, b.dataset.preset));
   }
   if (!spec) { $('#dcSeat3dWhere').textContent = ''; return; }
   const sd = spec.seat, off = Math.abs(sd.x);
   const where = sd.picked ? `고른 자리 · 화면에서 ${m2(sd.d)} m${off < 50 ? ' · 가운데' : ` · ${sd.x < 0 ? '왼쪽' : '오른쪽'} ${m2(off)} m`}`
-    : `맨 뒷줄 가운데(${m2(sd.d)} m) — 상단 보기에서 자리를 누르거나 아래 버튼으로 옮기면 그 자리에서 봅니다`;
+    : `맨 뒷줄 가운데(${m2(sd.d)} m) — 상단 보기나 구석의 작은 평면도에서 자리를 누르거나 아래 버튼으로 옮기면 그 자리에서 봅니다`;
   $('#dcSeat3dWhere').innerHTML = `${esc(where)} · 눈높이 ${m2(spec.camera.y)} m · 화면 가로 <b>${fmt(spec.info.widthAngle)}°</b> · BDM ×${fmt(sd.d / p.screenH, 1)}`;
 }
 
@@ -301,6 +302,15 @@ $('#dcApplyLed').addEventListener('click', applyLedScreen);
 $('#dcPlan').addEventListener('click', e => { const p = pickFromEvent(e); if (p) { pick = p; render(); } });
 $('#dcPickClear').addEventListener('click', () => { pick = null; render(); });
 $('#dcSeat3dReset').addEventListener('click', () => seat3d?.reset());
+// 작은 평면도를 누르면 가장 가까운 의자로 옮겨 앉는다 — viewBox 가 mm 그대로라 SVG 좌표 = 방 좌표 (DEC-233)
+$('#dcMiniPlan').addEventListener('click', e => {
+  const svg = $('#dcMiniPlan svg');
+  if (!svg || !seatCtx || !svg.getScreenCTM) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const next = seatSnap(seatCtx.p, { x: q.x, d: q.y });
+  if (next) { pick = next; render(); }
+});
 // 3D 조작 — 자리 옮기기 · 바로 가기는 '고른 자리'를 바꾼다(상단 보기 · 부채꼴에도 그대로 보인다). (DEC-232)
 $('#dcSeat3dCtl').addEventListener('click', e => {
   const b = e.target.closest('button');

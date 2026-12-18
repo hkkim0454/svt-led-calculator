@@ -140,6 +140,16 @@
 .dcCtlGrp .tiny:disabled{opacity:.4;cursor:default}
 .dcCtlLab{font-weight:600;color:var(--muted);margin-right:2px;white-space:nowrap}
 .dcCtlGrp .seg button{min-height:28px;padding:4px 12px}
+.dcSeat3dWrap{position:relative}
+.dcMiniPlan{position:absolute;right:10px;bottom:10px;width:clamp(96px,20%,190px);padding:6px;border-radius:10px;
+  background:var(--panel-solid);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;opacity:.94}
+.dcMiniPlan:empty{display:none}
+.dcMiniSvg{display:block;width:100%;height:auto}
+.dvMiniRoom{fill:none;stroke:var(--muted);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.dvMiniScr{fill:var(--ink)}
+.dvMiniCh{fill:var(--muted);opacity:.45}
+.dvMiniCone{fill:var(--accent);opacity:.18;stroke:var(--accent);stroke-width:1;vector-effect:non-scaling-stroke}
+.dvMiniMe{fill:var(--accent);stroke:var(--panel-solid);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .dcSeat3dNo{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px}
 /* 고른 자리 · 범례 */
 .dcPick{border:1px solid var(--line);border-radius:var(--r-inner);background:var(--panel-solid);padding:12px 14px;font-size:13px;line-height:1.7;color:var(--ink)}
