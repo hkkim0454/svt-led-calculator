@@ -356,3 +356,35 @@ test('⑳ 화면 계약 — 3D 조작 버튼 · 터치는 좌우만(페이지 �
   assert.match(g3, /const FOV = 50;/);
   assert.doesNotMatch(g3, /camera\.fov\s*=|\.zoom\s*=|'wheel'/);
 });
+
+test('㉑ 3D 작은 평면도 — 방 · 화면 · 빈 의자 · 지금 자리 · 시야 부채꼴, 좌표는 mm 그대로 · 누르면 가장 가까운 의자 (DEC-233)', async () => {
+  const { seatViewSpec, miniPlanSvg, seatSnap } = await import('../src/display-views.js');
+  const sp = seatViewSpec({ ...P, pick: { x: 650, d: 2800 } });
+  const svg = miniPlanSvg(sp);
+  // viewBox: 방(5,100 × 5,000)에 여백 5%(큰 변 기준 255 mm)
+  assert.match(svg, /viewBox="-2805 -255 5610 5510"/);
+  assert.match(svg, /<rect class="dvMiniRoom" x="-2550" y="0" width="5100" height="5000"\/>/);
+  assert.match(svg, new RegExp(`<rect class="dvMiniScr" x="${Math.round(-P.screenW / 2)}" `));
+  assert.match(svg, /<circle class="dvMiniMe" cx="650" cy="2800" /);
+  assert.match(svg, new RegExp(`<polygon class="dvMiniCone" points="650,2800 ${Math.round(-P.screenW / 2)},0 ${Math.round(P.screenW / 2)},0"/>`));
+  // 내 의자는 그리지 않는다
+  assert.equal((svg.match(/class="dvMiniCh"/g) || []).length, sp.chairs.filter(c => !c.own).length);
+  assert.doesNotMatch(svg, /class="dvMiniCh" x="420" y="2570"/);
+  assert.equal(miniPlanSvg(null), '');
+  // 누른 점 → 가장 가까운 의자
+  assert.deepEqual(seatSnap(P, { x: 900, d: 3100 }), { x: 650, d: 2800 });
+  assert.deepEqual(seatSnap(P, { x: -2400, d: 4900 }), { x: -1950, d: 3800 });
+  // 의자가 없으면(좌석 폭 0 → 가운데 한 줄만) 가운데 의자 줄
+  assert.deepEqual(seatSnap({ ...P, seatSpan: 0 }, { x: 1000, d: 2100 }), { x: 0, d: 1800 });
+  assert.equal(seatSnap({ ...P, roomW: 0 }, { x: 0, d: 1000 }), null);
+  assert.equal(seatSnap(P, null), null);
+});
+
+test('㉒ 화면 계약 — 작은 평면도는 3D 칸 구석에 겹치고, 누르면 고른 자리를 바꾼다 (DEC-233)', () => {
+  const html = read('../src/display.html'), app = read('../src/display-app.js'), css = read('../src/display.css');
+  assert.match(html, /<div class="dcSeat3dWrap"><div class="dcSeat3d" id="dcSeat3d"><\/div><div class="dcMiniPlan" id="dcMiniPlan"/);
+  assert.match(css, /\.dcSeat3dWrap\{position:relative\}/);
+  assert.match(css, /\.dcMiniPlan\{position:absolute;right:10px;bottom:10px;/);
+  assert.match(app, /\$\('#dcMiniPlan'\)\.innerHTML = seat3d\.ok \? miniPlanSvg\(spec\) : '';/);
+  assert.match(app, /const next = seatSnap\(seatCtx\.p, \{ x: q\.x, d: q\.y \}\);\n  if \(next\) \{ pick = next; render\(\); \}/);
+});

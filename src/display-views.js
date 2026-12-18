@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks } from './display-calc.js?v=528';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks } from './display-calc.js?v=529';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -292,7 +292,7 @@ export function seatGrid(p = {}) {
   const half = Math.min(roomW / 2 - 300, Math.max(0, Number(seatSpan) || 0) / 2);
   const n = Math.max(0, Math.floor(half / SEAT3D.seatPitch));
   const xs = [], zs = [];
-  for (let i = -n; i <= n; i++) xs.push(i * SEAT3D.seatPitch);
+  for (let i = -n; i <= n; i++) xs.push(i * SEAT3D.seatPitch || 0);   // -0 이 아니라 0
   for (let z = near; z <= Math.min(far, roomD - 300) + 1; z += SEAT3D.rowPitch) zs.push(z);
   return { xs, zs };
 }
@@ -319,6 +319,18 @@ export function seatMove(p, seat, dir) {
     return x === undefined ? null : { x, d: nearest(zs, seat.d) };
   }
   return null;
+}
+
+/**
+ * 누른 점(mm)을 가장 가까운 의자로 맞춘다 — 작은 평면도용. 의자가 없으면 방 안으로 자른 50 mm 단위 점.
+ * @returns {{x:number,d:number}|null} (DEC-233)
+ */
+export function seatSnap(p, pt) {
+  if (!pt || !(p?.roomW > 0 && p?.roomD > 0)) return null;
+  const { xs, zs } = seatGrid(p);
+  if (xs.length && zs.length) return { x: nearest(xs, pt.x), d: nearest(zs, pt.d) };
+  const r50 = v => Math.round(v / 50) * 50;
+  return { x: r50(Math.max(-p.roomW / 2, Math.min(p.roomW / 2, pt.x))), d: Math.max(50, r50(Math.min(p.roomD, pt.d))) };
 }
 
 /**
@@ -354,4 +366,25 @@ export function seatViewSpec(p = {}) {
     chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e })), viewerBody: VIEWER3D, samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100 })),
     info: seatInfo({ x: seat.x, d: seat.d, screenW, screenH, nearLimit }),
   };
+}
+
+/**
+ * 3D 구석의 작은 평면도 — 방 · 화면 · 의자 · 지금 자리와 화면 양 끝까지의 시야 부채꼴. 좌표는 mm 그대로(viewBox),
+ *   그래서 누른 점을 SVG 좌표로 바꾸면 곧 방 좌표(x: 가운데 0, y: 화면에서 거리)다. 색은 display.css 의 클래스. (DEC-233)
+ * @param {object} spec  seatViewSpec() 결과
+ * @returns {string} SVG 문자열('' = 그릴 수 없음)
+ */
+export function miniPlanSvg(spec) {
+  if (!spec) return '';
+  const W = spec.room.w, D = spec.room.d, sw = Math.min(spec.screen.w, W), big = Math.max(W, D);
+  const pad = big * 0.05, n1 = v => Math.round(v);
+  const o = [];
+  o.push(`<rect class="dvMiniRoom" x="${n1(-W / 2)}" y="0" width="${n1(W)}" height="${n1(D)}"/>`);
+  const me = spec.seat;
+  o.push(`<polygon class="dvMiniCone" points="${n1(me.x)},${n1(me.d)} ${n1(-sw / 2)},0 ${n1(sw / 2)},0"/>`);
+  for (const c of spec.chairs) if (!c.own) o.push(`<rect class="dvMiniCh" x="${n1(c.x - 230)}" y="${n1(c.z - 230)}" width="460" height="460" rx="60"/>`);
+  o.push(`<rect class="dvMiniScr" x="${n1(-sw / 2)}" y="${n1(-pad * 0.45)}" width="${n1(sw)}" height="${n1(pad * 0.45)}"/>`);
+  o.push(`<circle class="dvMiniMe" cx="${n1(me.x)}" cy="${n1(me.d)}" r="${n1(big * 0.035)}"/>`);
+  return `<svg class="dcMiniSvg" viewBox="${n1(-W / 2 - pad)} ${n1(-pad)} ${n1(W + pad * 2)} ${n1(D + pad * 2)}" role="img" `
+    + `aria-label="작은 평면도 — 누르면 그 자리로 옮겨 앉습니다">${o.join('')}</svg>`;
 }
