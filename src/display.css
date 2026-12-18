@@ -88,6 +88,22 @@
   paint-order:stroke;stroke:var(--panel-solid);stroke-width:3px;stroke-linejoin:round}
 .dvBdmDim{font-size:11px;font-weight:700;fill:var(--bdm-c,var(--ink));font-variant-numeric:tabular-nums}
 .dvBdmDim.key{font-weight:800}
+/* 읽힘 띠(DEC-231) — 상단 보기 세로축. 초록(가까움 · 작은 글자도 읽힘)에서 한 칸(×0.5)마다 옅어지고,
+   ×4 부터 주황 · ×5 부터 짙은 주황 · ×6 부터 빨강 · ×8 밖은 회색이다. 등급 경계는 BDM 기준선과 같다.
+   새 색을 만들지 않는다 — 이미 있는 색 이름표(--bdm2 · --warn · --bdm3 · --danger · --bdm4)에 농도만 준다.
+   그래서 어두운 화면에서도 이름표를 따라 바뀐다. 농도는 뒤에 깐 바탕(dvBandBack) 위에서 섞인다. */
+.dvBandBack{fill:var(--panel-solid)}
+.dvBand{fill:var(--bdm2);stroke:var(--panel-solid);stroke-width:.6}
+.dvBand.g1{fill-opacity:1}.dvBand.g2{fill-opacity:.9}.dvBand.g3{fill-opacity:.8}.dvBand.g4{fill-opacity:.7}
+.dvBand.g5{fill-opacity:.6}.dvBand.g6{fill-opacity:.5}.dvBand.g7{fill-opacity:.4}.dvBand.g8{fill-opacity:.3}
+.dvBand.y1,.dvBand.y2{fill:var(--warn)}.dvBand.y1{fill-opacity:.4}.dvBand.y2{fill-opacity:.65}
+.dvBand.o1,.dvBand.o2{fill:var(--bdm3)}.dvBand.o1{fill-opacity:.8}.dvBand.o2{fill-opacity:1}
+.dvBand.r1,.dvBand.r2,.dvBand.r3,.dvBand.r4{fill:var(--danger)}
+.dvBand.r1{fill-opacity:.7}.dvBand.r2{fill-opacity:.8}.dvBand.r3{fill-opacity:.9}.dvBand.r4{fill-opacity:1}
+.dvBand.x1{fill:var(--bdm4)}
+.dvBandFrame{fill:none;stroke:var(--dv-line);stroke-width:.8}
+.dvBandTick{stroke:var(--dv-line);stroke-width:1;stroke-dasharray:2 3;opacity:.5}
+.dvBandDim{font-size:11px;font-weight:700;fill:var(--ink);font-variant-numeric:tabular-nums}
 .bdm2{--bdm-c:var(--bdm2)}
 .bdm25{--bdm-c:var(--bdm25)}
 .bdm3{--bdm-c:var(--bdm3)}
@@ -147,9 +163,11 @@
 .dcLegend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12px;color:var(--ink-2);line-height:1.45}
 .dcLegend li{display:flex;gap:8px;align-items:center}
 .dcLegend i{flex:none;width:18px;height:12px;border-radius:3px;border:1px solid var(--line);box-sizing:border-box}
+.dcLegend i.band{background:linear-gradient(90deg,var(--bdm2) 0 40%,var(--warn) 40% 55%,var(--bdm3) 55% 70%,var(--danger) 70% 88%,var(--bdm4) 88% 100%)}
 .dcLegend i.c{background:var(--dv-comfort)}
 .dcLegend i.v{background:var(--dv-view)}
 .dcLegend i.o{background:var(--dv-out)}
+.dcLegend i.tick{height:0;border:0;border-top:1.5px dotted var(--dv-line);border-radius:0;opacity:.6}
 .dcLegend i.l45,.dcLegend i.l60{height:0;border:0;border-top:1.5px dashed var(--dv-line);border-radius:0;opacity:.7}
 .dcLegend i.l60{border-top-style:solid;background:none;
   border-image:repeating-linear-gradient(90deg,var(--dv-line) 0 7px,transparent 7px 10px) 1}
@@ -163,7 +181,7 @@
   .dvDim,.dvLabel,.dvAngle{font-size:14px}
   #dcPlan .dvDim,#dcPlan .dvLabel{font-size:17px}
   #dcPlan .dvLabel{stroke-width:4px}
-  #dcPlan .dvBdmDim{font-size:14px}
+  #dcPlan .dvBdmDim,#dcPlan .dvBandDim{font-size:14px}
   #dcPlan .dvDimSub{font-size:11px}
   #dcPlan .dvBdmLbl{font-size:13px;stroke-width:4px}
   #dcPlan .dvConeLbl{font-size:16px;stroke-width:4.5px}
