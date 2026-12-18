@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=509"/>
-<link rel="stylesheet" href="./site-tabs.css?v=509"/>
-<link rel="stylesheet" href="./display.css?v=509"/>
+<link rel="stylesheet" href="./styles.css?v=510"/>
+<link rel="stylesheet" href="./site-tabs.css?v=510"/>
+<link rel="stylesheet" href="./display.css?v=510"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -90,6 +90,10 @@
       <div class="card" data-step="02">
         <h2><span class="idx">02</span> 디스플레이</h2>
         <div class="secHead"><h3>화면을 고르세요.</h3><p>삼성 사이니지 모델을 고르거나, 인치 또는 LED 크기를 직접 넣습니다.</p></div>
+        <div class="dcImport">
+          <button type="button" class="tiny" id="dcApplyLed">LED 설계에서 구성한 화면 적용</button>
+          <span class="dcNote" id="dcApplyNote" role="status" aria-live="polite"></span>
+        </div>
         <div class="grpTitle"><b>1</b>화면 종류<span>모델 · 인치 · LED 크기</span></div>
         <label class="field"><span class="lab">종류</span>
           <select id="dcKind">
@@ -111,8 +115,8 @@
         </div>
         <div id="dcKindLed" hidden>
           <div class="two">
-            <label class="field"><span class="lab">LED 가로 (mm)</span><input type="number" id="dcLedW" value="4032" min="100" step="1"/></label>
-            <label class="field"><span class="lab">LED 세로 (mm)</span><input type="number" id="dcLedH" value="2268" min="100" step="1"/></label>
+            <label class="field"><span class="lab">LED 가로 (mm)</span><input type="number" id="dcLedW" value="4032" min="100" step="0.1"/></label>
+            <label class="field"><span class="lab">LED 세로 (mm)</span><input type="number" id="dcLedH" value="2268" min="100" step="0.1"/></label>
           </div>
           <div class="hint">LED 설계 탭의 '실제 설치 크기'를 넣으면 같은 구성으로 판정합니다.</div>
         </div>
@@ -177,12 +181,12 @@
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v509</span>
+        <span class="verTag">화면 버전 v510</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=509"></script>
+<script type="module" src="./display-app.js?v=510"></script>
 </body>
 </html>

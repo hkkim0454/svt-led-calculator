@@ -218,8 +218,12 @@ test('㉕ 저장은 기존 구성(config) 규격 그대로 — 새 저장 체계
   assert.match(appSrc, /\$\('#roomDesign'\)\?\.addEventListener\('change'[\s\S]{0,220}saveLastSession\(\)/);
   // localStorage를 직접 만지는 곳이 **하나도 늘지 않았다**(기존 8곳 그대로).
   //   늘었다면 이 단계가 별도 저장 경로를 만들었다는 뜻이다(오너 지침 §9 금지).
+  //   2026-12-18(DEC-211): 9곳이 되었다. 늘어난 한 곳은 구성을 저장하는 길이 아니라, 지금 놓인 화면의 요약을
+  //   다른 탭(디스플레이 계산기)이 읽어 가도록 적어 두는 `LAST_SCREEN_KEY` 다 — 구성 복원에는 쓰이지 않는다.
   const stores = appSrc.match(/localStorage\.setItem\(/g) || [];
-  assert.equal(stores.length, 8, `localStorage 직접 저장 지점이 달라졌다: ${stores.length}`);
+  assert.equal(stores.length, 9, `localStorage 직접 저장 지점이 달라졌다: ${stores.length}`);
+  assert.match(appSrc, /localStorage\.setItem\(LAST_SCREEN_KEY, JSON\.stringify\(s\)\)/);
+  assert.doesNotMatch(appSrc, /getItem\(LAST_SCREEN_KEY/, '요약은 적기만 한다 — LED 설계가 이 값을 읽어 구성을 되살리지 않는다');
   // 디자인·좌석 옵션은 전부 기존 saveLastSession() 하나를 통해 저장된다.
   assert.match(appSrc, /function saveLastSession\(\) \{ try \{ localStorage\.setItem\(LAST_KEY/);
 });
