@@ -1,0 +1,146 @@
+// 디스플레이 계산기 — 도면 세 가지(측면 · 전면 · 상단 보기)와 자리 구역. (오너 요청 2026-12-18 '이것처럼 되게 해줘', DEC-208)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { VIEW_RULES, screenFromInches, defaultSeatSpan, viewRanges, seatZone, zoneGroup, planCellSize, planRows, seatInfo }
+  from '../src/display-calc.js';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText } from '../src/display-views.js';
+
+const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
+const near1 = (a, b, tol = 0.05) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
+// 기준 예(참고 화면과 같은 값): 65인치 · 방 5.1 × 5.0m · 천장 2.7m · 하단 0.9m · 시청 1.8~4.5m · 눈높이 1.2m.
+const s65 = screenFromInches(65);
+const P = { roomW: 5100, roomD: 5000, ceiling: 2700, screenW: s65.w, screenH: s65.h, bottom: 900,
+  near: 1800, far: 4500, eye: 1200, seatSpan: defaultSeatSpan(5100), pick: null };
+const texts = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
+
+test('① 자리 구역 — 권장 거리(화면 높이 × 1.5 ~ × 6) 안에서 45° 이내는 편한 자리, 60° 이내는 볼 수 있는 자리', () => {
+  const z = (x, d) => seatZone({ x, d, screenH: s65.h });
+  assert.equal(z(0, 1800), 'comfort');
+  assert.equal(z(1800, 1800), 'comfort');            // 딱 45°
+  assert.equal(z(2050, 1800), 'view');               // 49° — 맨 앞줄 끝자리
+  assert.equal(z(-2050, 1800), 'view');              // 좌우 대칭
+  assert.equal(z(2400, 1300), 'side');               // 62°
+  assert.equal(z(0, 1000), 'near');                  // 1.21m 보다 가깝다
+  assert.equal(z(0, 5000), 'far');                   // 4.86m 보다 멀다
+  assert.equal(seatZone({ x: 0, d: 0, screenH: s65.h }), 'near');
+  assert.deepEqual(['comfort', 'view', 'near', 'far', 'side'].map(zoneGroup), ['comfort', 'view', 'out', 'out', 'out']);
+  // 새 기준을 만들지 않았다 — 요약(viewRanges)과 같은 각도 · 같은 배수를 쓴다.
+  const src = read('../src/display-calc.js'), fn = src.slice(src.indexOf('export function seatZone'), src.indexOf('export const zoneGroup'));
+  assert.match(fn, /R\.nearFactor/); assert.match(fn, /R\.farFactor/);
+  assert.match(fn, /R\.comfortAngle/); assert.match(fn, /R\.viewAngle/);
+  assert.doesNotMatch(fn, /\b(45|60|1\.5|6)\b/);
+});
+
+test('② 평면도 칸 — 줄마다 빈틈없이 방 가로를 덮고 좌우 대칭이며, 구역 경계가 요약의 폭과 맞는다', () => {
+  assert.equal(planCellSize(5100, 5000), 250);
+  assert.equal(planCellSize(12000, 9000), 500);
+  assert.equal(planCellSize(26000, 13000), 1000);
+  const rows = planRows({ roomW: 5100, roomD: 5000, screenH: s65.h });
+  assert.equal(rows.length, 20);
+  for (const r of rows) {
+    assert.equal(r.runs[0].x0, -2550); assert.equal(r.runs.at(-1).x1, 2550);
+    for (let i = 1; i < r.runs.length; i++) assert.equal(r.runs[i].x0, r.runs[i - 1].x1);
+    assert.deepEqual(r.runs.map(u => u.zone), r.runs.map(u => u.zone).reverse(), '좌우 대칭');
+    near1(r.runs[0].x0, -r.runs.at(-1).x1, 1e-9);
+  }
+  // 화면 바로 앞(1.21m 안쪽)과 맨 뒤(4.86m 바깥)는 전부 권장 범위 밖
+  for (const j of [0, 1, 2, 3, 19]) assert.deepEqual(rows[j].runs.map(u => u.zone), ['out']);
+  // 맨 앞줄(1.8m)이 지나는 줄: 가운데는 편한 자리, 양옆은 볼 수 있는 자리. 편한 폭은 요약의 ±1.8m 와 한 칸 안에서 같다.
+  const front = rows.find(r => r.d0 <= 1800 && r.d1 > 1800), mid = front.runs.find(u => u.zone === 'comfort');
+  assert.deepEqual(front.runs.map(u => u.zone), ['view', 'comfort', 'view']);
+  near1(mid.x1, viewRanges({ screenH: s65.h, near: 1800, far: 4500, roomW: 5100 }).front.comfort, 250);
+  // 맨 뒷줄(4.5m)이 지나는 줄: 방 가로 전체가 편한 자리
+  assert.deepEqual(rows.find(r => r.d0 <= 4500 && r.d1 > 4500).runs.map(u => u.zone), ['comfort']);
+  assert.deepEqual(planRows({ roomW: 0, roomD: 5000, screenH: 800 }), []);
+});
+
+test('③ 고른 자리 — 거리 · 가운데 기준 각도 · 화면 가로가 차지하는 각도', () => {
+  const c = seatInfo({ x: 0, d: 1800, screenW: s65.w, screenH: s65.h });
+  assert.equal(c.zone, 'comfort'); near1(c.offAxis, 0, 1e-9);
+  near1(c.widthAngle, 43.6, 0.1);                    // 판정 '맨 앞자리 화면 가로 44°' 와 같은 값
+  const s = seatInfo({ x: 800, d: 3200, screenW: s65.w, screenH: s65.h });
+  near1(s.offAxis, 14.04, 0.01); near1(s.widthAngle, 23.96, 0.01);
+  assert.equal(seatInfo({ x: -800, d: 3200, screenW: s65.w, screenH: s65.h }).widthAngle.toFixed(6), s.widthAngle.toFixed(6));
+  assert.equal(seatInfo({ x: 0, d: 0, screenW: 1000, screenH: 500 }), null);
+  assert.equal(zoneText('comfort').label, '편한 자리');
+  assert.equal(zoneText('view').label, '볼 수 있는 자리');
+  for (const z of ['near', 'far', 'side']) { assert.equal(zoneText(z).tone, 'out'); assert.match(zoneText(z).label, /^권장 범위 밖 · /); }
+});
+
+test('④ 측면 보기 — 화면 아래 0.90 · 위 1.71 · 천장 2.70 · 깊이 5.00 · 자리 1.80 / 4.50 · 올려다보는 각도 16°', () => {
+  const svg = sideViewSvg(P), t = texts(svg);
+  for (const v of ['0.90', '1.71', '2.70', '5.00', '1.80', '4.50', '16°']) assert.ok(t.includes(v), `측면 보기에 ${v} 가 없다: ${t}`);
+  assert.equal([...svg.matchAll(/class="dvHead"/g)].length, 2, '앉은 사람 둘(맨 앞 · 맨 뒤)');
+  assert.equal([...svg.matchAll(/class="dvSight/g)].length, 4, '시선 네 줄(두 자리 × 화면 위 · 아래)');
+  assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+});
+
+test('⑤ 전면 보기 — 화면 1.44 × 0.81 · 방 가로 5.10 · 천장 2.70 · 눈 1.20', () => {
+  const svg = frontViewSvg(P), t = texts(svg);
+  for (const v of ['1.44', '0.81', '5.10', '2.70', '눈 1.20']) assert.ok(t.includes(v), `전면 보기에 ${v} 가 없다: ${t}`);
+  assert.match(svg, /class="dvScreenFace"/); assert.match(svg, /class="dvEye"/);
+  assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+});
+
+test('⑥ 상단 보기 — 기준 예의 숫자: 맨 앞 ±1.8 / ±2.55 · 맨 뒤 ±2.55 / ±2.55 · 끝자리 49° · 24°', () => {
+  const svg = planViewSvg(P), t = texts(svg);
+  assert.ok(t.includes('맨 앞줄 · ±1.8 / ±2.55 m'), String(t));
+  assert.ok(t.includes('맨 뒷줄 · ±2.55 / ±2.55 m'), String(t));
+  assert.equal(t.filter(x => x === '49°').length, 2); assert.equal(t.filter(x => x === '24°').length, 2);
+  // 끝자리 = 방 가로에서 양쪽 벽 여유 0.5m 를 뺀 ±2.05m(기존 규칙) → 앞줄 48.7° · 뒷줄 24.5°
+  for (const v of ['1.80', '4.50', '5.00', '5.10']) assert.ok(t.includes(v), v);
+  // 맨 앞줄 끝자리 49° 는 판정(45° 이하 권장)과 같이 '확인 필요' 색, 맨 뒷줄은 판정 대상이 아니다
+  assert.equal([...svg.matchAll(/class="dvSeat warn"/g)].length, 2);
+  assert.equal([...svg.matchAll(/class="dvSeat"/g)].length, 2);
+  assert.equal(VIEW_RULES.maxSideAngle, 45);
+  for (const z of ['comfort', 'view', 'out']) assert.match(svg, new RegExp(`class="dvZone ${z}"`));
+  assert.equal([...svg.matchAll(/class="dvRay"/g)].length, 2);          // 45° 점선 좌우
+  assert.equal([...svg.matchAll(/class="dvRay long"/g)].length, 2);     // 60° 긴 점선 좌우
+  // 누른 점을 방 좌표로 바꾸는 값이 그림에 들어 있다
+  const m = svg.match(/data-cx="([\d.]+)" data-oy="([\d.]+)" data-s="([\d.e-]+)" data-room-w="5100" data-room-d="5000"/);
+  assert.ok(m, '좌표 값이 없다'); assert.ok(Number(m[3]) > 0);
+  assert.doesNotMatch(svg, /class="dvPick"/);
+  assert.match(svg, /class="dvHit"\/><\/svg>$/, '누르는 면이 맨 위에 있다');
+  assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+  const picked = planViewSvg({ ...P, pick: { x: 800, d: 3200 } });
+  assert.match(picked, /class="dvPick"/); assert.match(picked, /class="dvPickLine"/);
+});
+
+test('⑦ 방보다 먼 자리 · 방보다 넓은 화면 · 좌석 폭 0 에서도 그림이 깨지지 않는다', () => {
+  for (const p of [{ ...P, roomD: 4000 }, { ...P, screenW: 6000, screenH: 3375 }, { ...P, seatSpan: 0 },
+    { ...P, roomW: 26000, roomD: 13000, far: 12000 }, { ...P, bottom: 2200 }]) {
+    for (const f of [sideViewSvg, frontViewSvg, planViewSvg]) {
+      const svg = f(p);
+      assert.match(svg, /^<svg class="dvSvg" viewBox="0 0 \d+ \d+"/); assert.match(svg, /<\/svg>$/);
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+      assert.doesNotMatch(svg, /(width|height)="-/);
+    }
+  }
+  assert.doesNotMatch(planViewSvg({ ...P, seatSpan: 0 }), /class="dvSeat/);
+});
+
+test('⑧ 도면 모듈은 화면을 모른다 — 계산 모듈만 불러오고, 색 값을 직접 쓰지 않는다', () => {
+  const src = read('../src/display-views.js'), code = src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const imports = [...src.matchAll(/from '\.\/([a-z0-9-]+)\.js/g)].map(m => m[1]);
+  assert.deepEqual(imports, ['display-calc']);
+  assert.doesNotMatch(code, /document|window|localStorage/);
+  assert.doesNotMatch(code, /#[0-9A-Fa-f]{3,8}\b|rgba?\(/, '색은 display.css 가 정한다');
+  const ver = read('../src/index.html').match(/화면 버전 v(\d+)/)[1];
+  assert.match(src, new RegExp(`from './display-calc\\.js\\?v=${ver}'`));
+  assert.match(read('../src/display-app.js'), new RegExp(`from './display-views\\.js\\?v=${ver}'`));
+});
+
+test('⑨ 화면 계약 — 방 깊이 칸 · 도면 세 칸 · 고른 자리 · 구역 색 이름표', () => {
+  const html = read('../src/display.html'), app = read('../src/display-app.js'), css = read('../src/display.css');
+  for (const id of ['dcRoomD', 'dcViews', 'dcSide', 'dcFront', 'dcPlan', 'dcPick', 'dcPickClear', 'dcViewNote', 'dcChecks', 'dcScore']) {
+    assert.equal([...html.matchAll(new RegExp(`id="${id}"`, 'g'))].length, 1, id);
+  }
+  assert.match(app, /const FIELDS = \['dcRoomW', 'dcRoomD',/);                       // 방 깊이도 저장 · 복원
+  assert.match(app, /if \(hasD\) \$\('#dcRoomD'\)\.value = String\(Number\(s\.spaceD\) \/ 1000\);/);   // LED 설계의 깊이는 읽기만
+  assert.match(app, /if \(pick && \(Math\.abs\(pick\.x\) > roomW \/ 2 \|\| pick\.d > roomD\)\) pick = null;/);
+  for (const k of ['--dv-comfort', '--dv-view', '--dv-out', '--dv-line']) assert.match(css, new RegExp(`${k}:#[0-9A-F]{6}`), k);
+  // 구역 색은 도면 구역에서만 정한다(색 역할 구역 앞). 주 버튼은 여전히 하나다.
+  assert.ok(css.indexOf('--dv-comfort:') < css.indexOf('── 색 역할'));
+  assert.equal([...html.matchAll(/class="[^"]*\bprimary\b[^"]*"/g)].length, 1);
+});

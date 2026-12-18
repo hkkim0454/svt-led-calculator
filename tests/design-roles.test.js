@@ -46,18 +46,20 @@ test('④ 요건 문서와 CSS 의 값이 같다 — 보조 #16233A · 포인트
   }
 });
 
-test('⑤ 디스플레이 계산기 탭 적용 — 머리 띠 · 판정 머리 · 숫자 칸 · 바닥글은 보조색, 지금 탭 · 점수 · 주 버튼은 포인트색', () => {
+test('⑤ 디스플레이 계산기 탭 적용 — 판정 머리 · 숫자 칸 · 바닥글은 보조색, 점수 · 주 버튼은 포인트색, 머리는 기본 모양', () => {
   const css = read('../src/display.css'), html = read('../src/display.html');
   assert.match(css, /\.dcPage \.bg-orbs\{display:none\}/);                                  // R1 배경 색 번짐 끔
-  for (const sel of ['.dcMast', '.dcPage .dcVerdictHead', '.dcPage .dcMetrics .metric', '.dcPage .dcFoot']) {
+  for (const sel of ['.dcPage .dcVerdictHead', '.dcPage .dcMetrics .metric', '.dcPage .dcFoot']) {
     const i = css.indexOf(sel + '{'); assert.ok(i >= 0, sel);
     assert.match(css.slice(i, css.indexOf('}', i)), /background:var\(--role-secondary\)/, sel);
   }
-  assert.match(css, /\.dcMast \.siteTabs a\.on\{background:var\(--role-accent\)/);          // R3 지금 탭
   assert.match(css, /\.dcPage \.dcScore\{[^}]*background:var\(--role-accent\)/);            // R3 핵심 숫자 한 곳
   assert.match(css, /\.dcPage button\.primary\{background:var\(--role-accent\);background-image:none/);   // R3 그라데이션 없음
   assert.equal([...html.matchAll(/class="[^"]*\bprimary\b[^"]*"/g)].length, 1, '주 버튼은 화면에 하나');
-  assert.match(html, /<div class="dcMast">\s*<header class="top">/);
+  // 남색 머리 띠는 오너 지시('남색 이 부분 너무 과해 기존으로 돌려줘', 2026-12-18)로 되돌렸다 — 머리 · 탭은 LED 설계 탭과 같다.
+  assert.doesNotMatch(html + css, /dcMast/);
+  assert.match(html, /<div class="wrap">\s*<header class="top">/);
+  assert.match(html, /<\/header>\s*<!--[^>]*-->\s*<nav class="siteTabs"/);
   assert.match(html, /<div class="footnote dcFoot">/);
   // 새로 쓴 색 값은 이름표 정의 한 곳뿐이다(역할 구역 안에 다른 # 색이 없다).
   const roleCss = css.slice(css.indexOf('── 색 역할'));

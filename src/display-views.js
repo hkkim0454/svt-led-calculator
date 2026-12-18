@@ -1,0 +1,158 @@
+// display-views.js — '디스플레이 계산기' 탭의 도면 세 가지(측면 · 전면 · 상단 보기). DOM 없음. (DEC-208)
+// ─────────────────────────────────────────────────────────────────────────────
+// 계산은 display-calc.js 를 부르기만 하고, 그 결과를 SVG 글자로 바꾼다. 화면(display-app.js)은 이 글자를
+//   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
+//   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
+// ─────────────────────────────────────────────────────────────────────────────
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo } from './display-calc.js?v=507';
+
+const DEG = 180 / Math.PI;
+const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
+const f2 = mm => (mm / 1000).toFixed(2);                      // 치수 글자(m)
+const fm = mm => String(Math.round(mm / 10) / 100);           // 폭 글자(m, 뒤의 0 은 뺀다)
+const txt = (x, y, s, cls = 'dvDim', anchor = 'middle') =>
+  `<text x="${n(x)}" y="${n(y)}" text-anchor="${anchor}" class="${cls}">${s}</text>`;
+const line = (x1, y1, x2, y2, cls) => `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" class="${cls}"/>`;
+const rect = (x, y, w, h, cls, extra = '') =>
+  `<rect x="${n(x)}" y="${n(y)}" width="${n(Math.max(0, w))}" height="${n(Math.max(0, h))}" class="${cls}"${extra}/>`;
+const open = (w, h, label, extra = '') =>
+  `<svg class="dvSvg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" preserveAspectRatio="xMidYMid meet"${extra}>`;
+
+/** 앉은 사람(화면 쪽 = 왼쪽을 본다)과 의자. ex · eyeY 는 눈의 위치(px), s 는 px/mm. */
+function seated(ex, eyeY, floorY, s) {
+  const r = Math.max(3.2, 105 * s), X = mm => ex + mm * s, Y = mm => floorY - mm * s;
+  const hipY = Math.min(Y(470), floorY - 4), neckY = Math.min(eyeY + r + 1, hipY - 2);
+  return `<path class="dvChair" d="M${n(X(-240))} ${n(hipY + 2)}H${n(X(250))}L${n(X(290))} ${n(Math.min(Y(930), hipY - 6))}`
+    + `M${n(X(-200))} ${n(hipY + 2)}V${n(floorY)}M${n(X(230))} ${n(hipY + 2)}V${n(floorY)}"/>`
+    + `<path class="dvPerson" d="M${n(X(40))} ${n(neckY)}L${n(X(130))} ${n(hipY)}H${n(X(-300))}V${n(floorY)}"/>`
+    + `<circle class="dvHead" cx="${n(ex)}" cy="${n(eyeY)}" r="${n(r)}"/>`;
+}
+
+/**
+ * 측면 보기 — 방을 옆에서 자른 모습. 화면 높이 · 눈높이 · 시선 · 올려다보는 각도.
+ * @param {object} p { roomD, ceiling, screenH, bottom, near, far, eye } mm
+ */
+export function sideViewSvg(p = {}) {
+  const { roomD, ceiling, screenH, bottom, near, far, eye } = p;
+  const VW = 420, VMAX = 250, L = 46, Rm = 46, Tm = 26, B = 44;
+  const top = bottom + screenH, depth = Math.max(roomD, far), hMax = Math.max(ceiling, top);
+  const s = Math.min((VW - L - Rm) / depth, (VMAX - Tm - B) / hMax);
+  const VH = Math.round(Tm + B + hMax * s);                    // 그림 높이는 내용만큼(넓은 방에서 빈 곳이 남지 않게)
+  const ox = L + ((VW - L - Rm) - depth * s) / 2, floorY = VH - B;
+  const X = d => ox + d * s, Y = h => floorY - h * s;
+  const rg = viewRanges({ screenH, near, far });
+  const o = [open(VW, VH, `측면 보기. 화면 아래 ${f2(bottom)}m, 위 ${f2(top)}m, 눈높이 ${f2(eye)}m`)];
+  const b0 = Math.min(rg.recNear, roomD), b1 = Math.min(rg.recFar, roomD);
+  if (b1 > b0) o.push(rect(X(b0), Y(ceiling), (b1 - b0) * s, ceiling * s, 'dvZone view'));
+  o.push(rect(X(0), Y(ceiling), roomD * s, ceiling * s, 'dvRoom'));
+  const lookUp = Math.max(0, Math.atan((top - eye) / near) * DEG);
+  for (const [d, cls] of [[far, 'dvSight far'], [near, 'dvSight']]) {
+    o.push(line(X(d), Y(eye), X(0) + 5, Y(top), cls), line(X(d), Y(eye), X(0) + 5, Y(bottom), cls));
+  }
+  o.push(rect(X(0), Y(top), 5, screenH * s, 'dvScreen'));
+  o.push(seated(X(far), Y(eye), floorY, s), seated(X(near), Y(eye), floorY, s));
+  o.push(txt(X(near) - Math.max(16, (X(near) - X(0)) * 0.3), Y(eye) - 7, `${Math.round(lookUp)}°`, 'dvAngle'));
+  const yb = Y(bottom) + 4, yt = Math.min(Y(top) + 4, yb - 12);
+  o.push(txt(X(0) - 6, yt, f2(top), 'dvDim', 'end'), txt(X(0) - 6, yb, f2(bottom), 'dvDim', 'end'));
+  o.push(txt(X(roomD) + 6, Y(ceiling / 2) + 4, f2(ceiling), 'dvDim', 'start'));
+  o.push(line(X(0), Y(hMax) - 7, X(roomD), Y(hMax) - 7, 'dvDimLine'), txt(X(roomD / 2), Y(hMax) - 12, f2(roomD)));
+  o.push(line(X(0), floorY + 8, X(near), floorY + 8, 'dvDimLine key'), txt(X(near), floorY + 20, f2(near), 'dvDim key'));
+  o.push(line(X(0), floorY + 26, X(far), floorY + 26, 'dvDimLine'), txt(X(far), floorY + 38, f2(far)));
+  o.push('</svg>');
+  return o.join('');
+}
+
+/**
+ * 전면 보기 — 화면이 걸린 벽을 정면에서 본 모습. 화면 크기 · 눈높이.
+ * @param {object} p { roomW, ceiling, screenW, screenH, bottom, eye } mm
+ */
+export function frontViewSvg(p = {}) {
+  const { roomW, ceiling, screenW, screenH, bottom, eye } = p;
+  const VW = 420, VMAX = 250, L = 46, Rm = 46, Tm = 32, B = 32;
+  const top = bottom + screenH, wMax = Math.max(roomW, screenW), hMax = Math.max(ceiling, top);
+  const s = Math.min((VW - L - Rm) / wMax, (VMAX - Tm - B) / hMax);
+  const VH = Math.round(Tm + B + hMax * s);
+  const cx = L + (VW - L - Rm) / 2, floorY = VH - B, Y = h => floorY - h * s;
+  const x0 = cx - roomW * s / 2, x1 = cx + roomW * s / 2, sx0 = cx - screenW * s / 2, sx1 = cx + screenW * s / 2;
+  const o = [open(VW, VH, `전면 보기. 화면 가로 ${f2(screenW)}m, 세로 ${f2(screenH)}m, 방 가로 ${f2(roomW)}m`)];
+  o.push(rect(x0, Y(ceiling), roomW * s, ceiling * s, 'dvRoom wall'));
+  o.push(rect(sx0, Y(top), screenW * s, screenH * s, 'dvScreenFace'));
+  o.push(line(x0, Y(eye), x1, Y(eye), 'dvEye'), txt(x1 - 5, Y(eye) - 5, `눈 ${f2(eye)}`, 'dvDim key', 'end'));
+  o.push(line(sx0, Y(hMax) - 8, sx1, Y(hMax) - 8, 'dvDimLine'), txt(cx, Y(hMax) - 13, f2(screenW)));
+  let hy = Y(bottom + screenH / 2) + 4;                       // 화면 세로 글자 — 눈높이 선과 겹치면 위로 비킨다
+  if (Math.abs(hy - 4 - Y(eye)) < 9) hy = Y(eye) - 6;
+  o.push(txt(Math.max(L - 2, sx0 - 6), hy, f2(screenH), 'dvDim', 'end'));
+  o.push(txt(x1 + 6, Y(ceiling / 2) + 4, f2(ceiling), 'dvDim', 'start'));
+  o.push(line(x0, floorY + 8, x1, floorY + 8, 'dvDimLine'), txt(cx, floorY + 22, f2(roomW)));
+  o.push('</svg>');
+  return o.join('');
+}
+
+/**
+ * 상단 보기(평면도) — 위에서 본 방. 자리 구역 · 맨 앞줄/맨 뒷줄 · 끝자리 각도 · 고른 자리.
+ * @param {object} p { roomW, roomD, screenW, screenH, near, far, seatSpan, pick } mm (pick = {x,d} 또는 null)
+ * @returns {string} SVG. 뿌리 요소의 data-cx · data-oy · data-s(px/mm) 로 누른 점을 방 좌표로 바꾼다.
+ */
+export function planViewSvg(p = {}) {
+  const { roomW, roomD, screenW, screenH, near, far, seatSpan, pick } = p;
+  const R = VIEW_RULES, VW = 560, VMAX = 480, L = 50, Rm = 54, Tm = 30, B = 36;
+  const depth = Math.max(roomD, far);
+  const s = Math.min((VW - L - Rm) / roomW, (VMAX - Tm - B) / depth);
+  const VH = Math.round(Tm + B + depth * s);
+  const cx = L + (VW - L - Rm) / 2, oy = Tm, half = roomW / 2;
+  const X = x => cx + x * s, Y = d => oy + d * s;
+  const cell = planCellSize(roomW, roomD), rows = planRows({ roomW, roomD, screenH, cell });
+  const rg = viewRanges({ screenH, near, far, roomW });
+  const o = [open(VW, VH, `상단 보기. 방 가로 ${f2(roomW)}m, 깊이 ${f2(roomD)}m. 누르면 그 자리의 거리와 각도를 보여 줍니다`,
+    ` data-cx="${n(cx)}" data-oy="${n(oy)}" data-s="${s}" data-room-w="${roomW}" data-room-d="${roomD}"`)];
+  for (const r of rows) for (const u of r.runs) {
+    o.push(rect(X(u.x0), Y(r.d0), (u.x1 - u.x0) * s, (r.d1 - r.d0) * s, `dvZone ${u.zone}`));
+  }
+  // 격자 선 — 칸 경계마다 가는 선
+  let g = '';
+  const nx = Math.ceil(roomW / cell - 1e-9), left = -nx * cell / 2;
+  for (let i = 1; i < nx; i++) { const x = left + i * cell; if (x > -half && x < half) g += `M${n(X(x))} ${n(Y(0))}V${n(Y(roomD))}`; }
+  for (let d = cell; d < roomD; d += cell) g += `M${n(X(-half))} ${n(Y(d))}H${n(X(half))}`;
+  if (g) o.push(`<path class="dvGrid" d="${g}"/>`);
+  // 가운데 기준 45°(점선) · 60°(긴 점선)
+  for (const [a, cls] of [[R.comfortAngle, 'dvRay'], [R.viewAngle, 'dvRay long']]) {
+    const t = Math.tan(a / DEG), d = Math.min(roomD, half / t);
+    o.push(line(X(0), Y(0), X(-d * t), Y(d), cls), line(X(0), Y(0), X(d * t), Y(d), cls));
+  }
+  o.push(rect(X(-half), Y(0), roomW * s, roomD * s, 'dvRoom plan'));
+  o.push(rect(X(-screenW / 2), Y(0) - 3, screenW * s, 6, 'dvScreen', ' rx="2"'));
+  // 맨 앞줄 · 맨 뒷줄
+  const end = Math.min(half, Math.max(0, seatSpan) / 2);
+  const rowsInfo = [['맨 앞줄', near, rg.front, true], ['맨 뒷줄', far, rg.back, false]];
+  for (const [name, d, w, judged] of rowsInfo) {
+    const a = Math.atan(end / d) * DEG, warn = judged && a > R.maxSideAngle;
+    o.push(line(X(-half), Y(d), X(half), Y(d), 'dvRow'));
+    o.push(txt(X(0), Y(d) - 6, `${name} · ±${fm(w.comfort)} / ±${fm(w.view)} m`, 'dvLabel'));
+    o.push(txt(X(half) + 7, Y(d) + 4, f2(d), 'dvDim key', 'start'));
+    if (end > 0) for (const sgn of [-1, 1]) {
+      const px = X(sgn * end), tx = Math.max(X(-half) + 13, Math.min(X(half) - 13, px));
+      o.push(`<circle class="dvSeat${warn ? ' warn' : ''}" cx="${n(px)}" cy="${n(Y(d))}" r="4.5"/>`);
+      o.push(txt(tx, Y(d) + 17, `${Math.round(a)}°`, `dvLabel${warn ? ' warn' : ''}`));
+    }
+  }
+  o.push(txt(X(-half) - 7, Y(roomD / 2) + 4, f2(roomD), 'dvDim', 'end'));
+  o.push(line(X(-half), Y(depth) + 10, X(half), Y(depth) + 10, 'dvDimLine'), txt(X(0), Y(depth) + 25, f2(roomW)));
+  if (pick && seatInfo({ ...pick, screenW, screenH })) {
+    o.push(line(X(0), Y(0), X(pick.x), Y(pick.d), 'dvPickLine'));
+    o.push(`<circle class="dvPick" cx="${n(X(pick.x))}" cy="${n(Y(pick.d))}" r="6.5"/>`);
+  }
+  o.push(rect(X(-half), Y(0), roomW * s, roomD * s, 'dvHit'));
+  o.push('</svg>');
+  return o.join('');
+}
+
+/** 고른 자리의 구역을 사람 말로 — { tone:'ok'|'view'|'out', label }. */
+export function zoneText(zone) {
+  return ({
+    comfort: { tone: 'ok', label: '편한 자리' },
+    view: { tone: 'view', label: '볼 수 있는 자리' },
+    near: { tone: 'out', label: '권장 범위 밖 · 너무 가깝습니다' },
+    far: { tone: 'out', label: '권장 범위 밖 · 너무 멉니다' },
+    side: { tone: 'out', label: '권장 범위 밖 · 너무 비스듬합니다' },
+  })[zone] || { tone: 'out', label: '권장 범위 밖' };
+}

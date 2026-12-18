@@ -106,3 +106,68 @@ export function viewRanges({ screenH, near, far, roomW } = {}) {
     back: { comfort: at(far, R.comfortAngle), view: at(far, R.viewAngle) },
   };
 }
+
+// ── 도면(측면 · 전면 · 상단 보기)에 쓰는 자리 계산 (DEC-208) ─────────────────────────────────
+// 새 기준을 만들지 않는다 — 위의 VIEW_RULES(권장 거리 · 편한 45° · 볼 수 있는 60°)를 자리 하나에 적용할 뿐이다.
+
+/**
+ * 자리 하나의 구역. x = 화면 가운데에서 옆으로(mm, 부호 무관), d = 화면 벽에서 떨어진 거리(mm).
+ * @returns {'comfort'|'view'|'near'|'far'|'side'}
+ *   comfort 편한 자리(권장 거리 안 · 45° 이내) / view 볼 수 있는 자리(권장 거리 안 · 60° 이내)
+ *   near 너무 가까움 / far 너무 멂 / side 너무 비스듬함 — 뒤의 셋은 '권장 범위 밖'이다.
+ */
+export function seatZone({ x, d, screenH } = {}) {
+  const R = VIEW_RULES;
+  if (!pos(screenH) || !pos(d)) return 'near';
+  if (d < screenH * R.nearFactor) return 'near';
+  if (d > screenH * R.farFactor) return 'far';
+  const a = Math.atan(Math.abs(Number(x) || 0) / d) * DEG;
+  return a <= R.comfortAngle ? 'comfort' : a <= R.viewAngle ? 'view' : 'side';
+}
+
+/** 도면에 칠하는 묶음 — comfort · view · out(권장 범위 밖). */
+export const zoneGroup = z => (z === 'comfort' || z === 'view') ? z : 'out';
+
+/** 평면도 격자 한 칸의 크기(mm) — 방이 커도 칸 수가 maxCells 를 넘지 않는 가장 작은 값. */
+export function planCellSize(roomW, roomD, maxCells = 40) {
+  const big = Math.max(Number(roomW) || 0, Number(roomD) || 0);
+  for (const c of [250, 500, 1000, 2000, 2500, 5000]) if (big / c <= maxCells) return c;
+  return 10000;
+}
+
+/**
+ * 평면도 칸 — 방을 격자로 나누고, 줄마다 같은 구역이 이어지는 구간으로 묶는다(칸 가운데로 판정).
+ * 좌표: x 는 화면 가운데가 0(왼쪽 −, 오른쪽 +), d 는 화면 벽이 0.
+ * @returns {Array<{d0:number,d1:number,runs:Array<{x0:number,x1:number,zone:'comfort'|'view'|'out'}>}>}
+ */
+export function planRows({ roomW, roomD, screenH, cell } = {}) {
+  if (!pos(roomW) || !pos(roomD) || !pos(screenH)) return [];
+  const c = pos(cell) ? cell : planCellSize(roomW, roomD);
+  const half = roomW / 2, nx = Math.ceil(roomW / c - 1e-9), ny = Math.ceil(roomD / c - 1e-9);
+  const left = -nx * c / 2, rows = [];
+  for (let j = 0; j < ny; j++) {
+    const runs = [];
+    for (let i = 0; i < nx; i++) {
+      const zone = zoneGroup(seatZone({ x: left + (i + 0.5) * c, d: (j + 0.5) * c, screenH }));
+      const x0 = Math.max(-half, left + i * c), x1 = Math.min(half, left + (i + 1) * c);
+      const last = runs[runs.length - 1];
+      if (last && last.zone === zone) last.x1 = x1; else runs.push({ x0, x1, zone });
+    }
+    rows.push({ d0: j * c, d1: Math.min(roomD, (j + 1) * c), runs });
+  }
+  return rows;
+}
+
+/**
+ * 고른 자리 하나의 값 — 구역 · 가운데 기준 각도 · 그 자리에서 화면 가로가 차지하는 각도.
+ * @param {object} p { x, d, screenW, screenH } mm
+ */
+export function seatInfo({ x, d, screenW, screenH } = {}) {
+  if (!pos(d) || !pos(screenW) || !pos(screenH)) return null;
+  const sx = Number(x) || 0, zone = seatZone({ x: sx, d, screenH });
+  return {
+    zone, group: zoneGroup(zone), distance: d, offset: sx,
+    offAxis: Math.atan(Math.abs(sx) / d) * DEG,
+    widthAngle: (Math.atan((sx + screenW / 2) / d) - Math.atan((sx - screenW / 2) / d)) * DEG,
+  };
+}
