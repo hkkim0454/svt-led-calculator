@@ -4,12 +4,13 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo } from './display-calc.js?v=512';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=513';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
 const f2 = mm => (mm / 1000).toFixed(2);                      // 치수 글자(m)
 const fm = mm => String(Math.round(mm / 10) / 100);           // 폭 글자(m, 뒤의 0 은 뺀다)
+const fx = v => String(Math.round(v * 10) / 10);              // 배수 글자(소수 한 자리, 뒤의 0 은 뺀다)
 const txt = (x, y, s, cls = 'dvDim', anchor = 'middle') =>
   `<text x="${n(x)}" y="${n(y)}" text-anchor="${anchor}" class="${cls}">${s}</text>`;
 const line = (x1, y1, x2, y2, cls) => `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" class="${cls}"/>`;
@@ -95,7 +96,7 @@ export function frontViewSvg(p = {}) {
  */
 export function planViewSvg(p = {}) {
   const { roomW, roomD, screenW, screenH, near, far, seatSpan, pick } = p;
-  const R = VIEW_RULES, VW = 560, VMAX = 480, L = 50, Rm = 54, Tm = 30, B = 36;
+  const R = VIEW_RULES, VW = 600, VMAX = 480, L = 50, Rm = 86, Tm = 30, B = 36;
   const depth = Math.max(roomD, far);
   const s = Math.min((VW - L - Rm) / roomW, (VMAX - Tm - B) / depth);
   const VH = Math.round(Tm + B + depth * s);
@@ -121,6 +122,17 @@ export function planViewSvg(p = {}) {
   }
   o.push(rect(X(-half), Y(0), roomW * s, roomD * s, 'dvRoom plan'));
   o.push(rect(X(-screenW / 2), Y(0) - 3, screenW * s, 6, 'dvScreen', ' rx="2"'));
+  // BDM 기준선(DEC-216) — 화면 세로 × 4 · 5 · 6 · 8. 방 안에 드는 선만 긋고, 이름은 선 위 왼쪽에 적는다.
+  //   이름표(선 위 3~15px)가 맨 앞줄 · 맨 뒷줄의 글자(줄 위 이름 ~ 줄 아래 17px 의 끝자리 각도)와 겹치면 생략한다.
+  //   오른쪽 여백의 거리 · %EH 와 옆의 수치 표에는 그대로 남는다.
+  const guides = bdmGuides({ screenH, roomD }).filter(g => g.inRoom);
+  const side = [];                                             // 오른쪽 여백 글자 — [y, 큰 글자, 작은 글자, class]
+  for (const g of guides) {
+    o.push(line(X(-half), Y(g.d), X(half), Y(g.d), `dvBdm${g.key ? ' key' : ''}`));
+    const crowded = [near, far].some(d => Y(g.d) > Y(d) - 14 && Y(g.d) < Y(d) + 36);
+    if (!crowded) o.push(txt(X(-half) + 6, Y(g.d) - 5, `BDM ×${fx(g.factor)} ${g.short}`, `dvBdmLbl${g.key ? ' key' : ''}`, 'start'));
+    side.push([Y(g.d), f2(g.d), `${g.eh}% EH`, `dvBdmDim${g.key ? ' key' : ''}`]);
+  }
   // 맨 앞줄 · 맨 뒷줄
   const end = Math.min(half, Math.max(0, seatSpan) / 2);
   const rowsInfo = [['맨 앞줄', near, rg.front, true], ['맨 뒷줄', far, rg.back, false]];
@@ -128,12 +140,20 @@ export function planViewSvg(p = {}) {
     const a = Math.atan(end / d) * DEG, warn = judged && a > R.maxSideAngle;
     o.push(line(X(-half), Y(d), X(half), Y(d), 'dvRow'));
     o.push(txt(X(0), Y(d) - 6, `${name} · ±${fm(w.comfort)} / ±${fm(w.view)} m`, 'dvLabel'));
-    o.push(txt(X(half) + 7, Y(d) + 4, f2(d), 'dvDim key', 'start'));
+    side.push([Y(d), f2(d), `BDM ×${fx(d / screenH)}`, 'dvDim key']);
     if (end > 0) for (const sgn of [-1, 1]) {
       const px = X(sgn * end), tx = Math.max(X(-half) + 13, Math.min(X(half) - 13, px));
       o.push(`<circle class="dvSeat${warn ? ' warn' : ''}" cx="${n(px)}" cy="${n(Y(d))}" r="4.5"/>`);
       o.push(txt(tx, Y(d) + 17, `${Math.round(a)}°`, `dvLabel${warn ? ' warn' : ''}`));
     }
+  }
+  // 오른쪽 여백 — 거리(m)와 BDM 배수 두 줄. 위에서부터 겹치지 않게 아래로 비켜 놓는다.
+  side.sort((a, b) => a[0] - b[0]);
+  let low = -Infinity;
+  for (const [y, big, small, cls] of side) {
+    const ty = Math.max(y + 4, low + 28);
+    low = ty;
+    o.push(txt(X(half) + 7, ty, big, cls, 'start'), txt(X(half) + 7, ty + 13, small, 'dvDimSub', 'start'));
   }
   o.push(txt(X(-half) - 7, Y(roomD / 2) + 4, f2(roomD), 'dvDim', 'end'));
   o.push(line(X(-half), Y(depth) + 10, X(half), Y(depth) + 10, 'dvDimLine'), txt(X(0), Y(depth) + 25, f2(roomW)));
@@ -155,4 +175,22 @@ export function zoneText(zone) {
     far: { tone: 'out', label: '권장 범위 밖 · 너무 멉니다' },
     side: { tone: 'out', label: '권장 범위 밖 · 너무 비스듬합니다' },
   })[zone] || { tone: 'out', label: '권장 범위 밖' };
+}
+
+/**
+ * 상단 보기 옆의 BDM 수치 표(DEC-216) — 기준선 네 줄 + 맨 앞줄 · 맨 뒷줄. 글자(HTML)만 만든다.
+ * @param {object} p { screenH, roomD, near, far } mm
+ */
+export function bdmTableHtml({ screenH, roomD, near, far } = {}) {
+  const gs = bdmGuides({ screenH, roomD });
+  if (!gs.length) return '';
+  const row = (cls, a, b, c, d) => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
+  const body = gs.map(g => row(`${g.key ? 'key' : ''}${g.inRoom ? '' : ' out'}`.trim(),
+    `BDM ${g.eh}%`, `×${fx(g.factor)}`, `${f2(g.d)} m${g.inRoom ? '' : ' · 방 밖'}`, g.name));
+  const seat = [['맨 앞줄', near], ['맨 뒷줄', far]].filter(([, d]) => d > 0)
+    .map(([k, d]) => row('seat', k, `×${fx(d / screenH)}`, `${f2(d)} m`, `글자 ≥ 화면 세로의 ${fx(d / (screenH * 2))}%`));
+  return `<table class="dcBdm"><caption>BDM 시청거리 · 화면 세로 ${f2(screenH)} m</caption>`
+    + '<thead><tr><th scope="col">기준</th><th scope="col">배수</th><th scope="col">거리</th><th scope="col">뜻</th></tr></thead>'
+    + `<tbody>${body.join('')}${seat.join('')}</tbody></table>`
+    + `<div class="dcBdmNote">FV = 화면 세로 × 200 × %EH. %EH 는 글자 높이가 화면 세로에서 차지하는 비율입니다.</div>`;
 }

@@ -79,6 +79,15 @@
 .dvDimLine{stroke:var(--muted);stroke-width:1}
 .dvDimLine.key{stroke:var(--dv-line);stroke-width:1.8}
 .dvDim{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
+/* BDM 기준선(DEC-216) — 화면 세로 × 4 · 5 · 6 · 8. × 6(판정 기준과 같은 선)만 굵게 */
+.dvBdm{stroke:var(--dv-line);stroke-width:1;stroke-dasharray:7 4;opacity:.55}
+.dvBdm.key{stroke-width:1.8;opacity:.9}
+.dvBdmLbl{font-size:10.5px;font-weight:700;fill:var(--ink-2);font-variant-numeric:tabular-nums;
+  paint-order:stroke;stroke:var(--panel-solid);stroke-width:3px;stroke-linejoin:round}
+.dvBdmLbl.key{fill:var(--ink)}
+.dvBdmDim{font-size:11px;fill:var(--ink-2);font-variant-numeric:tabular-nums}
+.dvBdmDim.key{fill:var(--ink);font-weight:700}
+.dvDimSub{font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
 .dvDim.key{fill:var(--ink);font-weight:700}
 .dvLabel,.dvAngle{font-size:11px;font-weight:700;fill:var(--ink);font-variant-numeric:tabular-nums;
   paint-order:stroke;stroke:var(--panel-solid);stroke-width:3px;stroke-linejoin:round}
@@ -99,6 +108,16 @@
 .dcTag.ok{background:var(--dv-comfort)}
 .dcTag.view{background:var(--dv-view)}
 .dcTag.out{background:var(--dv-out)}
+.dcBdm{width:100%;border-collapse:collapse;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+.dcBdm caption{text-align:left;font-weight:800;font-size:12.5px;padding:0 0 6px}
+.dcBdm th,.dcBdm td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.dcBdm td:last-child{white-space:normal;color:var(--ink-2)}
+.dcBdm thead th{font-size:11px;color:var(--muted);font-weight:700}
+.dcBdm tr.key th,.dcBdm tr.key td{font-weight:800}
+.dcBdm tr.out th,.dcBdm tr.out td{color:var(--muted)}
+.dcBdm tr.seat th,.dcBdm tr.seat td{background:var(--panel)}
+.dcBdmNote{font-size:11.5px;color:var(--muted);line-height:1.5}
+.dcLegend i.bdm{height:0;border:0;border-top:1.8px dashed var(--dv-line);border-radius:0}
 .dcLegend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12px;color:var(--ink-2);line-height:1.45}
 .dcLegend li{display:flex;gap:8px;align-items:center}
 .dcLegend i{flex:none;width:18px;height:12px;border-radius:3px;border:1px solid var(--line);box-sizing:border-box}
@@ -117,6 +136,9 @@
   .dvDim,.dvLabel,.dvAngle{font-size:14px}
   #dcPlan .dvDim,#dcPlan .dvLabel{font-size:17px}
   #dcPlan .dvLabel{stroke-width:4px}
+  #dcPlan .dvBdmDim{font-size:14px}
+  #dcPlan .dvDimSub{font-size:11px}
+  #dcPlan .dvBdmLbl{font-size:13px;stroke-width:4px}
 }
 
 /* 단계 바로가기 — LED 설계 탭의 .stepNav 를 그대로 쓰고 칸 수만 다섯으로 맞춘다. */
