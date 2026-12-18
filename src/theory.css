@@ -44,4 +44,64 @@
   .thMain{max-width:none}
   .thEq{background:none;border:1px solid #ccc}
 }
+/* ── 그림 · 핵심 상자 · 숫자 타일 · 설계 순서 (DEC-238) ─────────────────────────
+   색은 styles.css 변수만 쓴다. BDM 색은 디스플레이 계산기와 같은 뜻: 2% 초록 · 2.5% 파랑 · 3% 주황 · 4% 회색. */
+.thKey{display:flex;gap:10px;align-items:flex-start;margin:2px 0 14px;padding:10px 14px;border-radius:var(--r-inner);
+  background:var(--accent-tint);border-left:4px solid var(--accent);font-size:14px;line-height:1.6;color:var(--ink)}
+.thKey > b{flex:none;font-size:12px;font-weight:700;color:var(--accent);padding-top:2px}
+.thKey span b{color:var(--ink)}
+.thTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.thTile{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:var(--r-inner);
+  background:var(--field-fill);border:1px solid var(--line);border-top:4px solid var(--muted)}
+.thTile small{font-size:12px;color:var(--muted)}
+.thTile > b{font-size:20px;line-height:1.25;color:var(--ink)}
+.thTile > span{font-size:12px;color:var(--ink-2)}
+.thTile.tfAccT{border-top-color:var(--accent)} .thTile.tfOkT{border-top-color:var(--ok)}
+.thTile.tfWarnT{border-top-color:var(--warn)} .thTile.tfInkT{border-top-color:var(--ink-2)}
+.thFlow{list-style:none;counter-reset:thFlow;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 4px;padding:0}
+.thFlow li{counter-increment:thFlow;position:relative;padding:34px 12px 12px;border-radius:var(--r-inner);
+  background:var(--field-fill);border:1px solid var(--line);font-size:13px;line-height:1.55;color:var(--ink)}
+.thFlow li::before{content:counter(thFlow);position:absolute;left:12px;top:9px;width:20px;height:20px;border-radius:50%;
+  background:var(--accent);color:var(--panel-solid);font-size:12px;font-weight:700;line-height:20px;text-align:center}
+.thFlow li:not(:last-child)::after{content:"›";position:absolute;right:-8px;top:50%;transform:translateY(-50%);
+  font-size:18px;color:var(--muted);z-index:1}
+.thFig{margin:14px 0;padding:12px;border-radius:var(--r-inner);background:var(--field-fill);border:1px solid var(--line)}
+.thFigBody{overflow-x:auto}
+.thFig figcaption{margin-top:8px;font-size:12px;line-height:1.55;color:var(--muted)}
+.tfSvg{display:block;width:100%;height:auto;min-width:520px;font-family:var(--sans)}
+.tfTxt{font-size:13px;fill:var(--ink)} .tfLbl{font-size:12px;font-weight:700;fill:var(--ink)}
+.tfSub{font-size:11px;fill:var(--muted)} .tfBandTxt{font-size:11px;font-weight:700;fill:var(--ink)}
+.tfSegTxt{font-size:11px;font-weight:700;fill:var(--ink)} .tfCabTxt{font-size:11px;fill:var(--ink-2)}
+.tfAxis,.tfTick{stroke:var(--muted);stroke-width:1} .tfDim{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.tfFloor{stroke:var(--ink-2);stroke-width:1.5} .tfWall{fill:var(--line)} .tfOn{fill:var(--ink)}
+.tfScreen{fill:var(--ink)} .tfScreenFace{fill:var(--panel-solid);stroke:var(--ink-2);stroke-width:1.5}
+.tfZoneComfort{fill:var(--ink-2);fill-opacity:.12}
+.tfBandBad{fill:var(--warn);fill-opacity:.18} .tfBandOk{fill:var(--ok);fill-opacity:.2}
+.tfBandWarn{fill:var(--accent);fill-opacity:.16} .tfBandOut{fill:var(--muted);fill-opacity:.16}
+.tfMark{stroke-width:2;stroke-dasharray:5 3} .tfMark.tfKey,.tfKey{stroke-width:3;stroke-dasharray:none}
+.tfPerson{fill:none;stroke:var(--ink-2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tfPerson circle{fill:var(--ink-2);stroke:none}
+.tfSeg{fill-opacity:.85} .tfSegOff{fill:var(--line)} .tfDot{stroke:var(--panel-solid);stroke-width:1.5}
+.tfSample{font-weight:700;fill:var(--ink)}
+.tfEye{fill:var(--panel-solid);stroke:var(--ink-2);stroke-width:1.5} .tfPupil{fill:var(--ink)}
+.tfRay{stroke:var(--accent);stroke-width:1.2} .tfPixel{fill:var(--accent)}
+.tfArc{fill:none;stroke:var(--warn);stroke-width:2} .tfGlyph{font-weight:700;fill:var(--ink)}
+.tfGrid{stroke:var(--line);stroke-width:1}
+.tfBar{fill:var(--accent);fill-opacity:.8} .tfHouse{stroke:var(--ok);stroke-width:3}
+.tfFan{stroke-width:1.5} .tfFan30{fill:var(--accent);fill-opacity:.14;stroke:var(--accent)}
+.tfFan40{fill:var(--ok);fill-opacity:.18;stroke:var(--ok)}
+.tfAccDot{fill:var(--accent)} .tfOkDot{fill:var(--ok)}
+.tfCab{fill:var(--accent-tint);stroke:var(--accent);stroke-width:1} .tfCabOut{fill:none;stroke:var(--ink);stroke-width:2}
+/* 색 이름 — 선은 stroke, 면은 fill 로 같은 색 */
+line.tfOk,line.bdm2{stroke:var(--ok)} line.tfAcc,line.bdm25{stroke:var(--accent)}
+line.tfWarn,line.bdm3{stroke:var(--warn)} line.bdm4{stroke:var(--muted)}
+rect.bdm2,circle.bdm2{fill:var(--ok)} rect.bdm25,circle.bdm25{fill:var(--accent)}
+rect.bdm3,circle.bdm3{fill:var(--warn)} rect.bdm4,circle.bdm4{fill:var(--muted)}
+text.tfOk,text.bdm2{fill:var(--ok)} text.tfAcc,text.bdm25{fill:var(--accent)}
+text.tfWarn,text.bdm3{fill:var(--warn)} text.bdm4{fill:var(--muted)}
+@media (max-width:900px){
+  .thTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .thFlow{grid-template-columns:1fr} .thFlow li:not(:last-child)::after{content:none}
+}
+@media print{ .thFig,.thTile,.thFlow li{break-inside:avoid} }
 @media (prefers-reduced-motion:reduce){ .thPage *{transition:none!important;animation:none!important} }

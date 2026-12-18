@@ -8,14 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=532';
-import { MODELS } from './models.js?v=532';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=532';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=532';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=532';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=532';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=532';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=532';
+} from './engine.js?v=533';
+import { MODELS } from './models.js?v=533';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=533';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=533';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=533';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=533';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=533';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=533';
+import { FIGURES } from './theory-figures.js?v=533';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -134,6 +135,11 @@ if (typeof document !== 'undefined') {
   for (const [id, r] of Object.entries(rows)) {
     const tb = document.getElementById(id);
     if (tb) tb.innerHTML = rowsHtml(r);
+  }
+  // 그림 — 숫자는 theory-figures.js 가 계산 모듈 상수로 그린다(DEC-238).
+  for (const fig of document.querySelectorAll('[data-fig]')) {
+    const draw = FIGURES[fig.dataset.fig], body = fig.querySelector('.thFigBody');
+    if (draw && body) body.innerHTML = draw();
   }
 
   // 단계 바로가기 — LED 설계 · 디스플레이 계산기 탭과 같은 규칙: 누르면 그 카드로 가고, 화면 위쪽에 가장 가까운 카드를 켠다.
