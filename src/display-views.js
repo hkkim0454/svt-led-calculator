@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=513';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=514';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -64,7 +64,35 @@ export function sideViewSvg(p = {}) {
 }
 
 /**
- * 전면 보기 — 화면이 걸린 벽을 정면에서 본 모습. 화면 크기 · 눈높이.
+ * 앉은 사람 뒷모습(화면을 보는 쪽 뒤에서 본 모습)과 의자 — 실제 치수(mm)로 그린다. (DEC-217)
+ *   머리 폭 156 · 높이 210, 어깨 폭 450(눈 아래 230), 좌판 높이 450, 등받이 높이 800. 눈 위치 = 입력한 앉은 눈높이.
+ * @param {number} x 사람 가운데(px)  @param {number} eye 눈높이(mm)  @param {(h:number)=>number} Y 높이(mm) → px  @param {number} s px/mm
+ */
+function seatedBack(x, eye, Y, s) {
+  const X = mm => x + mm * s, sh = eye - 230, seat = 450;
+  const body = `M${n(X(-55))} ${n(Y(eye - 95))}V${n(Y(sh + 35))}`
+    + `Q${n(X(-55))} ${n(Y(sh + 15))} ${n(X(-150))} ${n(Y(sh + 5))}`
+    + `Q${n(X(-225))} ${n(Y(sh - 10))} ${n(X(-225))} ${n(Y(sh - 80))}`
+    + `L${n(X(-195))} ${n(Y(seat))}H${n(X(195))}L${n(X(225))} ${n(Y(sh - 80))}`
+    + `Q${n(X(225))} ${n(Y(sh - 10))} ${n(X(150))} ${n(Y(sh + 5))}`
+    + `Q${n(X(55))} ${n(Y(sh + 15))} ${n(X(55))} ${n(Y(sh + 35))}V${n(Y(eye - 95))}Z`;
+  const back = `M${n(X(-240))} ${n(Y(seat - 20))}V${n(Y(760))}Q${n(X(-240))} ${n(Y(800))} ${n(X(-200))} ${n(Y(800))}`
+    + `H${n(X(200))}Q${n(X(240))} ${n(Y(800))} ${n(X(240))} ${n(Y(760))}V${n(Y(seat - 20))}Z`;
+  const legs = `M${n(X(-220))} ${n(Y(seat - 20))}V${n(Y(0))}M${n(X(220))} ${n(Y(seat - 20))}V${n(Y(0))}`;
+  return `<g class="dvViewer"><path class="dvBackBody" d="${body}"/>`
+    + `<ellipse class="dvBackBody" cx="${n(x)}" cy="${n(Y(eye + 15))}" rx="${n(78 * s)}" ry="${n(105 * s)}"/>`
+    + `<path class="dvBackChair" d="${back}"/><path class="dvChair" d="${legs}"/></g>`;
+}
+
+/** 전면 보기에 앉히는 사람 — 맨 앞줄 가운데 셋(간격 700mm). 방 벽(의자 반폭 240mm)을 넘는 자리는 뺀다. 그림용 값이다. */
+export const VIEWER_PITCH = 700;
+export function frontViewers(roomW) {
+  const half = (Number(roomW) || 0) / 2;
+  return [-VIEWER_PITCH, 0, VIEWER_PITCH].filter(x => Math.abs(x) + 240 <= half);
+}
+
+/**
+ * 전면 보기 — 화면이 걸린 벽을 정면에서 본 모습. 화면 크기 · 눈높이 · 맨 앞줄에 앉은 사람 뒷모습(DEC-217).
  * @param {object} p { roomW, ceiling, screenW, screenH, bottom, eye } mm
  */
 export function frontViewSvg(p = {}) {
@@ -78,6 +106,7 @@ export function frontViewSvg(p = {}) {
   const o = [open(VW, VH, `전면 보기. 화면 가로 ${f2(screenW)}m, 세로 ${f2(screenH)}m, 방 가로 ${f2(roomW)}m`)];
   o.push(rect(x0, Y(ceiling), roomW * s, ceiling * s, 'dvRoom wall'));
   o.push(rect(sx0, Y(top), screenW * s, screenH * s, 'dvScreenFace'));
+  for (const vx of frontViewers(roomW)) o.push(seatedBack(cx + vx * s, eye, Y, s));
   o.push(line(x0, Y(eye), x1, Y(eye), 'dvEye'), txt(x1 - 5, Y(eye) - 5, `눈 ${f2(eye)}`, 'dvDim key', 'end'));
   o.push(line(sx0, Y(hMax) - 8, sx1, Y(hMax) - 8, 'dvDimLine'), txt(cx, Y(hMax) - 13, f2(screenW)));
   let hy = Y(bottom + screenH / 2) + 4;                       // 화면 세로 글자 — 눈높이 선과 겹치면 위로 비킨다
