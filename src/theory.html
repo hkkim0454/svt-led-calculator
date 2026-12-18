@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Theory</title>
-<link rel="stylesheet" href="./styles.css?v=534"/>
-<link rel="stylesheet" href="./site-tabs.css?v=534"/>
-<link rel="stylesheet" href="./theory.css?v=534"/>
+<link rel="stylesheet" href="./styles.css?v=535"/>
+<link rel="stylesheet" href="./site-tabs.css?v=535"/>
+<link rel="stylesheet" href="./theory.css?v=535"/>
 </head>
 <body class="thPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -74,13 +74,13 @@
         <div class="thTile tfAccT"><small>① 가장 먼 자리</small><b>화면 세로 × 5</b><span>사내 권장 · BDM 2.5%</span></div>
         <div class="thTile tfOkT"><small>② 가장 가까운 자리 (LED)</small><b>피치 × <span data-k="dcLedNear">3</span></b><span>mm → m · 사내 기준</span></div>
         <div class="thTile tfInkT"><small>③ 편한 시야각</small><b>30 ~ 40°</b><span>대각 × 1.2 ~ 1.63</span></div>
-        <div class="thTile tfWarnT"><small>판정 한계 (먼 자리)</small><b>화면 세로 × <span data-k="dcFar">6</span></b><span>디스플레이 계산기</span></div>
+        <div class="thTile tfWarnT"><small>최대 적정 거리 (먼 자리)</small><b>화면 세로 × <span data-k="dcFar">6</span></b><span>디스플레이 계산기</span></div>
       </div>
       <figure class="thFig" data-fig="overview"><div class="thFigBody"></div><figcaption>한 방에 놓은 세 질문. 예시 화면은 삼성 MP012F(P1.26) 4 × 4(3,226 × 1,814 mm)이고, 숫자는 계산 모듈의 상수로 그립니다.</figcaption></figure>
       <div class="tableWrap thText"><table>
         <thead><tr><th>질문</th><th>기준</th><th>공식</th><th>대표 숫자</th></tr></thead>
         <tbody>
-          <tr><td class="name">① 가장 먼 자리에서 글자가 읽히는가</td><td>BDM (일반 회의 · 발표)</td><td><code>FV = IH × 200 × %EH</code></td><td><b>화면 세로 × 5</b>(사내 권장). × 4 최적, × 6 최대 한계</td></tr>
+          <tr><td class="name">① 가장 먼 자리에서 글자가 읽히는가</td><td>BDM (일반 회의 · 발표)</td><td><code>FV = IH × 200 × %EH</code></td><td><b>화면 세로 × 5</b>(사내 권장). × 4 최적, × 6 최대 적정</td></tr>
           <tr><td class="name"></td><td>ADM (도면 · 상황실 등 정밀 작업)</td><td><code>FV = IH × 3,438 ÷ 세로 해상도</code></td><td>FHD 화면 세로 × 3.18, 4K 화면 세로 × 1.59</td></tr>
           <tr><td class="name">② 가장 가까운 자리에서 픽셀이 보이지 않는가</td><td>시력 1분각</td><td><code>거리 = 픽셀 간격 × 3,438</code></td><td>LED <b>피치(mm) × 3 = 최소 시청거리(m)</b>(오너 기준, DEC-227 · 1분각 계산값은 × 3.44). 4K 대각 × 0.78, FHD 대각 × 1.56</td></tr>
           <tr><td class="name">③ 화면이 시야에 알맞게 들어오는가</td><td>시야각</td><td>THX 40° · SMPTE 30°</td><td>대각 × 1.2 ~ 대각 × 1.63</td></tr>
@@ -124,7 +124,7 @@
       <h2><span class="idx">03</span> 가장 먼 자리 기준</h2>
       <div class="secHead"><h3>화면이 충분히 큰가를 봅니다.</h3>
         <p>근거 표준은 ANSI/INFOCOMM V202.01:2016(DISCAS, Display Image Size for 2D Content in Audiovisual Systems)입니다.</p></div>
-      <p class="thKey"><b>핵심</b><span>가장 먼 자리는 <b>화면 세로 × 5</b> 안쪽이 사내 권장입니다. × 6 을 넘으면 큰 글씨만 읽힙니다.</span></p>
+      <p class="thKey"><b>핵심</b><span>가장 먼 자리는 <b>화면 세로 × 5</b> 안쪽이 사내 권장이고, <b>× 6</b> 까지가 최대 적정 거리입니다. × 6 을 넘는 배치는 권장하지 않습니다(큰 글씨만 읽힘).</span></p>
       <p class="thLead">InfoComm(지금의 AVIXA)이 2016년에 채택한 표준입니다. '화면 높이의 4 · 6 · 8배'처럼 근거가 분명하지 않던 관행을 대신해,
         시청 목적에 따라 화면 크기를 계산하도록 정했습니다. 시청 목적은 BDM 과 ADM 두 가지로 나눕니다.</p>
 
@@ -136,7 +136,7 @@
         <tbody>
           <tr><td class="name">2%</td><td>화면 세로 × 4</td><td>자세한 내용을 오래 띄워 두는 회의</td><td>작은 글씨</td><td>최적 시청거리</td></tr>
           <tr><td class="name"><b>2.5%</b></td><td><b>화면 세로 × 5</b></td><td>일반 회의실</td><td><b>기준</b></td><td>권장 시청거리(사내 기준)</td></tr>
-          <tr><td class="name">3%</td><td>화면 세로 × 6</td><td>보는 사람이 내용을 짐작할 단서가 있는 일반 콘텐츠</td><td>큰 글씨</td><td>최대 시청거리 한계</td></tr>
+          <tr><td class="name">3%</td><td>화면 세로 × 6</td><td>보는 사람이 내용을 짐작할 단서가 있는 일반 콘텐츠</td><td>큰 글씨</td><td>최대 적정 시청거리</td></tr>
           <tr><td class="name">4%</td><td>화면 세로 × 8</td><td>단서가 없고 잠깐만 보는 콘텐츠</td><td>(표에만 있음)</td><td>큰 글씨 전용 · 한계 밖</td></tr>
         </tbody>
       </table></div>
@@ -529,11 +529,11 @@
 
     <div class="footnote">
       <strong>기술 근거</strong>: 읽기 전용 문서입니다. 이 화면은 계산 결과를 바꾸지 않습니다. 01~07절은 표준과 사내 기준이고, 08 · 09절의 <span class="thLive">코드 값</span> 은 계산 모듈에서 직접 읽습니다.
-      <span class="verTag">화면 버전 v534</span>
+      <span class="verTag">화면 버전 v535</span>
     </div>
   </main>
 </div>
 
-<script type="module" src="./theory.js?v=534"></script>
+<script type="module" src="./theory.js?v=535"></script>
 </body>
 </html>

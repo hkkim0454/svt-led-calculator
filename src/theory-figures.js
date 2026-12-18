@@ -5,8 +5,8 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=534';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=534';
+import { MODELS } from './models.js?v=535';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=535';
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -58,7 +58,7 @@ export function overviewSvg() {
   const led = figLed(), H = led.h / 1000;
   const near = led.model.pitch * DC_RULES.ledNearK;                  // 사내 기준: 피치(mm) × 3 = m
   const far = H * BDM_K * HOUSE_EH / 100;                             // 화면 세로 × 5
-  const limit = H * DC_RULES.farFactor;                               // 판정 한계(× 6)
+  const limit = H * DC_RULES.farFactor;                               // 최대 적정 거리(× 6)
   const c40 = led.diag / 1000 * diagFactor(FOV_STD.thx), c30 = led.diag / 1000 * diagFactor(FOV_STD.smpte);
   const maxM = Math.ceil(limit + 1.2), x0 = 64, W = 760, s = (W - x0 - 24) / maxM, X = m => x0 + m * s;
   const floor = 206, bottom = 0.8, Y = m => floor - m * s;
@@ -90,7 +90,7 @@ export function overviewSvg() {
   };
   mark(near, 24, 'tfOk', `② 가장 가까운 자리 ${f2(near)} m`, `피치 ${led.model.pitch} mm × ${DC_RULES.ledNearK}`);
   mark(far, 24, 'tfAcc', `① 가장 먼 자리 ${f2(far)} m`, `화면 세로 × ${BDM_K * HOUSE_EH / 100} (사내 권장)`);
-  mark(limit, 62, 'tfWarn', `한계 ${f2(limit)} m`, `화면 세로 × ${DC_RULES.farFactor}`);
+  mark(limit, 62, 'tfWarn', `최대 적정 ${f2(limit)} m`, `화면 세로 × ${DC_RULES.farFactor}`);
   // 거리 눈금
   for (let m = 0; m <= maxM; m++) {
     o.push(L(X(m), floor + 30, X(m), floor + 35, 'tfTick'));

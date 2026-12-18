@@ -220,8 +220,8 @@ export function seatInfo({ x, d, screenW, screenH, nearLimit } = {}) {
 export const BDM_GUIDES = Object.freeze([
   Object.freeze({ id: 'bdm2', eh: 2, name: '최적 시청거리', short: '최적' }),
   Object.freeze({ id: 'bdm25', eh: 2.5, name: '권장 시청거리(사내 기준)', short: '권장' }),
-  Object.freeze({ id: 'bdm3', eh: 3, name: '최대 시청거리 한계', short: '최대 한계', key: true }),
-  Object.freeze({ id: 'bdm4', eh: 4, name: '큰 글씨 전용 · 한계 밖', short: '큰 글씨 전용' }),
+  Object.freeze({ id: 'bdm3', eh: 3, name: '최대 적정 시청거리', short: '최대 적정', key: true }),
+  Object.freeze({ id: 'bdm4', eh: 4, name: '큰 글씨 전용 · 권장하지 않음', short: '큰 글씨 전용' }),
 ]);
 
 /** BDM 식 — 화면 세로(mm)와 %EH → 가장 먼 거리(mm). */
@@ -243,7 +243,7 @@ export function bdmGuides({ screenH, roomD } = {}) {
 // ── 읽힘 띠(DEC-231) — 상단 보기 세로축에 붙이는 BDM 구간 띠 ─────────────────────────────────────────
 // **판정 기준이 아니다.** 화면에서 방 끝까지를 BDM 배수 0.5 단위로 잘게 나눠, 읽힘이 좋은 쪽에서 나쁜 쪽으로
 // 색을 한 단계씩 바꿔 보이기 위한 표시용 구간이다. 등급 경계는 위 BDM 기준선(×4 · ×5 · ×6 · ×8)과 같다.
-//   g = ×4 까지(최적 — 가까울수록 작은 글자도 읽힌다) · y = ×5 까지(권장) · o = ×6 까지(최대 한계)
+//   g = ×4 까지(최적 — 가까울수록 작은 글자도 읽힌다) · y = ×5 까지(권장) · o = ×6 까지(최대 적정)
 //   r = ×8 까지(큰 글씨만) · x = 그 밖.  level 은 등급 안에서 몇 번째 칸인지(1부터, 멀수록 커진다).
 export const BDM_BAND_STEP = 0.5;
 const BAND_GRADES = Object.freeze([['g', 0], ['y', 4], ['o', 5], ['r', 6], ['x', 8]]);   // [등급, 시작 배수]

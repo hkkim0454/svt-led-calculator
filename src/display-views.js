@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=534';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=535';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -300,7 +300,7 @@ export const OWN_SEAT = Object.freeze({ x: 600, z: 700 });
 /** 화면 속 글자 시험판 — 글자 높이가 화면 세로의 %EH. 큰 글자부터. 색 이름표는 BDM 기준선과 같다. */
 export const EH_SAMPLES = Object.freeze([
   Object.freeze({ id: 'bdm4', eh: 4, text: '4% · 큰 글씨 전용(BDM ×8)' }),
-  Object.freeze({ id: 'bdm3', eh: 3, text: '3% · 최대 시청거리 한계(BDM ×6)' }),
+  Object.freeze({ id: 'bdm3', eh: 3, text: '3% · 최대 적정 시청거리(BDM ×6)' }),
   Object.freeze({ id: 'bdm25', eh: 2.5, text: '2.5% · 권장 시청거리(BDM ×5)' }),
   Object.freeze({ id: 'bdm2', eh: 2, text: '2% · 최적 시청거리(BDM ×4)' }),
 ]);
