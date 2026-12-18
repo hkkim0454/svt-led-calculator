@@ -115,7 +115,7 @@ test('⑦ 새 페이지 — 화면 버전이 LED 설계와 같고, 스크립트�
 test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계의 저장값은 읽기만 한다', () => {
   const app = read('../src/display-app.js'), calc = read('../src/display-calc.js');
   const imports = [...app.matchAll(/from '\.\/([a-z0-9-]+)\.js/g)].map(m => m[1]);
-  assert.deepEqual(imports.sort(), ['display-calc', 'signage-data']);
+  assert.deepEqual(imports.sort(), ['display-calc', 'display-views', 'signage-data']);   // 도면 모듈 추가(DEC-208)
   assert.equal([...calc.matchAll(/^import /gm)].length, 0, 'display-calc.js 는 아무것도 불러오지 않는다');
   assert.doesNotMatch(calc, /document|window|localStorage/);
   assert.match(app, /const LED_LAST_KEY = 'svtled_last_v1';/);
@@ -123,5 +123,5 @@ test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계
   assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 1, '쓰는 곳은 이 탭의 상태 한 곳');
   assert.match(app, /localStorage\.setItem\(STATE_KEY,/);
   // LED 설계 화면 코드는 새 탭을 모른다.
-  assert.doesNotMatch(read('../src/app.js'), /display-calc|display-app|svtled_display_v1/);
+  assert.doesNotMatch(read('../src/app.js'), /display-calc|display-app|display-views|svtled_display_v1/);
 });
