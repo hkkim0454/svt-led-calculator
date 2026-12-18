@@ -1624,3 +1624,29 @@ button.primary:hover{background:linear-gradient(135deg,#2b62d4,#5f4fe4)}
   .sfLine{order:-1;flex:0 0 auto;width:0;min-width:0;height:20px;border-top:0;border-left:2px dashed var(--accent)}
   .sfLine::after{right:auto;left:-6px;top:auto;bottom:-3px;border:5px solid transparent;border-top:8px solid var(--accent);border-bottom:0}
 }
+
+/* ── 상단 버튼 정리 · 벽 크기 증감 버튼 (DEC-229 · 디자인 개선 대기 목록 7번) ──────────────
+   ① 상단: '구성 저장'만 강조(기존 primary 모양)하고, 설계 프로젝트 · 설치 사례 · 인쇄 / PDF · 구성 초기화는
+      '더보기' 메뉴로 묶는다(열림 = .open — 전역 [hidden] 규칙이 !important 라 hidden 속성은 쓰지 않는다). 휴대폰(720px 이하)은 버튼 줄이 가로로 넘기는 한 줄이라 메뉴가 잘리므로, 이전처럼 모두 한 줄에 편다.
+   ② 벽 크기: 숫자 칸 양쪽에 −/+ 버튼과 단위(m). 칸 안의 화살표(브라우저 기본)는 숨긴다. 새 색은 쓰지 않는다. */
+.tbMore{position:relative}
+.tbMoreMenu{position:absolute;right:0;top:calc(100% + 8px);z-index:5;min-width:172px;display:none;flex-direction:column;gap:2px;padding:8px;border-radius:16px;border:1px solid var(--line);background:var(--panel-solid);box-shadow:var(--shadow-card)}
+.tbMoreMenu.open{display:flex}
+.tbMoreMenu button{width:100%;text-align:left;border-radius:10px;padding:10px 12px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tbMoreMenu button:hover{background:var(--field-fill)}
+header.top.menuOpen{position:relative;z-index:50}
+@media (max-width:720px){
+  .tbMore{display:contents}
+  #btnMore{display:none}
+  .tbMoreMenu,.tbMoreMenu.open{display:contents}
+  .tbMoreMenu button{width:auto;text-align:center;border-radius:var(--r-pill);padding:9px 16px;background:var(--field-fill)}
+  .toolbar button.primary{box-shadow:none}   /* 가로로 넘기는 한 줄에서는 그림자가 잘린다 */
+}
+.numStep{display:flex;align-items:center;gap:4px;padding:4px;border-radius:var(--r-field);background:var(--field-fill);transition:background .15s, box-shadow .15s}
+.numStep:focus-within{background:var(--field-fill-focus);box-shadow:0 0 0 4px var(--accent-tint)}
+.numStep input[type=number]{flex:1 1 0;min-width:0;width:0;padding:7px 0;border:0;background:transparent;text-align:center;-moz-appearance:textfield;appearance:textfield}
+.numStep input[type=number]:focus{background:transparent;box-shadow:none}
+.numStep input[type=number]::-webkit-outer-spin-button,.numStep input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.nsUnit{flex:0 0 auto;margin-right:3px;font-size:12px;color:var(--muted)}
+.nsBtn{flex:0 0 auto;width:34px;height:34px;padding:0;border-radius:10px;background:var(--panel-solid);color:var(--ink);font-size:17px;line-height:1;box-shadow:0 1px 2px rgba(20,26,40,.14);-webkit-backdrop-filter:none;backdrop-filter:none}
+.nsBtn:hover{background:var(--panel-solid);box-shadow:0 1px 3px rgba(20,26,40,.26)}
