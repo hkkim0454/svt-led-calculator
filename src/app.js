@@ -1,35 +1,35 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=502';
-import { MODELS } from './models.js?v=502';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=503';
+import { MODELS } from './models.js?v=503';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=502';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=503';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=502';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=502';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=503';
+import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=503';
 // LED 모델 · 픽셀 피치 추천(V2, PHASE 12-a 엔진 · 12-c 화면). 제안만 한다 — 선택 모델 · ② 칸 · 상태를 바꾸지 않는다.
-import { recommendModel, nearestViewerMm } from './model-recommend.js?v=502';
-import { modelRecommendationView, MODEL_REC_STATE } from './model-recommend-view.js?v=502';
+import { recommendModel, nearestViewerMm } from './model-recommend.js?v=503';
+import { modelRecommendationView, MODEL_REC_STATE } from './model-recommend-view.js?v=503';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=502';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=502';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=503';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=503';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=502';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=503';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=502';
-import { createViewerGL } from './render3d-gl.js?v=502';
+} from './room-presets.js?v=503';
+import { createViewerGL } from './render3d-gl.js?v=503';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=502';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=502';
-import { normalizeDesign, designsFor } from './room-design.js?v=502';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=502';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=502';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=502';
-import { ledImageFit } from './led-image.js?v=502';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=502';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=503';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=503';
+import { normalizeDesign, designsFor } from './room-design.js?v=503';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=503';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=503';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=503';
+import { ledImageFit } from './led-image.js?v=503';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=503';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -736,7 +736,7 @@ function resolvePreviewTargetCentered() {
     const seams = (!isVW && N > 1) ? Array.from({ length: N - 1 }, (_, i) => (pw + gap) * (i + 1) - gap / 2) : [];
     return {
       m: null, svMode: true, name,
-      svSizeInfo: { isVW, inch, N, M, totInch, gap, seams },
+      svSizeInfo: { isVW, inch, N, M, totInch, gap, seams, pw },
       r: {
         fits: true, total: N * M, cols: N, rows: M,
         actualW: totalW, actualH: totalH, marginW: Math.max(0, (sW - totalW) / 2),
@@ -1163,7 +1163,18 @@ function renderPreview() {
     const label = (svSizeInfo.isVW && svSizeInfo.totInch != null && svSizeInfo.N * svSizeInfo.M > 1)
       ? `${svSizeInfo.inch}"(${svSizeInfo.totInch}")`
       : `${svSizeInfo.inch}"`;
-    svSizeHTML = `<div class="rs3SvSize" style="right:${pad}px;top:${pad}px;font-size:${fs}px">${label}</div>`;
+    if (!svSizeInfo.isVW && svSizeInfo.N > 1 && svSizeInfo.pw) {
+      // 단독형 여러 대 — **화면마다** 자기 오른쪽 위에 인치를 붙인다(오너 요청 2026-12-18 '모니터마다 115인치 표기').
+      //   i 번째 화면의 오른쪽 끝 = (한 대 폭 + 간격) × i + 한 대 폭(mm). LED 상자 폭(Lw px) 비율로 옮긴다.
+      const pxPerMm = Lw / Math.max(1, (svSizeInfo.pw + svSizeInfo.gap) * svSizeInfo.N - svSizeInfo.gap);
+      svSizeHTML = Array.from({ length: svSizeInfo.N }, (_, i) => {
+        const rightMm = (svSizeInfo.pw + svSizeInfo.gap) * i + svSizeInfo.pw;
+        const right = Lw - rightMm * pxPerMm + pad;
+        return `<div class="rs3SvSize" data-unit="${i + 1}" style="right:${right.toFixed(2)}px;top:${pad}px;font-size:${fs}px">${label}</div>`;
+      }).join('');
+    } else {
+      svSizeHTML = `<div class="rs3SvSize" style="right:${pad}px;top:${pad}px;font-size:${fs}px">${label}</div>`;
+    }
   }
 
   stage.innerHTML = `<div class="rs3Frame ${cls}" style="height:${frameH}px;--fit:${effFit}">
