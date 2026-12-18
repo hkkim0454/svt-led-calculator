@@ -3,8 +3,8 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo } from './display-calc.js?v=507';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText } from './display-views.js?v=507';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo } from './display-calc.js?v=508';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText } from './display-views.js?v=508';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -63,21 +63,23 @@ function render() {
   $('#dcTitle').textContent = scr ? scr.title : '—';
   if (!res.ok) {
     err.hidden = false; err.textContent = res.error;
-    list.innerHTML = ''; score.innerHTML = ''; $('#dcMetrics').innerHTML = ''; $('#dcSummary').innerHTML = '';
+    list.innerHTML = ''; score.textContent = ''; $('#dcMetrics').innerHTML = ''; $('#dcSummary').innerHTML = '';
     $('#dcViews').hidden = true;
     return;
   }
   renderViews({ scr, roomW, near, far, bottom, seatSpan, ceiling: num($('#dcCeiling').value) * 1000, eye: num($('#dcEye').value) * 1000 });
   err.hidden = true;
-  score.innerHTML = `<b>${res.passed}</b><span>/ ${res.checks.length} 충족</span>`;
+  score.textContent = `${res.checks.length}가지 중 ${res.passed}가지 충족`;
+  score.classList.toggle('ok', res.passed === res.checks.length);
+  score.classList.toggle('warn', res.passed !== res.checks.length);
   list.innerHTML = res.checks.map(c => `<li class="dcCheck ${c.pass ? 'ok' : 'warn'}" data-check="${c.id}">`
     + `<span class="dcPill">${c.pass ? '충족' : '확인 필요'}</span>`
     + `<span class="dcCheckTxt"><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></span></li>`).join('');
 
   const top = res.values.top, rg = viewRanges({ screenH: scr.h, near, far, roomW });
-  const metric = (k, v, u) => `<div class="metric"><div class="k">${k}</div><div class="v">${v}<span class="u">${u}</span></div></div>`;
+  const metric = (k, v, u, hero) => `<div class="metric${hero ? ' hero' : ''}"><div class="k">${k}</div><div class="v">${v}<span class="u">${u}</span></div></div>`;
   $('#dcMetrics').innerHTML =
-    metric('화면 크기', `${m2(scr.w)} × ${m2(scr.h)}`, 'm')
+    metric('화면 크기', `${m2(scr.w)} × ${m2(scr.h)}`, 'm', true)
     + metric('대각', scr.inch != null ? fmt(scr.inch, 1) : '—', '인치')
     + metric('화면 위끝', m2(top), 'm')
     + metric('권장 자리', `${m2(rg.recNear)} ~ ${m2(rg.recFar)}`, 'm');
@@ -173,6 +175,32 @@ for (const id of FIELDS) {
   $('#' + id).addEventListener('change', () => { saveState(); render(); });
 }
 $('#dcImport').addEventListener('click', importFromLed);
+
+// 단계 바로가기 — LED 설계 탭(app.js initStepNav)과 같은 규칙: 누르면 그 카드로 가고, 화면 위쪽에 가장 가까운 카드를 켠다.
+(function initStepNav() {
+  const nav = $('#dcStepNav'); if (!nav) return;
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('[data-stepgo]'); if (!b) return;
+    document.querySelector(`.card[data-step="${b.dataset.stepgo}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  let raf = 0;
+  const mark = () => {
+    raf = 0;
+    const top = nav.getBoundingClientRect().bottom;
+    let best = null, bestD = Infinity;
+    for (const c of document.querySelectorAll('.card[data-step]')) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < top + 60 || r.top > window.innerHeight) continue;
+      const d = Math.abs(r.top - top);
+      if (d < bestD - 1) { best = c; bestD = d; }
+    }
+    for (const b of nav.querySelectorAll('[data-stepgo]')) b.classList.toggle('on', b.dataset.stepgo === best?.dataset.step);
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(mark); };
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', queue);
+  mark();
+})();
 $('#dcPlan').addEventListener('click', e => { const p = pickFromEvent(e); if (p) { pick = p; render(); } });
 $('#dcPickClear').addEventListener('click', () => { pick = null; render(); });
 render();
