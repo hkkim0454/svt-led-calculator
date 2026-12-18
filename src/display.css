@@ -39,3 +39,62 @@
 /* 칸 묶음이 label 이 아닐 때(시청 범위)도 같은 간격 · 같은 이름표 모양 */
 .dcPage div.field{display:block;margin-bottom:16px}
 .dcPage div.field .lab{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:7px}
+
+/* ── 색 역할(docs/DESIGN.md, DEC-207) — 바탕 70 : 보조 25 : 포인트 5 ─────────────────────────
+   바탕 = 밝은 무채색(--paper · 카드) / 보조 = 짙은 남색 한 계열 / 포인트 = 파랑 한 색.
+   이 탭에서만 적용한다(LED 설계 탭은 다음 단계). 색은 아래 이름표로만 쓴다. */
+.dcPage{
+  --role-secondary:#16233A;                         /* 보조: 짙은 남색 */
+  --role-on-secondary:#FFFFFF;                      /* 보조 면 위 글자 */
+  --role-on-secondary-muted:rgba(255,255,255,.74);  /* 보조 면 위 흐린 글자 */
+  --role-secondary-line:rgba(255,255,255,.16);      /* 보조 면 위 가는 선 */
+  --role-accent:var(--accent);                      /* 포인트: 파랑 */
+  background:var(--paper);
+}
+/* R1 — 바탕은 한 색조. 배경의 색 번짐을 끈다. */
+.dcPage .bg-orbs{display:none}
+
+/* R2 — 머리 띠 */
+.dcMast{background:var(--role-secondary);border-radius:var(--r-card);padding:16px 22px 14px;margin:0 0 18px;
+  box-shadow:var(--shadow-card)}
+.dcMast header.top{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+  padding:0;margin:0 0 12px}
+.dcMast .title-block h1{color:var(--role-on-secondary)}
+.dcMast .title-block .sub{color:var(--role-on-secondary-muted)}
+.dcMast .siteTabs{margin:0;background:rgba(255,255,255,.10)}
+.dcMast .siteTabs a{color:var(--role-on-secondary-muted)}
+.dcMast .siteTabs a:hover{color:var(--role-on-secondary)}
+/* R3 — 지금 탭은 포인트색 */
+.dcMast .siteTabs a.on{background:var(--role-accent);color:#fff;box-shadow:none}
+
+/* R2 · R3 — 판정 머리: 보조색 면 + 점수(핵심 숫자 한 곳)는 포인트색 */
+.dcPage .dcVerdictHead{align-items:stretch;gap:0;margin:0 0 14px;border-radius:18px;overflow:hidden;
+  background:var(--role-secondary)}
+.dcPage .dcVerdictHead .secHead{flex:1 1 320px;padding:22px 24px}
+.dcPage .dcVerdictHead .secHead h3{color:var(--role-on-secondary)}
+.dcPage .dcVerdictHead .secHead p{color:var(--role-on-secondary-muted)}
+.dcPage .dcScore{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;
+  min-width:300px;padding:18px 28px;background:var(--role-accent);color:rgba(255,255,255,.86);
+  font-size:13px;font-variant-numeric:tabular-nums}
+.dcPage .dcScore b{font-size:44px;line-height:1;color:#fff}
+.dcPage .dcScore:empty{display:none}
+
+/* R2 — 결과 숫자 칸 */
+.dcPage .dcMetrics{background:var(--role-secondary-line);border-color:transparent}
+.dcPage .dcMetrics .metric{background:var(--role-secondary)}
+.dcPage .dcMetrics .metric .k,.dcPage .dcMetrics .metric .u{color:var(--role-on-secondary-muted)}
+.dcPage .dcMetrics .metric .v{color:var(--role-on-secondary);font-variant-numeric:tabular-nums}
+
+/* R2 — 바닥글 띠 */
+.dcPage .dcFoot{margin-top:0;padding:18px 22px;border:0;border-radius:18px;background:var(--role-secondary);
+  color:var(--role-on-secondary-muted)}
+.dcPage .dcFoot strong{color:var(--role-on-secondary)}
+.dcPage .dcFoot .verTag{background:rgba(255,255,255,.10);border-color:var(--role-secondary-line);color:var(--role-on-secondary-muted)}
+
+/* 움직임은 색 전환만 짧게(140ms 이하), 줄이기 설정이면 끈다. */
+@media (prefers-reduced-motion:reduce){ .dcPage *{transition:none!important;animation:none!important} }
+@media(max-width:900px){ .dcPage .dcScore{min-width:0;flex:1 1 100%;flex-direction:row;align-items:baseline;gap:8px} }
+
+/* R3 — 주 버튼은 포인트색 한 색(장식 그라데이션 없음). 화면에 하나만 둔다. */
+.dcPage button.primary{background:var(--role-accent);background-image:none;color:#fff;box-shadow:none}
+.dcPage button.primary:hover{background:var(--accent-2)}

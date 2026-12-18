@@ -3,7 +3,7 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges } from './display-calc.js?v=505';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges } from './display-calc.js?v=507';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -65,7 +65,7 @@ function render() {
     return;
   }
   err.hidden = true;
-  score.innerHTML = `<b>${res.passed}</b> / ${res.checks.length} 충족`;
+  score.innerHTML = `<b>${res.passed}</b><span>/ ${res.checks.length} 충족</span>`;
   list.innerHTML = res.checks.map(c => `<li class="dcCheck ${c.pass ? 'ok' : 'warn'}" data-check="${c.id}">`
     + `<span class="dcPill">${c.pass ? '충족' : '확인 필요'}</span>`
     + `<span class="dcCheckTxt"><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></span></li>`).join('');

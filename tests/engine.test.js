@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeConfig, computeQuote, computeIndirect, fitCabinets, cabinetResolution, bom, sboxCount, gbicSets, igLayout, gbicLayout, fhdLayout, powerConfig, fit169, bdmFarViewerM, frameClearanceMm } from '../src/engine.js';
+import { computeConfig, computeQuote, panelPriceFor, PANEL_PRICE_SAME_AS, computeIndirect, fitCabinets, cabinetResolution, bom, sboxCount, gbicSets, igLayout, gbicLayout, fhdLayout, powerConfig, fit169, bdmFarViewerM, frameClearanceMm } from '../src/engine.js';
 import { MODELS } from '../src/models.js';
 
 const MP012F = MODELS.find(m => m.id === 'MP012F');
@@ -482,6 +482,47 @@ test('computeQuote: CS4B 모델은 Gbic 라인 포함, 기타자재 수동입력
   const etc = q.lines.find(l => l.label.includes('기타 자재'));
   assert.equal(etc.cost, 500);
   assert.equal(etc.sell, 800);
+});
+
+test('computeQuote: MM015F-S 는 가격표에 MM015F 단가만 있어도 그 단가로 산출한다(오너 지시 2026-12-18)', () => {
+  const MM015FS = MODELS.find(m => m.id === 'MM015FS');
+  const MM015F = MODELS.find(m => m.id === 'MM015F');
+  const r = computeConfig(MM015FS, 0, 0, { mode: 'manual', cols: 6, rows: 6 });
+  const panel = q => q.lines.find(l => l.label.startsWith('LED 패널'));
+
+  // ① MM015F 단가만 있다 → 그 단가로 산출하고 비고에 근거를 남긴다.
+  const onlyOld = computeQuote(MM015FS, r, { panels: { MM015F: { cost: 100, sell: 150 } }, sbox: { [r.controller]: { cost: 200, sell: 300 } } });
+  assert.equal(panel(onlyOld).label, 'LED 패널 · MM015F-S', '품목 이름은 고른 모델 그대로다');
+  assert.equal(panel(onlyOld).unitCost, 100);
+  assert.equal(panel(onlyOld).unitSell, 150);
+  assert.equal(panel(onlyOld).cost, r.totalWithSpares * 100);
+  assert.equal(panel(onlyOld).note, '예비 포함 · MM015F 단가 적용');
+  assert.equal(onlyOld.incomplete, false, '패널과 S-BOX 단가가 모두 채워졌으므로 미설정 경고가 없어야 한다');
+
+  // ② 둘 다 있다 → MM015F-S 자기 단가가 우선이고 비고는 평소와 같다.
+  const both = computeQuote(MM015FS, r, { panels: { MM015F: { cost: 100, sell: 150 }, MM015FS: { cost: 90, sell: 140 } } });
+  assert.equal(panel(both).unitCost, 90);
+  assert.equal(panel(both).unitSell, 140);
+  assert.equal(panel(both).note, '예비 포함');
+
+  // ③ 둘 다 없다 → 기존처럼 미설정.
+  const none = computeQuote(MM015FS, r, { panels: { MP012F: { cost: 1, sell: 2 } } });
+  assert.equal(panel(none).unitCost, null);
+  assert.equal(panel(none).cost, null);
+  assert.equal(none.incomplete, true);
+
+  // ④ 거꾸로는 빌리지 않는다 — MM015F 는 MM015F-S 단가를 쓰지 않는다.
+  const rOld = computeConfig(MM015F, 0, 0, { mode: 'manual', cols: 6, rows: 6 });
+  assert.equal(panel(computeQuote(MM015F, rOld, { panels: { MM015FS: { cost: 90, sell: 140 } } })).unitCost, null);
+
+  // ⑤ 연결은 이 한 쌍뿐이고, 가리키는 모델이 실제로 있다. 금액은 코드에 없다.
+  assert.deepEqual({ ...PANEL_PRICE_SAME_AS }, { MM015FS: 'MM015F' });
+  assert.ok(MODELS.some(m => m.id === 'MM015F'));
+  assert.deepEqual(panelPriceFor(MM015FS, null), { price: null, fromId: null });
+  assert.deepEqual(panelPriceFor(MM015FS, { panels: {} }), { price: null, fromId: null });
+  // 다른 모델(MM012F-S)은 영향이 없다.
+  const MM012FS = MODELS.find(m => m.id === 'MM012FS');
+  assert.deepEqual(panelPriceFor(MM012FS, { panels: { MM012F: { cost: 1, sell: 2 }, MM015F: { cost: 3, sell: 4 } } }), { price: null, fromId: null });
 });
 
 test('computeQuote: 가격표 없거나 미배치면 null', () => {
