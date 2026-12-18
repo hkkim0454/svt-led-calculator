@@ -1,7 +1,7 @@
 // display-band.test.js — 상단 보기 세로축의 읽힘 띠와 거리 눈금(DEC-231).
 // 오너 지시: 'BDM ×1 ~ 끝까지 그라데이션이 명확하게 구분되면서 있었으면 좋겠고, 세로축에 뒤로 가는 m 수가 보였으면',
 //   '좋은 자리부터 안 좋은 자리까지 그라데이션 구분이 미세하게, 시인성과 좋은 좌석 구분이 다 되었으면'.
-// 띠는 표시용이다 — 판정 여섯 가지(VIEW_RULES)와 바닥 구역 색은 그대로여야 한다.
+// 띠는 표시용이다 — 판정 여섯 가지(VIEW_RULES)와 바닥의 자리 구역은 그대로여야 한다(바닥 색은 DEC-234 에서 띠와 같은 단계로 바꿨다).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -54,7 +54,7 @@ test('④ 상단 보기 — 왼쪽 축에 띠와 거리 눈금이 생기고, 바
   const cx = Number(svg.match(/data-cx="([\d.]+)"/)[1]), s = Number(svg.match(/data-s="([\d.e-]+)"/)[1]), wall = cx - 4000 * s;
   for (const m of svg.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*class="dvBand /g)) assert.ok(Number(m[1]) + Number(m[2]) <= wall + 0.11);
   for (const m of svg.matchAll(/<text x="([\d.]+)"[^>]*class="dvBandDim"/g)) assert.ok(Number(m[1]) > 30 && Number(m[1]) < wall);
-  // 바닥은 지금처럼 자리 구역을 보인다 — 띠가 읽힘을, 바닥이 좋은 좌석을 맡는다
+  // 바닥은 지금처럼 자리 구역(편한 자리 · 볼 수 있는 자리 · 범위 밖)을 보인다. 칸의 색 단계는 display-floor.test.js 가 본다(DEC-234)
   assert.match(svg, /class="dvZone comfort"/); assert.match(svg, /class="dvZone out"/);
   assert.equal([...svg.matchAll(/class="dvRay"/g)].length, 2);
   assert.match(svg, /class="dvHit"\/><\/svg>$/);
