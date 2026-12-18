@@ -10,41 +10,100 @@ const M = mm => mm / 1000;
 const DEG = Math.PI / 180;
 const FOV = 50;                                  // 세로 화각(°). 16:9 창에서 가로 약 80°
 const LOOK = { yaw: 90, pitch: 55, step: 0.25 }; // 둘러보기 한계(°)와 끌기 감도(°/px)
-// 장면 색 — 3D 그림 전용(도면 색은 display.css). 글자 색은 BDM 기준선의 어두운 화면 색과 같다.
+// 장면 색 — 3D 그림 전용(도면 색은 display.css).
 const COLOR = { bg: 0xe9ecef, floor: 0xcfc9bf, wall: 0xe4e7eb, front: 0xd9dde2, ceil: 0xd8dbe0,
-  frame: 0x15181d, chair: 0x8fb3a0 };
-const TEXT = { bdm2: '#5BE39A', bdm25: '#7DB2FF', bdm3: '#FF9259', bdm4: '#A3A8B0' };
+  frame: 0x15181d, chair: 0x8fb3a0, viewer: 0x6f7782, hair: 0x3c3a39 };
+// 이름표 색 — BDM 기준선의 밝은 화면 색과 같다(display.css 의 --bdm2 · --bdm25 · --bdm3 · --bdm4)
+const LABEL = { bdm2: '#0B7A43', bdm25: '#1F5FC4', bdm3: '#D2470C', bdm4: '#7A808A' };
 
-/** 글자 시험판을 그린 캔버스 — 글자 높이(한글 '한' 의 실제 높이)가 화면 세로의 %EH 가 되게 맞춘다. */
+/**
+ * 글자 시험판을 그린 캔버스 — 흰 바탕에 크기별로 한글 · 영문 두 줄. 작은 글자에서 큰 글자 순서(위 → 아래).
+ *   한글은 '한' 의 실제 높이, 영문은 대문자 'H' 의 높이가 화면 세로의 %EH 가 되게 맞춘다.
+ *   왼쪽 이름표는 BDM 기준선과 같은 색(밝은 바탕용)으로 '%EH' 와 'BDM ×배수' 를 적는다. (DEC-221 · DEC-223)
+ */
+const KO = '가나다라마바사아자차카타파하', EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 function sampleCanvas(spec) {
   const { w, h } = spec.screen;
   const W = 2048, H = Math.max(256, Math.min(4096, Math.round(W * h / w)));
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  g.fillStyle = '#101826'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#F4F6F9'; g.fillRect(0, 0, W, H);
   const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
-  g.font = `700 100px ${family}`;
-  const m = g.measureText('한');
-  const glyph = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 80;   // font-size 100px 일 때 글자 높이
-  const left = W * 0.06;
-  let y = H * 0.12;
-  for (const s of spec.samples) {
-    const px = H * s.eh / 100;                     // 목표 글자 높이(px)
-    g.font = `700 ${(px * 100 / glyph).toFixed(1)}px ${family}`;
-    g.fillStyle = TEXT[s.id] || '#fff';
-    g.textBaseline = 'alphabetic';
-    y += px;
-    g.fillText(s.text, left, y);
-    y += px * 1.1;
+  const glyphH = (ch, weight) => {                 // font-size 100px 일 때 글자 높이(px)
+    g.font = `${weight} 100px ${family}`;
+    const m = g.measureText(ch);
+    return (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 72;
+  };
+  const koH = glyphH('한', 500), enH = glyphH('H', 500);
+  const rows = [...spec.samples].reverse();        // 2% → 4%
+  const total = rows.reduce((t, s) => t + (H * s.eh / 100) * 3.3, 0);
+  const left = W * 0.17, right = W * 0.97;
+  let y = Math.max(H * 0.06, (H - total) / 2);
+  g.textBaseline = 'alphabetic';
+  for (const s of rows) {
+    const px = H * s.eh / 100, top = y;
+    const line = (text, unit) => {                 // 화면 폭을 넘으면 글자 수를 줄인다(크기는 그대로)
+      g.font = `500 ${(px * 100 / unit).toFixed(1)}px ${family}`;
+      let t = text; while (t.length > 4 && g.measureText(t).width > right - left) t = t.slice(0, -1);
+      return t;
+    };
+    g.fillStyle = '#2B2F36';
+    y += px; g.fillText(line(KO, koH), left, y);
+    y += px * 0.85; const en = line(EN, enH); y += px; g.fillText(en, left, y);
+    // 이름표 — 두 줄 가운데 높이에
+    const mid = (top + y) / 2, lab = Math.max(H * 0.032, px * 0.9);
+    g.fillStyle = LABEL[s.id] || '#555';
+    g.font = `700 ${lab.toFixed(1)}px ${family}`; g.fillText(`${s.eh}%`, W * 0.04, mid);
+    g.font = `600 ${(lab * 0.6).toFixed(1)}px ${family}`; g.fillText(`BDM ×${s.eh * 2}`, W * 0.04, mid + lab * 0.85);
+    y += px * 1.45;
   }
-  // 오른쪽 아래 막대그래프(분위기용) — 값은 의미가 없다
-  const bx = W * 0.62, base = H * 0.9, bw = W * 0.05, top = H * 0.5;
-  [0.45, 0.7, 0.55, 0.9, 0.65].forEach((v, i) => {
-    g.fillStyle = Object.values(TEXT)[i % 4];
-    g.fillRect(bx + i * bw * 1.45, base - (base - top) * v, bw, (base - top) * v);
-  });
-  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(bx - W * 0.01, base, W * 0.36, Math.max(2, H * 0.004));
   return c;
+}
+
+/**
+ * 앉은 관객(뒷모습). 치수는 spec.viewerBody(display-views.js 의 VIEWER3D, mm)를 따른다.
+ * 몸통은 어깨 · 목 · 허리를 한 번에 잇는 옆선(단면 반지름)을 돌려 만든 매끈한 한 덩어리이고(LatheGeometry),
+ *   앞뒤로 눌러 납작하게 한다. 머리 · 팔 · 다리를 더한다. 사람은 화면(−z) 쪽을 보고 의자 위에 앉는다.
+ * 같은 모양을 여러 번 쓰므로 부위마다 InstancedMesh 하나로 그린다. (DEC-223)
+ */
+function viewerMeshes(viewers, v) {
+  const g = new THREE.Group();
+  const eye = viewers[0].eye, seat = M(v.seat), sh = M(eye - v.shoulderDrop), half = M(v.shoulderW) / 2;
+  const T = Math.max(0.12, sh - seat);                       // 좌판에서 어깨까지
+  const chin = M(eye + v.headLift - v.headH / 2) + 0.02;
+  // 몸통 옆선: [반지름, 높이] — 엉덩이 → 허리 → 가슴 → 어깨 → 승모근 → 목
+  const prof = [[0, seat], [0.17, seat], [0.185, seat + 0.1 * T], [0.165, seat + 0.45 * T], [0.185, seat + 0.75 * T],
+    [half - 0.02, sh - 0.07], [half, sh - 0.035], [half - 0.025, sh - 0.005], [half - 0.07, sh + 0.012],
+    [0.11, sh + 0.04], [0.062, sh + 0.07], [0.055, Math.max(sh + 0.08, chin)], [0, Math.max(sh + 0.08, chin)]];
+  const body = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 32);
+  const cloth = new THREE.MeshLambertMaterial({ color: COLOR.viewer });
+  const hair = new THREE.MeshLambertMaterial({ color: COLOR.hair });
+  const parts = [
+    { geo: body, mat: cloth, place: (o, p) => { o.scale.set(1, 1, 0.58); o.position.set(M(p.x), 0, M(p.z) + 0.07); } },
+    { geo: new THREE.SphereGeometry(0.5, 28, 20), mat: hair, place: (o, p) => {   // 머리: 뒤에서 보면 머리카락
+      o.scale.set(M(v.headW), M(v.headH), M(v.headD)); o.position.set(M(p.x), M(eye + v.headLift), M(p.z) + 0.04);
+    } },
+  ];
+  // 팔(위팔): 어깨에서 팔꿈치까지 몸 옆으로 내린다 · 다리: 허벅지는 화면 쪽으로, 정강이는 바닥으로
+  const limb = (r, len) => new THREE.CapsuleGeometry(r, len, 6, 14);
+  for (const side of [-1, 1]) {
+    parts.push({ geo: limb(0.048, Math.max(0.05, Math.min(0.26, T * 0.55))), mat: cloth, place: (o, p) => {
+      o.rotation.set(-0.25, 0, side * 0.08); o.position.set(M(p.x) + side * (half - 0.03), sh - 0.05 - Math.min(0.17, T * 0.32), M(p.z) + 0.03);
+    } });
+    parts.push({ geo: limb(0.07, 0.36), mat: cloth, place: (o, p) => {
+      o.rotation.set(Math.PI / 2, 0, 0); o.position.set(M(p.x) + side * 0.1, seat + 0.08, M(p.z) - 0.16);
+    } });
+    parts.push({ geo: limb(0.05, Math.max(0.05, seat - 0.06)), mat: cloth, place: (o, p) => {
+      o.position.set(M(p.x) + side * 0.1, seat / 2 + 0.02, M(p.z) - 0.37);
+    } });
+  }
+  const o = new THREE.Object3D();
+  for (const { geo, mat, place } of parts) {
+    const mesh = new THREE.InstancedMesh(geo, mat, viewers.length);
+    viewers.forEach((p, i) => { o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); place(o, p); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+    g.add(mesh);
+  }
+  return g;
 }
 
 function disposeTree(obj) {
@@ -57,7 +116,7 @@ function disposeTree(obj) {
 /**
  * 3D 보기를 만든다. WebGL 을 쓸 수 없으면 host 에 안내 글을 넣고 ok:false 를 돌려준다.
  * @param {HTMLElement} host  캔버스를 넣을 칸
- * @returns {{ok:boolean, update:(spec:object)=>void, reset:()=>void}}
+ * @returns {{ok:boolean, update:(spec:object)=>void, reset:()=>void, setPeople:(on:boolean)=>void}}
  */
 export function createSeatView(host) {
   let renderer;
@@ -65,7 +124,7 @@ export function createSeatView(host) {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   } catch {
     host.innerHTML = '<div class="dcSeat3dNo">이 브라우저에서는 3D 를 그릴 수 없습니다(WebGL 꺼짐).</div>';
-    return { ok: false, update() {}, reset() {} };
+    return { ok: false, update() {}, reset() {}, setPeople() {} };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
@@ -74,7 +133,7 @@ export function createSeatView(host) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 5, 6); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 200);
   const world = new THREE.Group(); scene.add(world);
-  let base = null, look = { yaw: 0, pitch: 0 };
+  let base = null, look = { yaw: 0, pitch: 0 }, people = true, last = null;
 
   const draw = () => {
     if (!base) return;
@@ -105,6 +164,7 @@ export function createSeatView(host) {
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 
   function update(spec) {
+    last = spec;
     disposeTree(world); world.clear();
     if (!spec) { base = null; return; }
     const { room, screen } = spec, W = M(room.w), D = M(room.d), H = M(room.h);
@@ -129,7 +189,7 @@ export function createSeatView(host) {
     face.position.set(0, sy, 0.052);
     world.add(frame, face);
     // 의자 — 고른 자리의 의자는 빼고(그 자리에 앉아 있으므로), 좌판 + 등받이
-    const chairs = spec.chairs.filter(c => !(Math.abs(c.x - spec.camera.x) < 350 && Math.abs(c.z - spec.camera.z) < 500));
+    const chairs = spec.chairs.filter(c => !c.own);
     if (chairs.length) {
       const mat = new THREE.MeshLambertMaterial({ color: COLOR.chair, transparent: true, opacity: 0.88 });
       const seatM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.05, 0.46), mat, chairs.length);
@@ -141,6 +201,7 @@ export function createSeatView(host) {
       });
       world.add(seatM, backM);
     }
+    if (people && spec.viewers?.length) world.add(viewerMeshes(spec.viewers, spec.viewerBody));
     // 카메라 — 고른 자리의 앉은 눈높이에서 화면 가운데를 본다
     const cp = spec.camera, tg = spec.target;
     camera.position.set(M(cp.x), M(cp.y), M(cp.z));
@@ -149,5 +210,12 @@ export function createSeatView(host) {
     size();
   }
 
-  return { ok: true, update, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
+  // 앉은 관객 보이기/숨기기 — 시점(둘러본 방향)은 그대로 두고 장면만 다시 만든다
+  function setPeople(on) {
+    people = !!on;
+    if (!last) return;
+    const keep = look; update(last); look = keep; draw();
+  }
+
+  return { ok: true, update, setPeople, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
 }

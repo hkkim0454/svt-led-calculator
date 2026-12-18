@@ -222,3 +222,38 @@ test('⑭ 화면 계약 — 자리 3D 칸 · 처음 시점 버튼, 3D 는 한 �
   assert.match(app, /if \(!seat3d\) seat3d = createSeatView\(\$\('#dcSeat3d'\)\);\n  seat3d\.update\(spec\);/);
   assert.match(app, /const spec = seatViewSpec\(p\);/);
 });
+
+test('⑮ 3D 앉은 관객 — 고른 자리와 겹치는 의자만 비우고 나머지 의자마다 눈높이에 맞춰 앉힌다 (DEC-223)', async () => {
+  const { seatViewSpec, VIEWER3D, OWN_SEAT } = await import('../src/display-views.js');
+  assert.deepEqual({ ...OWN_SEAT }, { x: 600, z: 700 });
+  assert.deepEqual({ ...VIEWER3D }, { headW: 156, headH: 220, headD: 195, headLift: 10, shoulderDrop: 230, shoulderW: 450, seat: 450 });
+  // 고르기 전(맨 뒷줄 가운데 4.5m): 의자 줄 1.8 · 2.8 · 3.8m 는 모두 0.7m 이상 앞이라 빈 의자가 없다
+  const sp = seatViewSpec(P);
+  assert.equal(sp.viewers.length, sp.chairs.length);
+  assert.ok(sp.viewers.every(v => v.eye === 1200));
+  assert.equal(sp.viewerBody, VIEWER3D);
+  // 의자 가운데(0, 2.8m)를 고르면 그 의자 하나만 빈다
+  const one = seatViewSpec({ ...P, pick: { x: 0, d: 2800 } });
+  assert.deepEqual(one.chairs.filter(c => c.own).map(c => [c.x, c.z]), [[0, 2800]]);
+  assert.equal(one.viewers.length, one.chairs.length - 1);
+  // 의자 사이(325, 2.8m)를 고르면 양옆 두 의자가 빈다 — 내 몸과 겹치는 관객은 없다
+  const mid = seatViewSpec({ ...P, pick: { x: 325, d: 2800 } });
+  assert.deepEqual(mid.chairs.filter(c => c.own).map(c => c.x), [0, 650]);
+  for (const v of mid.viewers) assert.ok(Math.abs(v.x - 325) >= 600 || Math.abs(v.z - 2800) >= 700);
+  // 눈높이를 바꾸면 관객 눈도 따라간다
+  assert.ok(seatViewSpec({ ...P, eye: 1100 }).viewers.every(v => v.eye === 1100));
+});
+
+test('⑯ 화면 계약 — 앉은 관객 켜기/끄기 칸, 3D 는 관객 치수를 spec 으로만 받는다, 시험판은 흰 바탕 한글 · 영문 (DEC-223)', () => {
+  const html = read('../src/display.html'), app = read('../src/display-app.js'), g3 = read('../src/display-3d.js');
+  assert.match(html, /<input type="checkbox" id="dcSeat3dPeople" checked\/> 앉은 관객/);
+  assert.match(app, /\$\('#dcSeat3dPeople'\)\.addEventListener\('change', e => seat3d\?\.setPeople\(e\.target\.checked\)\);/);
+  assert.match(g3, /viewerMeshes\(spec\.viewers, spec\.viewerBody\)/);
+  assert.match(g3, /const chairs = spec\.chairs\.filter\(c => !c\.own\);/);
+  assert.match(g3, /const KO = '가나다라마바사아자차카타파하', EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';/);
+  // 이름표 색은 BDM 기준선의 밝은 화면 색과 같다
+  const css = read('../src/display.css');
+  for (const [k, v] of [['bdm2', '#0B7A43'], ['bdm25', '#1F5FC4'], ['bdm3', '#D2470C'], ['bdm4', '#7A808A']]) {
+    assert.match(css, new RegExp(`--${k}:${v}`)); assert.match(g3, new RegExp(`${k}: '${v}'`));
+  }
+});
