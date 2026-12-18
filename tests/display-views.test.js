@@ -144,3 +144,27 @@ test('⑨ 화면 계약 — 방 깊이 칸 · 도면 세 칸 · 고른 자리 ·
   // 주 버튼은 여전히 하나다.
   assert.equal([...html.matchAll(/class="[^"]*\bprimary\b[^"]*"/g)].length, 1);
 });
+
+test('⑩ 전면 보기 — 맨 앞줄에 앉은 사람 뒷모습 셋, 실제 치수로 눈이 앉은 눈높이에 온다 (DEC-217)', async () => {
+  const { frontViewers, VIEWER_PITCH } = await import('../src/display-views.js');
+  assert.equal(VIEWER_PITCH, 700);
+  assert.deepEqual(frontViewers(5100), [-700, 0, 700]);
+  assert.deepEqual(frontViewers(1800), [0]);                 // 좁은 방에서는 벽을 넘는 자리를 뺀다
+  assert.deepEqual(frontViewers(400), []);
+  const svg = frontViewSvg(P);
+  assert.equal((svg.match(/<g class="dvViewer">/g) || []).length, 3);
+  const heads = [...svg.matchAll(/<ellipse class="dvBackBody" cx="([\d.]+)" cy="([\d.]+)" rx="([\d.]+)" ry="([\d.]+)"\/>/g)];
+  assert.equal(heads.length, 3);
+  // 머리 가운데는 눈높이 + 15mm, 반폭 78mm — 화면 크기와 같은 축척(px/mm)으로 그린다. 좌표가 소수 한 자리라 축척에 1~2% 반올림 오차가 있다
+  const sc = Number(heads[0][3]) / 78;
+  const eyeY = Number(svg.match(/<line x1="[\d.]+" y1="([\d.]+)"[^>]*class="dvEye"/)[1]);
+  assert.ok(Math.abs((eyeY - Number(heads[1][2])) / sc - 15) < 5, '머리 가운데가 눈높이 위 15mm 가 아니다');
+  assert.ok(Math.abs((Number(heads[2][1]) - Number(heads[1][1])) / sc - 700) < 25, '사람 간격이 700mm 가 아니다');
+  // 눈높이를 바꾸면 사람도 함께 움직인다
+  const up = frontViewSvg({ ...P, eye: 1400 });
+  const y2 = Number(up.match(/<ellipse class="dvBackBody" cx="[\d.]+" cy="([\d.]+)"/)[1]);
+  assert.ok(y2 < Number(heads[0][2]));
+  // 사람은 화면 뒤가 아니라 앞에 그린다(눈높이 선은 그 위)
+  assert.ok(svg.indexOf('dvScreenFace') < svg.indexOf('dvViewer') && svg.indexOf('dvViewer') < svg.indexOf('class="dvEye"'));
+  assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+});
