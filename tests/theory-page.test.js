@@ -1,0 +1,146 @@
+// theory-page.test.js — '기술 근거' 탭(theory.html · theory.js) 계약. (DEC-216)
+//   ① 세 페이지의 맨 위 탭 · 화면 버전 ② 코드 값이 계산 모듈 상수와 같음 ③ 표의 숫자를 공식으로 다시 계산
+//   ④ 삼성 실측 대조 ⑤ 가격 · 고객 정보 없음 ⑥ 단계 바로가기와 카드 짝
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { theoryValues, rowsHtml, SAMSUNG_REFERENCE, SERIES_LABELS } from '../src/theory.js';
+import { WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS } from '../src/engine.js';
+import { RECOMMEND_PARAMS, READABILITY_LIMIT } from '../src/led-recommend.js';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K } from '../src/model-recommend.js';
+import { VIEW_RULES as DC } from '../src/display-calc.js';
+import { VIEW_RULES as SEAT, SEATED_EYE_MM } from '../src/viewangle.js';
+
+const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
+const html = read('../src/theory.html');
+const num = s => Number(String(s).replace(/[^0-9.]/g, ''));
+/** id 가 붙은 표의 tbody 행 → 칸 글자 배열. */
+function tableRows(id) {
+  const t = html.match(new RegExp(`<table id="${id}">([\\s\\S]*?)</table>`));
+  assert.ok(t, id);
+  const body = t[1].split('<tbody>')[1];
+  return [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(r =>
+    [...r[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(c => c[1].replace(/<[^>]+>/g, '').trim()));
+}
+
+test('① 세 페이지 모두 맨 위 탭이 [LED 설계] [디스플레이 계산기] [기술 근거] 순서이고, 화면 버전이 같다', () => {
+  const pages = { 'index.html': 'LED 설계', 'display.html': '디스플레이 계산기', 'theory.html': '기술 근거' };
+  const ver = read('../src/index.html').match(/화면 버전 v(\d+)/)[1];
+  for (const [file, current] of Object.entries(pages)) {
+    const src = read('../src/' + file);
+    const nav = src.match(/<nav class="siteTabs" aria-label="도구 선택">([\s\S]*?)<\/nav>/);
+    assert.ok(nav, file);
+    const links = [...nav[1].matchAll(/<a href="\.\/([a-z]+\.html)"([^>]*)>([^<]+)<\/a>/g)];
+    assert.deepEqual(links.map(l => [l[1], l[3]]),
+      [['index.html', 'LED 설계'], ['display.html', '디스플레이 계산기'], ['theory.html', '기술 근거']], file);
+    const on = links.filter(l => /class="on" aria-current="page"/.test(l[2]));
+    assert.equal(on.length, 1, file);
+    assert.equal(on[0][3], current, file);
+    assert.match(src, new RegExp(`화면 버전 v${ver}<`), file);
+  }
+  for (const ref of html.matchAll(/\.(?:css|js)\?v=(\d+)/g)) assert.equal(ref[1], ver, ref[0]);
+  assert.match(read('../src/theory.js'), new RegExp(`engine\\.js\\?v=${ver}'`));
+});
+
+test('② 코드 값 — 화면에 채우는 숫자가 계산 모듈의 상수 그대로다', () => {
+  const { text, rows } = theoryValues();
+  assert.equal(text.btu, String(WATT_TO_BTU));
+  assert.equal(text.powerFactor, String(DEFAULTS.powerFactor));
+  assert.equal(text.derateNum, String(POWER_DERATE));
+  assert.equal(text.chainAmps, String(POWER_CHAIN_AMPS));
+  assert.equal(text.readability, String(READABILITY_LIMIT));
+  assert.equal(text.nearK, String(NEAR_VIEW_K));
+  assert.equal(text.premiumK, PREMIUM_NEAR_VIEW_K.toFixed(2));
+  assert.equal(text.premiumK, '3.44');
+  assert.equal(text.dcFar, String(DC.farFactor));
+  assert.equal(text.dcNear, String(DC.nearFactor));
+  assert.equal(text.dcWidth, String(DC.maxWidthAngle));
+  assert.equal(text.seatOffBad, String(SEAT.offAxisBadDeg));
+  assert.equal(text.seatEye, String(SEATED_EYE_MM));
+  // 제품군 표: 시리즈마다 한 줄, 여백 · 예비율이 상수와 같다
+  assert.deepEqual(rows.thSeries.map(r => r[0]), Object.values(SERIES_LABELS));
+  for (const [i, s] of Object.keys(SERIES_LABELS).entries()) {
+    assert.equal(num(rows.thSeries[i][1]), FRAME_CLEARANCE[s], s);
+    assert.equal(num(rows.thSeries[i][2]) / 100, SPARE_RATES[s], s);
+  }
+  assert.equal(rows.thRecParams.length, Object.keys(RECOMMEND_PARAMS).length);
+  // HTML 의 data-k 는 모두 값이 있고, 표 자리(tbody id)도 모두 있다
+  const keys = new Set([...html.matchAll(/data-k="([a-zA-Z0-9]+)"/g)].map(m => m[1]));
+  assert.ok(keys.size >= 30);
+  for (const k of keys) assert.ok(text[k] != null && text[k] !== '', `data-k="${k}" 값 없음`);
+  for (const id of Object.keys(rows)) assert.match(html, new RegExp(`<tbody id="${id}"></tbody>`), id);
+  // 표 본문은 글자를 이스케이프한다
+  assert.equal(rowsHtml([['<a>', 'b&c']]), '<tr><td class="name">&lt;a&gt;</td><td>b&amp;c</td></tr>');
+});
+
+test('③ 표의 숫자 — 공식으로 다시 계산한 값과 같다', () => {
+  const arcmin = Math.PI / 180 / 60;
+  assert.equal(Math.round(1 / Math.tan(arcmin)), 3438);
+  assert.equal(Math.round(Math.atan(1 / 200) / arcmin), 17, 'BDM 200 → 약 17분각');
+  // 피치 × 3.44
+  for (const [p, d] of tableRows('thPitchTable').map(r => [num(r[0]), num(r[1])])) {
+    assert.ok(Math.abs(p * 3.438 - d) <= 0.051, `P${p}: ${d}`);
+  }
+  // BDM · ADM 조견표: 화면 세로 × 4 · 5 · 6 · 3,438/1,080 · 3,438/2,160
+  const f = [4, 5, 6, 3438 / 1080, 3438 / 2160];
+  const bdm = tableRows('thBdmTable');
+  assert.equal(bdm.length, 12);
+  for (const r of bdm) {
+    const ih = num(r[1]) / 1000;
+    f.forEach((k, i) => assert.ok(Math.abs(ih * k - num(r[2 + i])) <= 0.006, `${r[0]} 칸 ${i}: ${r[2 + i]}`));
+  }
+  // THX 1.2 · SMPTE 1.626 × 대각
+  const fov = tableRows('thFovTable');
+  const inches = [32, 43, 50, 55, 65, 75, 85, 98, 115];
+  [1.2, 1.626].forEach((k, j) => inches.forEach((inch, i) => {
+    assert.ok(Math.abs(inch * 0.0254 * k - num(fov[j][1 + i])) <= 0.006, `${k} × ${inch}": ${fov[j][1 + i]}`);
+  }));
+  // 필요한 PPI = 25.4 × 3,438 / 거리(mm)
+  const ppi = tableRows('thPpiTable')[0].slice(1).map(num);
+  [1.5, 3, 4.5, 6, 9, 12, 15, 18, 30].forEach((d, i) => {
+    const v = 25.4 / Math.tan(arcmin) / (d * 1000);
+    assert.ok(Math.abs(v - ppi[i]) <= (v >= 10 ? 0.5 : 0.05), `${d} m: ${ppi[i]} (${v.toFixed(2)})`);
+  });
+  // 가독성: 25 mm 글자
+  assert.equal(Math.round(Math.atan(25 / 4500) / arcmin * 10) / 10, 19.1);
+  assert.equal(Math.round(Math.atan(25 / 9000) / arcmin * 10) / 10, 9.5);
+});
+
+test('④ 삼성 공식 configurator 대조 — MP012F 7 × 6 을 지금 엔진으로 다시 계산하면 삼성 값과 같다', () => {
+  const { rows, check } = theoryValues();
+  const ref = SAMSUNG_REFERENCE, c = check.cfg;
+  assert.equal(c.total, ref.total);
+  assert.equal(c.resW, ref.resW);
+  assert.equal(c.resH, ref.resH);
+  assert.equal(c.maxW, ref.maxW);
+  assert.ok(Math.abs(c.typW - ref.typW) < 8);
+  assert.ok(Math.abs(c.heatMaxBTU - ref.btu) / ref.btu < 0.001, '발열 차이 0.1% 미만');
+  assert.equal(c.sbox, ref.sbox);
+  assert.equal(rows.thVerify.length, 6);
+  // 전원 표는 국내 기본(230V 20A)이 맨 앞이다
+  assert.match(rows.thPower[0][0], /^230V 20A \(국내 기본\)$/);
+  assert.match(html, /발열은 0\.03% 차이가 납니다/);
+  assert.equal(Math.round(Math.abs(c.heatMaxBTU - ref.btu) / ref.btu * 10000) / 100, 0.03);
+});
+
+test('⑤ 공개 화면 — 사내 자료의 가격과 고객 · 현장 이름을 싣지 않는다', () => {
+  const all = html + read('../src/theory.js') + read('../src/theory.css');
+  for (const bad of ['만원', '설계가', 'VAT', '단가', 'SDR', '로비']) assert.ok(!all.includes(bad), bad);
+  assert.match(html, /가격 정보와 고객 · 현장 이름은 이 화면에 싣지 않습니다/);
+});
+
+test('⑥ 단계 바로가기 열 개와 카드 열 개가 짝을 이루고, 공용 부품을 쓴다', () => {
+  const steps = [...html.matchAll(/data-stepgo="(\d\d)"/g)].map(m => m[1]);
+  assert.deepEqual(steps, ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
+  assert.deepEqual([...html.matchAll(/<section class="card" data-step="(\d\d)">/g)].map(m => m[1]), steps);
+  assert.equal([...html.matchAll(/class="secHead"/g)].length, 10, '카드마다 제목 줄 하나');
+  assert.match(html, /<div class="wrap">\s*<header class="top">/);
+  assert.match(html, /<nav class="stepNav" id="thStepNav"/);
+  assert.match(html, /<div class="footnote">/);
+  const css = read('../src/theory.css');
+  // 공용 부품을 다시 정의하지 않고, 화면 색 값을 새로 만들지 않는다(인쇄용 #ccc 만 있다)
+  for (const sel of ['.grpTitle{', '.card{', '.secHead{', '.footnote{', '.siteTabs']) assert.ok(!css.includes(sel), sel);
+  assert.deepEqual([...new Set([...css.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0]))], ['#ccc']);
+  // 이 페이지에는 입력 칸이 없다(읽기 전용)
+  assert.doesNotMatch(html, /<input|<select|<textarea/);
+});
