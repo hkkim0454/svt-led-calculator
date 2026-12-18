@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=527"/>
-<link rel="stylesheet" href="./site-tabs.css?v=527"/>
-<link rel="stylesheet" href="./display.css?v=527"/>
+<link rel="stylesheet" href="./styles.css?v=528"/>
+<link rel="stylesheet" href="./site-tabs.css?v=528"/>
+<link rel="stylesheet" href="./display.css?v=528"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -172,9 +172,19 @@
             </div>
           </section>
           <section class="dcView" aria-labelledby="dcSeat3dT">
-            <div class="grpTitle" id="dcSeat3dT"><b>4</b>자리에서 본 모습<span>고른 자리의 앉은 눈높이에서 본 3D · 화면 글자는 화면 세로의 4 · 3 · 2.5 · 2%(%EH) · 다른 자리에는 앉은 관객 · 끌어서 둘러보기</span></div>
-            <div class="dcSeat3dBar"><span id="dcSeat3dWhere" aria-live="polite"></span><span class="dcSeat3dActs"><label class="dcSeat3dChk"><input type="checkbox" id="dcSeat3dPeople" checked/> 앉은 관객</label><button type="button" class="tiny" id="dcSeat3dReset">처음 시점</button></span></div>
+            <div class="grpTitle" id="dcSeat3dT"><b>4</b>자리에서 본 모습<span>고른 자리의 앉은 눈높이에서 본 3D · 화면 글자는 화면 세로의 4 · 3 · 2.5 · 2%(%EH) · 다른 자리에는 앉은 관객 · 끌어서 둘러보기(손가락은 좌우) · 아래 버튼으로 자리 옮기기</span></div>
+            <div class="dcSeat3dBar"><span id="dcSeat3dWhere" aria-live="polite"></span></div>
             <div class="dcSeat3d" id="dcSeat3d"></div>
+            <div class="dcSeat3dCtl" id="dcSeat3dCtl">
+              <div class="dcCtlGrp" role="group" aria-label="자리 옮기기"><span class="dcCtlLab">자리 옮기기</span>
+                <button type="button" class="tiny" data-move="left" title="왼쪽 의자로">◀ 왼쪽</button><button type="button" class="tiny" data-move="front" title="한 줄 앞으로">▲ 앞줄</button><button type="button" class="tiny" data-move="back" title="한 줄 뒤로">▼ 뒷줄</button><button type="button" class="tiny" data-move="right" title="오른쪽 의자로">오른쪽 ▶</button></div>
+              <div class="dcCtlGrp" role="group" aria-label="바로 가기"><span class="dcCtlLab">바로 가기</span>
+                <button type="button" class="tiny" data-preset="front">맨 앞줄 가운데</button><button type="button" class="tiny" data-preset="back">맨 뒷줄 가운데</button><button type="button" class="tiny" data-preset="worst" title="맨 뒷줄 끝 — 가장 멀고 비스듬한 자리">가장 불리한 자리</button></div>
+              <div class="dcCtlGrp" role="group" aria-label="고개"><span class="dcCtlLab">고개</span>
+                <button type="button" class="tiny" data-tilt="10">위 보기</button><button type="button" class="tiny" data-tilt="-10">아래 보기</button><button type="button" class="tiny" id="dcSeat3dReset">처음 시점</button></div>
+              <div class="dcCtlGrp" role="group" aria-label="앉은 관객"><span class="dcCtlLab">앉은 관객</span>
+                <div class="seg" id="dcSeat3dPeople"><button type="button" data-people="show" class="on">보임</button><button type="button" data-people="ghost">반투명</button><button type="button" data-people="hide">숨김</button></div></div>
+            </div>
           </section>
           <div class="notice warn" id="dcViewNote" role="status" hidden></div>
         </div>
@@ -199,12 +209,12 @@
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v527</span>
+        <span class="verTag">화면 버전 v528</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=527"></script>
+<script type="module" src="./display-app.js?v=528"></script>
 </body>
 </html>
