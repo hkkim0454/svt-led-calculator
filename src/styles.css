@@ -1650,3 +1650,17 @@ header.top.menuOpen{position:relative;z-index:50}
 .nsUnit{flex:0 0 auto;margin-right:3px;font-size:12px;color:var(--muted)}
 .nsBtn{flex:0 0 auto;width:34px;height:34px;padding:0;border-radius:10px;background:var(--panel-solid);color:var(--ink);font-size:17px;line-height:1;box-shadow:0 1px 2px rgba(20,26,40,.14);-webkit-backdrop-filter:none;backdrop-filter:none}
 .nsBtn:hover{background:var(--panel-solid);box-shadow:0 1px 3px rgba(20,26,40,.26)}
+
+/* ── 미리보기 고정 — 왼쪽 입력 칸만 따로 스크롤 (DEC-230 · 디자인 개선 대기 목록 8번) ──────────────
+   2단 배치(1,201px 이상)의 LED 설계 탭에서만 켠다. 왼쪽 칸(01 · 02)이 단계 표시줄 아래에 붙어 그 안에서만
+   움직이므로, 옵션을 고치는 동안 03 미리보기가 그대로 보인다. 칸 폭(360px)과 오른쪽 칸은 건드리지 않는다
+   — 3D 화면 크기가 달라지면 동결된 아홉 공간의 그림이 바뀐다. 디스플레이 계산기 탭도 .cols 를 쓰므로
+   #stepNav 뒤의 .cols 로 범위를 좁혔다. 인쇄는 screen 조건으로 빠진다(한 단으로 전부 찍힌다).
+   양옆 12px · 아래 24px 는 카드 그림자가 잘리지 않게 둔 자리이고, 얇은 스크롤 막대도 오른쪽 12px 안에 든다.
+   위 4px 안쪽 여백은 같은 크기의 음수 바깥 여백으로 상쇄한다 — 01 과 03 의 머리 높이가 같아야 맨 위에서 01 이 켜진다. */
+@media screen and (min-width:1201px){
+  #stepNav ~ .cols > .col-left{position:sticky;top:62px;max-height:calc(100vh - 70px);overflow-x:hidden;overflow-y:auto;
+    overscroll-behavior:contain;scrollbar-width:thin;margin:-4px -12px 0;padding:4px 0 24px 12px}
+  #stepNav ~ .cols > .col-left > *{flex:0 0 auto;width:100%;max-width:360px}
+  #stepNav ~ .cols > .col-left .card[data-step]{scroll-margin-top:4px}
+}
