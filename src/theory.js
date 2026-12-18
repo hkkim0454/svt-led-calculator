@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=535';
-import { MODELS } from './models.js?v=535';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=535';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=535';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=535';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=535';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=535';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=535';
-import { FIGURES } from './theory-figures.js?v=535';
+} from './engine.js?v=536';
+import { MODELS } from './models.js?v=536';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=536';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=536';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=536';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=536';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=536';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=536';
+import { FIGURES, basisFrom, exampleBasis } from './theory-figures.js?v=536';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -137,10 +137,45 @@ if (typeof document !== 'undefined') {
     if (tb) tb.innerHTML = rowsHtml(r);
   }
   // 그림 — 숫자는 theory-figures.js 가 계산 모듈 상수로 그린다(DEC-238).
-  for (const fig of document.querySelectorAll('[data-fig]')) {
-    const draw = FIGURES[fig.dataset.fig], body = fig.querySelector('.thFigBody');
-    if (draw && body) body.innerHTML = draw();
-  }
+  //   그림 기준(DEC-241): 디스플레이 계산기와 LED 설계 탭이 이 브라우저에 적어 둔 요약을 **읽기만** 해서 그린다.
+  //   저장값이 없거나 '표준 예시'를 고르면 예시(MP012F 4 × 4)로 그린다. 표는 예시 조견표 그대로다.
+  const BASIS_KEY = 'svtled_theory_basis_v1';
+  const readJson = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+  const mine = basisFrom({ display: readJson('svtled_display_summary_v1'), ledScreen: readJson('svtled_last_screen_v1') });
+  let pick = (() => { try { return localStorage.getItem(BASIS_KEY); } catch { return null; } })() === 'example' ? 'example' : 'mine';
+  const fmtMm = v => Math.round(v).toLocaleString('en-US');
+  const drawFigures = () => {
+    const useMine = pick === 'mine' && mine.mine, b = useMine ? mine : exampleBasis();
+    for (const fig of document.querySelectorAll('[data-fig]')) {
+      const draw = FIGURES[fig.dataset.fig], body = fig.querySelector('.thFigBody');
+      if (draw && body) body.innerHTML = draw(b);
+    }
+    const bar = document.getElementById('thBasis');
+    if (!bar) return;
+    for (const btn of bar.querySelectorAll('[data-basis]')) {
+      const on = btn.dataset.basis === (useMine ? 'mine' : 'example');
+      btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on));
+      if (btn.dataset.basis === 'mine') btn.disabled = !mine.mine;
+    }
+    const sc = b.screen, parts = [];
+    if (useMine) {
+      parts.push(`화면: ${sc.title || 'LED'} · ${fmtMm(sc.w)} × ${fmtMm(sc.h)} mm`);
+      if (b.seats) parts.push(`좌석: 맨 앞줄 ${(b.seats.near / 1000).toFixed(2)} m · 맨 뒷줄 ${(b.seats.far / 1000).toFixed(2)} m`);
+      parts.push(`캐비닛 격자: ${b.led.name} ${b.led.cols} × ${b.led.rows}`);
+    } else {
+      parts.push(`표준 예시: ${sc.title} · ${fmtMm(sc.w)} × ${fmtMm(sc.h)} mm`);
+      if (!mine.mine) parts.push('디스플레이 계산기나 LED 설계를 이 브라우저에서 한 번 열면 그 값으로 그립니다');
+    }
+    document.getElementById('thBasisTxt').textContent = parts.join('  ·  ');
+  };
+  document.getElementById('thBasis')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-basis]');
+    if (!btn || btn.disabled) return;
+    pick = btn.dataset.basis;
+    try { localStorage.setItem(BASIS_KEY, pick); } catch { /* 비공개 창 */ }
+    drawFigures();
+  });
+  drawFigures();
 
   // 단계 바로가기 — LED 설계 · 디스플레이 계산기 탭과 같은 규칙: 누르면 그 카드로 가고, 화면 위쪽에 가장 가까운 카드를 켠다.
   const nav = document.getElementById('thStepNav');

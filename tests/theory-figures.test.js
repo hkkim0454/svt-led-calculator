@@ -78,3 +78,54 @@ test('⑧ 그림 모듈에는 색 값이 없고, 그림 스타일은 styles.css 
   assert.doesNotMatch(figCss.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i);
   for (const id of ['bdm2', 'bdm25', 'bdm3', 'bdm4']) assert.ok(figCss.includes(`line.${id}`) || figCss.includes(`.${id}{`), id);
 });
+
+// ── 그림 기준 = 입력값(DEC-241) ─────────────────────────────────────────────
+import { basisFrom, basisDistances, exampleBasis } from '../src/theory-figures.js';
+import { nearLimitMm } from '../src/display-calc.js';
+
+const MINE = basisFrom({
+  display: { screen: { w: 2400, h: 1350, pixelKind: 'led', pixelMm: 1.5, title: 'LED 2,400 × 1,350' }, near: 2000, far: 7000 },
+  ledScreen: { kind: 'led', name: 'MP015F', cols: 5, rows: 5, w: 4032, h: 2268, pitch: 1.5 },
+});
+
+test('⑨ 그림 기준 — 저장값이 없거나 깨지면 예시, 있으면 입력값(화면 · 좌석 · LED 구성)', () => {
+  assert.deepEqual(basisFrom({}), { ...exampleBasis(), mine: false });
+  assert.equal(basisFrom({ display: { screen: { w: 'x', h: 0 } }, ledScreen: { kind: 'signage', w: 1, h: 1, cols: 1, rows: 1, pitch: 1 } }).mine, false);
+  assert.equal(MINE.mine, true);
+  assert.deepEqual(MINE.seats, { near: 2000, far: 7000 });
+  assert.equal(MINE.led.cols, 5);
+  // 거리는 계산 모듈 그대로: 가까운 자리 = nearLimitMm, × 5 · × 6
+  const D = basisDistances(MINE);
+  assert.equal(D.near, nearLimitMm({ kind: 'led', pixelMm: 1.5 }) / 1000);
+  assert.equal(D.far.toFixed(2), '6.75'); assert.equal(D.limit.toFixed(2), (1.35 * VIEW_RULES.farFactor).toFixed(2));
+});
+
+test('⑩ 입력값 그림 — 요약에 실제 거리 · 맨 앞줄 · 맨 뒷줄, 거리 자에 맨 뒷줄 배수, 막대에 내 화면, 격자에 실제 장수', () => {
+  const ov = FIGURES.overview(MINE);
+  for (const t of ['4.50 m', '6.75 m', '8.10 m', '맨 앞줄 2.00 m', '맨 뒷줄 7.00 m']) assert.ok(ov.includes(t), t);
+  const ru = FIGURES.bdmRuler(MINE);
+  assert.ok(ru.includes('맨 뒷줄 × 5.2 · 7.00 m') && ru.includes('BDM 2.5% · 6.75 m'));
+  const pb = FIGURES.pitchBars(MINE);
+  assert.ok(pb.includes('5.2 m · 내 화면') && pb.includes('tfBarMine'));
+  const lcd = FIGURES.pitchBars(basisFrom({ display: { screen: { w: 1428, h: 803, pixelKind: 'lcd', pixelMm: 0.372 }, near: 1000, far: 3000 } }));
+  assert.ok(lcd.includes('LCD 0.37') && lcd.includes('내 화면'));
+  const fv = FIGURES.fovTop(MINE);
+  assert.ok(/맨 뒷줄 7\.00 m : 화면이 19\.\d° 로 보임/.test(fv), fv.match(/맨 뒷줄[^<]*/)?.[0]);
+  const g = FIGURES.cabinetGrid(MINE);
+  assert.equal((g.match(/class="tfCab"/g) || []).length, 25);
+  assert.ok(g.includes('MP015F · P1.5') && g.includes('2,690 × 1,510 px'));
+  assert.ok(FIGURES.ehSample(MINE).includes('권장 · 34 mm'));
+  // 큰 화면 · 먼 좌석에서도 숫자 자리가 깨지지 않는다
+  const big = basisFrom({ display: { screen: { w: 16000, h: 4500, pixelKind: 'led', pixelMm: 3.9 }, near: 12000, far: 40000 },
+    ledScreen: { kind: 'led', name: 'X', cols: 40, rows: 18, w: 16000, h: 4500, pitch: 3.9 } });
+  for (const [k, f] of Object.entries(FIGURES)) assert.doesNotMatch(f(big), /NaN|undefined|Infinity/, k);
+});
+
+test('⑪ 기술 근거 화면 — 그림 기준 띠 · 전환 단추, 저장값은 읽기만 한다', () => {
+  assert.match(html, /<div class="thBasis" id="thBasis"/);
+  assert.match(html, /data-basis="mine"/); assert.match(html, /data-basis="example"/);
+  const js = readFileSync(new URL('../src/theory.js', import.meta.url), 'utf8');
+  assert.ok(js.includes("'svtled_display_summary_v1'") && js.includes("'svtled_last_screen_v1'"));
+  const writes = [...js.matchAll(/localStorage\.setItem\(([^,]+),/g)].map(m => m[1].trim());
+  assert.deepEqual(writes, ['BASIS_KEY'], '쓰는 것은 그림 기준 선택 하나뿐');
+});

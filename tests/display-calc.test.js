@@ -141,8 +141,11 @@ test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계
   assert.doesNotMatch(calc, /document|window|localStorage/);
   assert.match(app, /const LED_LAST_KEY = 'svtled_last_v1';/);
   assert.doesNotMatch(app, /setItem\(LED_LAST_KEY/);
-  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 1, '쓰는 곳은 이 탭의 상태 한 곳');
+  // 쓰는 곳은 이 탭의 상태와, 기술 근거 탭이 그림에 쓰는 이 탭의 화면 · 좌석 요약 두 곳이다(DEC-241). LED 설계의 키에는 쓰지 않는다.
+  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 2, '쓰는 곳은 이 탭의 상태 · 요약 두 곳');
   assert.match(app, /localStorage\.setItem\(STATE_KEY,/);
+  assert.match(app, /localStorage\.setItem\(SUMMARY_KEY,/);
+  assert.match(app, /const SUMMARY_KEY = 'svtled_display_summary_v1'/);
   // LED 설계 화면 코드는 새 탭을 모른다.
   assert.doesNotMatch(read('../src/app.js'), /display-calc|display-app|display-views|svtled_display_v1/);
 });
@@ -164,7 +167,7 @@ test('⑨ LED 설계에서 구성한 화면 적용 — LED 설계가 적어 둔 
   assert.match(app, /const LED_SCREEN_KEY = 'svtled_last_screen_v1';/);
   assert.match(led, /const LAST_SCREEN_KEY = 'svtled_last_screen_v1';/);
   assert.doesNotMatch(app, /setItem\(LED_SCREEN_KEY|removeItem\(/);
-  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 1);
+  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 2);   // 이 탭의 상태 · 요약(DEC-241)
   // 적용: 종류를 LED 로, 실제 설치 크기를 0.1mm 까지 그대로, 하단 높이도 함께
   const ap = app.slice(app.indexOf('function applyLedScreen()'), app.indexOf("$('#dcModel').innerHTML"));
   assert.match(ap, /\$\('#dcKind'\)\.value = 'led';/);
