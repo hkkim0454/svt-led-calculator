@@ -1,32 +1,32 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=514';
-import { MODELS } from './models.js?v=514';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=515';
+import { MODELS } from './models.js?v=515';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=514';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=515';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=514';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=514';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=515';
+import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=515';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=514';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=514';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=515';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=515';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=514';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=515';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=514';
-import { createViewerGL } from './render3d-gl.js?v=514';
+} from './room-presets.js?v=515';
+import { createViewerGL } from './render3d-gl.js?v=515';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=514';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=514';
-import { normalizeDesign, designsFor } from './room-design.js?v=514';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=514';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=514';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=514';
-import { ledImageFit } from './led-image.js?v=514';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=514';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=515';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=515';
+import { normalizeDesign, designsFor } from './room-design.js?v=515';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=515';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=515';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=515';
+import { ledImageFit } from './led-image.js?v=515';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=515';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -560,7 +560,14 @@ const PEOPLE = {
   'silhouette-female-01': { label: '여성 · 가디건',        kind: 'photo', hMM: 1600, personId: 'silhouette-female', variantId: '01', file: 'silhouette-female-01.png' },
   'silhouette-female-02': { label: '여성 · 캐주얼',        kind: 'photo', hMM: 1600, personId: 'silhouette-female', variantId: '02', file: 'silhouette-female-02.png' },
   'silhouette-female-03': { label: '여성 · 비즈니스 정장', kind: 'photo', hMM: 1600, personId: 'silhouette-female', variantId: '03', file: 'silhouette-female-03.png' },
+  // ── 앉은 뒷모습(DEC-218) — 화면을 바라보는 관객. 눈높이 1.2 m · 머리 꼭대기 1.32 m(hMM)까지 의자 포함.
+  //   정면 뷰 전용: LED 가운데 앞에 앉힌다. 3D 뷰는 서 있는 판으로 세우므로 목록에서 빼고 기본 인물을 쓴다.
+  //   반투명은 이미지 자체에 들어 있다(화면에서 opacity 를 더하지 않는다 — 위 실루엣 규칙과 같음).
+  'seated-back-01':       { label: '앉은 뒷모습 · 눈높이 1.2 m', kind: 'photo', hMM: 1320, personId: 'seated-back', variantId: '01', file: 'seated-back-01.png', seated: true },
 };
+// 3D 뷰에 세울 인물 키 — 앉은 뒷모습은 3D 에 세우지 않으므로 기본 인물로 바꾼다(정면 뷰 선택값은 그대로 둔다).
+const PERSON_DEFAULT = 'go-youn-jung_01';
+const person3dKey = () => (PEOPLE[pvPerson] && !PEOPLE[pvPerson].seated) ? pvPerson : PERSON_DEFAULT;
 let pvPerson = 'go-youn-jung_01';  // 현재 선택 인물 키(PEOPLE의 키). 기본값은 목록 첫 항목.
 const pvPersonImg = {};            // 커스텀 업로드(키=인물키) dataURL. 있으면 내장 이미지 대신 사용(세션 한정).
 // 내장 이미지 경로. photo 항목은 file 필드 사용. 이미지 로드 실패는 콘솔에 파일명 명시(조용한 대체 금지).
@@ -972,8 +979,10 @@ function renderPreview() {
   const gap = Math.max(1, cellPx * 0.02);                   // 배열 많을 때 gap이 셀을 잡아먹지 않게(v2 2-3)
 
   // 사람: 벽에서 3.5 m, 캐비닛(LED) 왼쪽 모서리에서 항상 500 mm 왼쪽에 배치(이사 요청). LED를 가리지 않게.
+  //   앉은 뒷모습(DEC-218)만은 화면을 보는 관객이라 LED 가운데 앞에 앉힌다 — 머리와 화면 하단의 관계를 보는 용도.
   const personD = Math.min(px(3500), Dp * 0.45);
-  const personX = Math.max(px(150), Lx - px(500));          // LED 왼쪽 모서리(Lx)에서 500 mm 왼쪽(최소 벽에서 0.15 m)
+  const personX = person.seated ? Lx + Lw / 2
+    : Math.max(px(150), Lx - px(500));                      // LED 왼쪽 모서리(Lx)에서 500 mm 왼쪽(최소 벽에서 0.15 m)
   const personFf = P / (P + ZW - personD);                  // 사람 깊이 투영배율(3D 자동 축소)
 
   // ── 줌인(이사 요청: 20% 이상 크게) + 라벨 화면 안 clamp 준비 ─────────────────
@@ -1292,7 +1301,8 @@ function renderPreview() {
         ${dims.join('')}
         ${numHTML}
         ${heightHandleHTML}
-        <div class="rs3Dlbl person" style="left:${clx(personFoot.x)}px;top:${cly(personFoot.y + 14)}px;transform:translate(-50%,-50%)">키 ${+(personHMM / 10).toFixed(1)} cm</div>
+        ${person.seated ? '' /* 앉은 뒷모습은 LED 가운데라 발밑 이름표가 방 가로 치수와 겹친다 — 눈높이(앉) 선 이름표로 대신한다 */
+          : `<div class="rs3Dlbl person" style="left:${clx(personFoot.x)}px;top:${cly(personFoot.y + 14)}px;transform:translate(-50%,-50%)">키 ${+(personHMM / 10).toFixed(1)} cm</div>`}
       </div>
     </div>
   </div>`;
@@ -1318,7 +1328,8 @@ function led3dImage() {
 // 3D 뷰에 세울 사람 이미지. 정면 뷰와 같은 인물(pvPerson)을 쓰고, 직접 올린 사진이 있으면 그것을 쓴다.
 let pv3dPersonImg = null, pv3dPersonSrc = null;
 function person3dImage() {
-  const src = pvPersonImg[pvPerson] || personBuiltinSrc(pvPerson);
+  const key = person3dKey();
+  const src = pvPersonImg[key] || personBuiltinSrc(key);
   if (pv3dPersonSrc !== src) {
     pv3dPersonSrc = src;
     pv3dPersonImg = new Image();
@@ -1987,7 +1998,7 @@ function applyStagedUi() {
 //   자리는 room-presets 의 personSpot 이 정한다(LED 옆 빈 곳). 여기서 새로 정하지 않는다.
 function personFor3D(r, mount, sW, D, items) {
   if (!pv3dShow.person) return null;
-  const who = PEOPLE[pvPerson] || PEOPLE['go-youn-jung_01'];
+  const who = PEOPLE[person3dKey()];
   const spot = personSpot({ W: sW, D }, { x: r.marginW, w: r.actualW, h: r.actualH, y: mount }, items, designId);
   return { x: spot.x, z: spot.z, heightMm: who.hMM, img: person3dImage() };
 }
@@ -2038,10 +2049,10 @@ function renderRoomOptions() {
 function syncPerson3dSel() {
   const sel = $('#person3dSel'); if (!sel) return;
   if (!sel.options.length) {
-    sel.innerHTML = Object.entries(PEOPLE)
+    sel.innerHTML = Object.entries(PEOPLE).filter(([, v]) => !v.seated)
       .map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
   }
-  sel.value = pvPerson;
+  sel.value = person3dKey();
   sel.disabled = !pv3dShow.person;
 }
 
