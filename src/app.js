@@ -1,33 +1,34 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=524';
-import { MODELS } from './models.js?v=524';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=525';
+import { MODELS } from './models.js?v=525';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=524';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=525';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=524';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=524';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=525';
+import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=525';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=524';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=524';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=525';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=525';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=524';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=525';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=524';
-import { createViewerGL } from './render3d-gl.js?v=524';
+} from './room-presets.js?v=525';
+import { createViewerGL } from './render3d-gl.js?v=525';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=524';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=524';
-import { normalizeDesign, designsFor } from './room-design.js?v=524';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=524';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=524';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=524';
-import { ledImageFit } from './led-image.js?v=524';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=524';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=524';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=525';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=525';
+import { normalizeDesign, designsFor } from './room-design.js?v=525';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=525';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=525';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=525';
+import { ledImageFit } from './led-image.js?v=525';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=525';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=525';
+import { steppedValue } from './num-step.js?v=525';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -3662,6 +3663,28 @@ $('#ledRecApply')?.addEventListener('click', () => {
 //   자동값은 강당이면 강당 권장값, 그 밖이면 제품 기본값(4,000×2,300)이다(PHASE 11-a 규칙 그대로).
 $('#ledRestoreAuto')?.addEventListener('click', () => { resetLedSizeToAuto(); });
 $('#sboxSpare')?.addEventListener('input', renderAll);
+// 벽 크기 칸의 −/+ 버튼(DEC-229): 칸의 step · min · max 를 읽어 한 칸 올리거나 내리고 'input' 을 알린다.
+//   그 뒤는 직접 입력과 같은 길로 다시 계산된다(여기서 계산하지 않는다).
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-nstep]'); if (!t) return;
+  const el = document.getElementById(t.dataset.for); if (!el) return;
+  e.preventDefault();
+  const lim = v => (v === '' || v == null ? undefined : Number(v));
+  el.value = steppedValue(el.value, Number(t.dataset.nstep), { step: lim(el.step), min: lim(el.min), max: lim(el.max) });
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+// 상단 '더보기'(DEC-229): 설계 프로젝트 · 설치 사례 · 인쇄 / PDF · 구성 초기화를 묶은 작은 메뉴. 버튼의 id 와 동작은 그대로다.
+//   바깥을 누르거나 Esc 를 누르거나 항목을 고르면 닫힌다. 열려 있는 동안만 머리띠를 단계 표시줄 위로 올린다.
+(function setupMoreMenu() {
+  const btn = $('#btnMore'), menu = $('#tbMoreMenu'); if (!btn || !menu) return;
+  const head = btn.closest('header');
+  const isOpen = () => menu.classList.contains('open');
+  const set = open => { menu.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); head?.classList.toggle('menuOpen', open); };
+  btn.addEventListener('click', () => set(!isOpen()));
+  menu.addEventListener('click', e => { if (e.target.closest('button')) set(false); });
+  document.addEventListener('click', e => { if (isOpen() && !e.target.closest('#tbMore')) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { set(false); btn.focus(); } });
+})();
 // 05 비디오 프로세서 입력 — 05 결과만 다시 그린다(다른 산출엔 영향 없음).
 ['vpIn4k', 'vpIn2k', 'vpLayers4k'].forEach(id => $('#' + id)?.addEventListener('input', renderProcessors));
 ['vpMode', 'vpApp'].forEach(id => $('#' + id)?.addEventListener('change', renderProcessors));
