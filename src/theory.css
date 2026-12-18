@@ -1,0 +1,46 @@
+/* theory.css — '기술 근거' 탭(theory.html) 전용. (DEC-224)
+   카드 · 카드 제목 · 묶음 제목 · 표 · 단계 바로가기 · 바닥글은 styles.css 의 부품을 그대로 쓴다.
+   여기에는 글 읽기에 필요한 배치만 둔다. 화면 색은 새로 만들지 않고 변수만 쓴다(인쇄용 테두리 #ccc 는 styles.css 와 같다).
+   맨 위 탭은 다른 두 페이지와 같은 자리에 두려고 건드리지 않는다. */
+.thMain{display:flex;flex-direction:column;gap:18px;max-width:1120px;margin:0 auto}
+.thPage .stepNav{grid-template-columns:repeat(10,minmax(0,1fr));max-width:1120px;margin-left:auto;margin-right:auto}
+
+/* 본문 글 · 메모 */
+.thLead{margin:0 0 14px;font-size:14px;line-height:1.75;color:var(--ink-2)}
+.thNote{margin:10px 0 4px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.thList{margin:6px 0 12px;padding-left:22px;font-size:14px;line-height:1.75;color:var(--ink-2)}
+.thList li{margin:3px 0}
+.thPage code{font-family:var(--mono);font-size:.92em;background:var(--field-fill);padding:1px 6px;border-radius:6px;color:var(--ink)}
+.thPage b{color:var(--ink)}
+
+/* 식 상자 */
+.thEq{margin:10px 0 14px;padding:12px 16px;border-radius:var(--r-inner);background:var(--field-fill);
+  font-family:var(--mono);font-size:14px;font-weight:600;line-height:1.8;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* 표: 글이 긴 표는 왼쪽 정렬 · 줄바꿈 */
+.thPage .tableWrap{margin:6px 0 10px}
+.thText th,.thText td{text-align:left;white-space:normal;vertical-align:top}
+.thText td{font-family:var(--sans);line-height:1.55}
+.thText td.name{min-width:150px}
+.thNarrow{max-width:760px}
+.thPage th{text-transform:none;letter-spacing:0}
+
+/* '코드 값' 표시 — 계산 모듈에서 읽어 온 숫자라는 뜻 */
+.thLive{display:inline-block;font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:0;
+  padding:1px 7px;border-radius:var(--r-pill);background:var(--accent-tint);color:var(--accent);vertical-align:1px}
+
+.thSrc a{color:var(--accent);text-decoration:none;font-weight:600}
+.thSrc a:hover{text-decoration:underline}
+
+@media (max-width:680px){
+  .thLead,.thList{font-size:13.5px}
+  .thEq{font-size:12.5px;padding:10px 12px}
+  .thText td.name{min-width:110px}
+  /* 글이 긴 표는 칸이 한두 글자로 끊기지 않게 최소 폭을 두고, 표 상자 안에서 옆으로 밀어 본다 */
+  .thText table{min-width:620px}
+}
+@media print{
+  .thMain{max-width:none}
+  .thEq{background:none;border:1px solid #ccc}
+}
+@media (prefers-reduced-motion:reduce){ .thPage *{transition:none!important;animation:none!important} }

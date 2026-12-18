@@ -1,0 +1,163 @@
+// theory.js — '기술 근거' 탭(theory.html). (DEC-224)
+// ─────────────────────────────────────────────────────────────────────────────
+// 이 페이지는 계산을 하지 않는다. 표준 · 사내 기준(1~7절, 10절)은 theory.html 에 글로 적혀 있고,
+//   8 · 9절의 '이 도구가 실제로 쓰는 값'만 여기서 **계산 모듈의 상수를 그대로 읽어** 채운다.
+//   그래서 계산 규칙이 바뀌면 설명 화면도 함께 바뀐다(값을 두 곳에 적지 않는다 — CLAUDE.md 규칙 1).
+// theoryValues() 는 DOM 없이 Node 에서도 돈다. tests/theory-page.test.js 가 이 값을 상수와 대조한다.
+// ─────────────────────────────────────────────────────────────────────────────
+import {
+  WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
+  GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
+} from './engine.js?v=521';
+import { MODELS } from './models.js?v=521';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=521';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=521';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=521';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=521';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=521';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=521';
+
+/** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
+export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
+/** 권장 크기 용도 코드 → 이름. */
+const ROOM_LABELS = Object.freeze({ meeting: '회의실', control: '상황실', classroom: '교육장', ideation: '아이디에이션' });
+
+/** 삼성 공식 configurator 실측(2026-07-23, MP012F · 벽 6.0 × 3.4 m · Fit to wall 7 × 6). CLAUDE.md '검증된 기준 데이터'. */
+export const SAMSUNG_REFERENCE = Object.freeze({
+  model: 'MP012F', wallW: 6000, wallH: 3400, cols: 7, rows: 6,
+  total: 42, resW: 4480, resH: 2160, maxW: 6132, typW: 3234, btu: 20916, sbox: 2,
+});
+
+const n0 = v => Math.round(v).toLocaleString('en-US');
+const pct = v => `${Math.round(v * 1000) / 10}%`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/**
+ * 8 · 9절에 채울 값. 글자 값(text)과 표 본문(rows: 칸 배열의 배열)을 돌려준다.
+ * @returns {{text: Record<string,string>, rows: Record<string,string[][]>, check: object}}
+ */
+export function theoryValues() {
+  const mp = MODELS.find(m => m.id === SAMSUNG_REFERENCE.model);
+  const ref = SAMSUNG_REFERENCE;
+  const cfg = computeConfig(mp, ref.wallW, ref.wallH, { mode: 'manual', cols: ref.cols, rows: ref.rows });
+  const pw = powerConfig(mp, cfg.total);
+  const rp = RECOMMEND_PARAMS;
+
+  const text = {
+    btu: String(WATT_TO_BTU),
+    powerFactor: String(DEFAULTS.powerFactor),
+    derate: pct(POWER_DERATE),
+    derateNum: String(POWER_DERATE),
+    chainAmps: String(POWER_CHAIN_AMPS),
+    sboxCap: `${n0(mp.maxInputW)} × ${n0(mp.maxInputH)}`,
+    sboxCapW: n0(mp.maxInputW),
+    sboxCapH: n0(mp.maxInputH),
+    gbicRegion: `${n0(GBIC_REGION_W)} × ${n0(GBIC_REGION_H)}`,
+    gbicW: n0(GBIC_REGION_W),
+    gbicH: n0(GBIC_REGION_H),
+    igFhd: `${n0(IG_FHD_W)} × ${n0(IG_FHD_H)}`,
+    recSide: n0(RECOMMEND_SIDE_MARGIN),
+    recTop: n0(RECOMMEND_TOP_CLEAR),
+    recFloor: `${n0(LED_REQUEST_DEFAULT.w)} × ${n0(LED_REQUEST_DEFAULT.h)}`,
+    hallFloor: `${n0(AUDITORIUM_LED_MIN.w)} × ${n0(AUDITORIUM_LED_MIN.h)}`,
+    readability: String(READABILITY_LIMIT),
+    nearK: String(NEAR_VIEW_K),
+    premiumK: PREMIUM_NEAR_VIEW_K.toFixed(2),
+    fitFloor: pct(FIT_FLOOR),
+    fitLoss: pct(FIT_LOSS_WARN),
+    dcFar: String(DC_RULES.farFactor),
+    dcNear: String(DC_RULES.nearFactor),
+    dcWidth: String(DC_RULES.maxWidthAngle),
+    dcLookUp: String(DC_RULES.maxLookUp),
+    dcSide: String(DC_RULES.maxSideAngle),
+    dcComfort: String(DC_RULES.comfortAngle),
+    dcView: String(DC_RULES.viewAngle),
+    dcWall: n0(DC_RULES.wallMargin),
+    seatOffWarn: String(SEAT_RULES.offAxisWarnDeg),
+    seatOffBad: String(SEAT_RULES.offAxisBadDeg),
+    seatSubWarn: String(SEAT_RULES.subtendWarnDeg),
+    seatSubBad: String(SEAT_RULES.subtendBadDeg),
+    seatEye: n0(SEATED_EYE_MM),
+    mpCabW: String(mp.cabW),
+    mpCabH: String(mp.cabH),
+    mpPitch: String(mp.pitch),
+    mpMaxW: n0(mp.maxPower),
+  };
+
+  const rows = {
+    // 8-1 · 8-3: 제품군별 구조틀 여백 · 예비율
+    thSeries: Object.keys(SERIES_LABELS).map(s => [
+      SERIES_LABELS[s], `${FRAME_CLEARANCE[s]} mm`, pct(SPARE_RATES[s]),
+    ]),
+    // 8-8: 전원 회로 — MP012F(캐비닛 최대 146 W) 42장 기준 예시
+    thPower: pw.rows.map(r => [
+      r.label + (r.primary ? ' (국내 기본)' : ''),
+      r.cabinetsPerCircuit == null ? '—' : `${r.cabinetsPerCircuit}장`,
+      r.circuits == null ? '—' : `${r.circuits}회로`,
+      r.cabinetsPerDaisyChain == null ? '—' : `${r.cabinetsPerDaisyChain}장`,
+    ]),
+    // 8-10: 권장 크기 V1 계수
+    thRecParams: Object.keys(rp).map(k => [
+      ROOM_LABELS[k] || k, `벽 폭 × ${rp[k].ratio.toFixed(2)}`, `화면 세로 × ${rp[k].bdm}`,
+    ]),
+    // 8-10: 디스플레이 계산기 상단 보기의 BDM 기준선(DEC-216) — 판정 기준이 아닌 보조 표시
+    thBdmGuides: BDM_GUIDES.map(g => [
+      g.name + (g.key ? ' · 판정 기준과 같은 선' : ''), `${g.eh}%`, `화면 세로 × ${2 * g.eh}`,
+    ]),
+    // 8-14: 삼성 실측과 이 도구의 계산 대조
+    thVerify: [
+      ['캐비닛 수', `${ref.total}장`, `${cfg.total}장`],
+      ['전체 해상도', `${n0(ref.resW)} × ${n0(ref.resH)}`, `${n0(cfg.resW)} × ${n0(cfg.resH)}`],
+      ['최대 소비전력', `${n0(ref.maxW)} W`, `${n0(cfg.maxW)} W`],
+      ['평균 소비전력', `${n0(ref.typW)} W`, `${n0(cfg.typW)} W`],
+      ['최대 발열', `${n0(ref.btu)} BTU/h`, `${n0(cfg.heatMaxBTU)} BTU/h`],
+      ['S-Box', `${ref.sbox}대`, `${cfg.sbox}대`],
+    ],
+  };
+
+  return { text, rows, check: { cfg, pw } };
+}
+
+/** 표 본문 HTML. 첫 칸은 이름 칸(td.name)이다. */
+export function rowsHtml(rows) {
+  return rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<td class="name">${esc(c)}</td>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+}
+
+// ── 브라우저에서만: 값 채우기 · 단계 바로가기 ─────────────────────────────────────────────
+if (typeof document !== 'undefined') {
+  const { text, rows } = theoryValues();
+  for (const el of document.querySelectorAll('[data-k]')) {
+    const v = text[el.dataset.k];
+    if (v != null) el.textContent = v;
+  }
+  for (const [id, r] of Object.entries(rows)) {
+    const tb = document.getElementById(id);
+    if (tb) tb.innerHTML = rowsHtml(r);
+  }
+
+  // 단계 바로가기 — LED 설계 · 디스플레이 계산기 탭과 같은 규칙: 누르면 그 카드로 가고, 화면 위쪽에 가장 가까운 카드를 켠다.
+  const nav = document.getElementById('thStepNav');
+  if (nav) {
+    nav.addEventListener('click', e => {
+      const b = e.target.closest('[data-stepgo]'); if (!b) return;
+      document.querySelector(`.card[data-step="${b.dataset.stepgo}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    let raf = 0;
+    const mark = () => {
+      raf = 0;
+      const top = nav.getBoundingClientRect().bottom;
+      let best = null, bestD = Infinity;
+      for (const c of document.querySelectorAll('.card[data-step]')) {
+        const r = c.getBoundingClientRect();
+        if (r.bottom < top + 60 || r.top > window.innerHeight) continue;
+        const d = Math.abs(r.top - top);
+        if (d < bestD - 1) { best = c; bestD = d; }
+      }
+      for (const b of nav.querySelectorAll('[data-stepgo]')) b.classList.toggle('on', b.dataset.stepgo === best?.dataset.step);
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(mark); };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    mark();
+  }
+}
