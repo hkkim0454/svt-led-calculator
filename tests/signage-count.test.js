@@ -87,3 +87,12 @@ test('⑦ 3D 에도 화면 사이 이음선 — 단독형 여러 대일 때만 �
   const gl = readFileSync(new URL('../src/render3d-gl.js', import.meta.url), 'utf8');
   assert.match(gl, /for \(const sx of led\.seams \|\| \[\]\) \{/);
 });
+
+test('⑧ 단독형 여러 대는 화면마다 인치 표기 — 정면 뷰, 각 화면의 오른쪽 위(오너 요청 2026-12-18, DEC-203)', () => {
+  assert.match(app, /svSizeInfo: \{ isVW, inch, N, M, totInch, gap, seams, pw \},/);
+  assert.match(app, /if \(!svSizeInfo\.isVW && svSizeInfo\.N > 1 && svSizeInfo\.pw\) \{/);
+  assert.match(app, /const rightMm = \(svSizeInfo\.pw \+ svSizeInfo\.gap\) \* i \+ svSizeInfo\.pw;/);
+  assert.match(app, /<div class="rs3SvSize" data-unit="\$\{i \+ 1\}"/);
+  // 1대 · 비디오월은 예전처럼 표기 하나.
+  assert.match(app, /\} else \{\n      svSizeHTML = `<div class="rs3SvSize" style="right:\$\{pad\}px;top:\$\{pad\}px;font-size:\$\{fs\}px">\$\{label\}<\/div>`;/);
+});
