@@ -1,32 +1,33 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=522';
-import { MODELS } from './models.js?v=522';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=523';
+import { MODELS } from './models.js?v=523';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=522';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=523';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=522';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=522';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=523';
+import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=523';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=522';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=522';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=523';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=523';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=522';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=523';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=522';
-import { createViewerGL } from './render3d-gl.js?v=522';
+} from './room-presets.js?v=523';
+import { createViewerGL } from './render3d-gl.js?v=523';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=522';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=522';
-import { normalizeDesign, designsFor } from './room-design.js?v=522';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=522';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=522';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=522';
-import { ledImageFit } from './led-image.js?v=522';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=522';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=523';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=523';
+import { normalizeDesign, designsFor } from './room-design.js?v=523';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=523';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=523';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=523';
+import { ledImageFit } from './led-image.js?v=523';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=523';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=523';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -2948,7 +2949,34 @@ function sortVpForDisplay(items) {
     return a.idx - b.idx;   // 완전 동률이면 원래 순서 유지(안정)
   }).map(x => x.it);
 }
+// 05 의 요구 조건(STEP 2 입력 + 필요 4K 출력 직접 입력)을 한 곳에서 만든다 — 05 목록과 '신호 흐름 한눈에'가 같은 조건을 쓴다(DEC-226).
+function vpCurrentReq(r) {
+  const o = vpReqOpts();
+  if (vpOut4kEdited) { const v = num($('#vpOut4k')?.value); if (v > 0) o.required4kOutputs = v; }
+  return processorRequirements(r, o);
+}
+// 05 에 보이는 순서 그대로(제조사 잠금 제외 → 표시 정렬).
+function vpVisibleRanked(ranked) { return sortVpForDisplay(ranked.filter(x => !vpLockedMfrs.has(x.proc.manufacturer))); }
+// '신호 흐름 한눈에'(07 과 08 사이) — 영상 소스 → 프로세서 → S-Box → LED 네 칸. 계산은 하지 않고 04 · 05 결과를 옮겨 적는다.
+//   ② 칸의 장비는 05 목록 맨 위(부적합 제외)와 같다. 사이니지 · 모델 없음 · 배열 없음이면 구역을 숨긴다.
+function renderSignalFlow() {
+  const host = $('#sigFlow'), row = $('#sigFlowRow'); if (!host || !row) return;
+  let model = null;
+  const m = svCode ? null : models.find(x => x.id === selectedId);
+  if (m) {
+    const r = computeConfig(m, spaceWmm(), spaceHmm(), opts());
+    if (r.fits && r.resW > 0) {
+      const req = vpCurrentReq(r);
+      const best = vpVisibleRanked(rankProcessors(PROCESSORS, req)).find(x => x.label !== '부적합');
+      model = signalFlowModel({ r, modelName: m.name || m.id, integrated: !!m.integratedController, req,
+        top: best ? `${best.proc.manufacturer} · ${best.proc.model}` : null });
+    }
+  }
+  host.hidden = !model;
+  row.innerHTML = signalFlowHtml(model, esc);
+}
 function renderProcessors() {
+  renderSignalFlow();   // 05 입력만 바뀌어도(이 함수만 다시 불린다) 흐름 그림이 함께 바뀐다
   const auto = $('#vpAuto'), out = $('#vpResult');
   if (!auto || !out) return;
   { const pill = $('#vpAutoPill'); if (pill) pill.textContent = '자동 추천'; }
@@ -2958,13 +2986,11 @@ function renderProcessors() {
   const sW = spaceWmm(), sH = spaceHmm();
   const r = computeConfig(m, sW, sH, opts());
   if (!r.fits || !(r.resW > 0)) { auto.innerHTML = '<div class="previewEmpty">배열이 없어 추천을 계산할 수 없습니다.</div>'; out.innerHTML = ''; return; }
-  const o = vpReqOpts();
   // 필요 4K 출력 수: 사용자가 기입하면 그 값, 안 했으면 자동값을 칸에 표시(비우면 자동).
   const autoReq = processorRequirements(r);
   const out4kEl = $('#vpOut4k');
   if (out4kEl && !vpOut4kEdited) out4kEl.value = autoReq.required4kOutputs ?? '';
-  if (vpOut4kEdited) { const v = num(out4kEl?.value); if (v > 0) o.required4kOutputs = v; }
-  const req = processorRequirements(r, o);
+  const req = vpCurrentReq(r);
   const out4kAuto = req.required4kOutputs === autoReq.required4kOutputs;
   // #vpOut4k 자동/직접 입력 상태에 따라 필드 스타일(점선 '자동' vs 실선) 전환.
   const out4kField = $('#vpOut4kField');
@@ -2990,9 +3016,8 @@ function renderProcessors() {
   </div>`;
   const ranked = rankProcessors(PROCESSORS, req);
   // 제조사 잠금 필터: 잠근 제조사 제품은 목록에서 제외(visible). 칩 행은 전체(ranked)에서 만든다.
-  const visibleRaw = ranked.filter(x => !vpLockedMfrs.has(x.proc.manufacturer));
   // 표시 정렬: 등급 그룹 유지 → 같은 제조사끼리 묶고(추천 우선순위 순) → 제품을 작은 것부터 큰 것 순으로(이사 요청 2026-09-16).
-  const visible = sortVpForDisplay(visibleRaw);
+  const visible = vpVisibleRanked(ranked);
   const good = visible.filter(x => x.label !== '부적합');
   const bad = visible.filter(x => x.label === '부적합');
   const anyGoodBeforeLock = ranked.some(x => x.label !== '부적합');   // 잠금 때문에 비었는지 구분용
@@ -3018,13 +3043,6 @@ function renderProcessors() {
 
 // 08 데이터 흐름(IG): 화면을 S-Box 입력 영역(제품별 지원 해상도, 현재 4K)으로 나눠 담당 캐비닛을 보여준다.
 //   계산은 engine.js의 r.ig(igLayout) 결과만 사용 — 여기선 표시만 한다(중복 계산 금지).
-function dfTopProcessorName(r) {
-  try {
-    const ranked = rankProcessors(PROCESSORS, processorRequirements(r));
-    const best = ranked.find(x => x.label !== '부적합');
-    return best ? `${best.proc.manufacturer} · ${best.proc.model}` : null;
-  } catch { return null; }
-}
 // ── 삼성 공식 도면 스타일 SVG (P18 Power Flow / P19 Data Flow) ────────────────
 function fxCellSize(cols, rows) {
   return Math.max(16, Math.min(44, Math.floor(980 / Math.max(1, cols)), Math.floor(300 / Math.max(1, rows))));
@@ -3146,18 +3164,7 @@ function renderDataFlow() {
   const ig = r.ig;
   if (ig.integrated) { host.innerHTML = '<div class="notice">이 모델은 통합 컨트롤러라 별도 S-Box(신호 그룹)가 필요 없습니다.</div>'; return; }
   if (ig.boxes == null || !ig.regions.length) { host.innerHTML = '<div class="notice warn">S-Box 지원 해상도 데이터가 없어 신호 구성을 표시할 수 없습니다.</div>'; return; }
-  const proc = dfTopProcessorName(r);
-  // CS4B 계열 컨트롤러(광지빅 사용)면 S-Box → 광지빅(GBIC) → LED 경로를 흐름에 표시.
-  const gbicNode = (r.gbic != null)
-    ? `<span class="dfArrow">→</span><span class="dfNode gbic">광지빅(GBIC) ${fmt(r.gbic)} SET${r.gbicFB ? ' <em class="muted-note">+광 이중화</em>' : ''}</span>`
-    : '';
-  const ctrlLbl = r.controller ? ` <em class="muted-note">${esc(r.controller)}</em>` : '';
-  const flow = `<div class="dfFlow">
-    <span class="dfNode">영상 소스</span><span class="dfArrow">→</span>
-    <span class="dfNode proc">${proc ? esc(proc) : '프로세서'}<em class="muted-note"> (05 추천)</em></span><span class="dfArrow">→</span>
-    <span class="dfNode sbox">S-Box ${ig.boxes}대${ctrlLbl}${r.redundancy ? ' <em class="muted-note">+이중화</em>' : ''}</span>${gbicNode}<span class="dfArrow">→</span>
-    <span class="dfNode led">LED ${r.cols}×${r.rows}</span>
-  </div>`;
+  // 한 줄 흐름(영상 소스 → 프로세서 → S-Box → LED)은 08 위의 '신호 흐름 한눈에' 구역으로 옮겼다(DEC-226).
   // 삼성 Data Flow Diagram(Front View) 스타일: 캐비닛 격자 + 신호 그룹(빨간 테두리) + 뱀형 배선.
   //   신호 그룹 단위: CS4B 광지빅=GBIC(1920×2160), 광 미사용(비-CS4B)=IG FHD(1920×1080), 그 외=S-Box 4K.
   const useGbic = !!(r.igGbic && r.igGbic.regions.length);
@@ -3181,8 +3188,7 @@ function renderDataFlow() {
     : useFhd
       ? `전체 <b>${fmt(r.resW)}×${fmt(r.resH)}</b>px · IG 1개 = <b>${fmt(layout.capW)}×${fmt(layout.capH)}</b>px(광 미사용 컨트롤러 신호 단위) · 빨간 그룹 = IG 담당 캐비닛, 파란 선 = 영상·통신 배선 경로`
       : `전체 <b>${fmt(r.resW)}×${fmt(r.resH)}</b>px · S-Box 1대 = 최대 <b>${fmt(ig.capW)}×${fmt(ig.capH)}</b>px(${esc(ig.controller || '컨트롤러')}) · 빨간 그룹 = S-Box 담당 캐비닛, 파란 선 = 영상·통신 배선 경로`;
-  host.innerHTML = flow
-    + `<div class="fxTitle">Data Flow Diagram (Front View) — ${titleUnit}${dualTitle}</div>`
+  host.innerHTML = `<div class="fxTitle">Data Flow Diagram (Front View) — ${titleUnit}${dualTitle}</div>`
     + dataFlowSVG(r, layout, groupTerm)
     + dfLegendHTML(dual, groupTerm)
     + `<div class="dfLegend">${capNote}${dualNote}${portNote}</div>`;
