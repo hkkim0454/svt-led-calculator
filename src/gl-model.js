@@ -9,11 +9,11 @@
 // ── 단위 ────────────────────────────────────────────────────────────────────
 // 계산기의 모든 길이는 mm다. Three.js는 1 단위가 1 m일 때 조명·카메라 기본값이 가장 잘 맞는다.
 // 그래서 씬에 넣기 직전에 딱 한 번 여기서 바꾼다. 씬 안에서는 mm를 쓰지 않는다.
-import { floorFinishFor, moodFor } from './materials.js?v=503';
-import { DEFAULT_RENDER_MODE } from './render-mode.js?v=503';
+import { floorFinishFor, moodFor } from './materials.js?v=504';
+import { DEFAULT_RENDER_MODE } from './render-mode.js?v=504';
 
-import { cameraPlanForDesign } from './design-camera.js?v=503';
-import { controlWallPlan, wantsControlWalls, ACOUSTIC_WALL_SIDE } from './control-walls.js?v=503';
+import { cameraPlanForDesign } from './design-camera.js?v=504';
+import { controlWallPlan, wantsControlWalls, ACOUSTIC_WALL_SIDE } from './control-walls.js?v=504';
 
 export const MM_PER_UNIT = 1000;                          // 1000 mm = 1 unit (= 1 m)
 export const u = mm => (Number(mm) || 0) / MM_PER_UNIT;   // mm → unit
@@ -307,6 +307,9 @@ export function buildGLModel({ space, led, items, show, person, roomType, design
       // 화면 사이 이음선(LED 왼쪽 끝에서 잰 가로 위치) — 단독형 사이니지를 여러 대 붙였을 때만 있다(DEC-202).
       //   비어 있으면 렌더러가 아무것도 더 그리지 않는다(LED · 비디오월 · 단독형 1대는 지금과 같다).
       seams: Object.freeze((led.seams || []).map(u)),
+      // 크기가 다른 사이니지를 한 줄에 놓았을 때 화면마다 자리 · 크기(묶음 왼쪽 아래 기준, DEC-204).
+      //   비어 있으면 렌더러가 지금처럼 상자 하나로 그린다.
+      units: Object.freeze((led.units || []).map(un => Object.freeze({ x: u(un.x), y: u(un.y), w: u(un.w), h: u(un.h) }))),
     },
     // 방 안에 따로 서는 칸막이. 방 껍데기(벽)를 대신하지 않는다 — 벽 토글과 무관하다.
     partitions: partitionsOf(space, design || null, items),
