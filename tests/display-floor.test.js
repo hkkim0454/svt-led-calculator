@@ -1,0 +1,80 @@
+// display-floor.test.js — 상단 보기 바닥의 읽힘 색과 빗금(DEC-234).
+// 오너 지시: '바닥에도 미세한 단계를 넣는 시안을 보여줘' → 시안 둘(초록 농도 · 띠와 같은 색 + 빗금) → '바닥 색을 시안 2로 진행해줘'.
+// 색만 바꾼다 — 어느 칸이 편한 자리 · 볼 수 있는 자리 · 권장 범위 밖인지(planRows)와 판정 여섯 가지는 그대로여야 한다.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { bdmBandGrade, planRows, planCellSize, screenFromInches, VIEW_RULES } from '../src/display-calc.js';
+import { planViewSvg, sideViewSvg } from '../src/display-views.js';
+
+const src = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+const s65 = screenFromInches(65);
+const ROOM = { roomW: 6000, roomD: 5000, screenW: s65.w, screenH: s65.h, near: 1800, far: 4500, seatSpan: 5000, nearLimit: 1300 };
+const zones = svg => [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" class="dvZone (\w+)"( data-b="(\w+)")?\/>/g)]
+  .map(m => ({ x: m[1], y: m[2], w: m[3], h: m[4], zone: m[5], step: m[7] || '' }));
+
+test('① 칸의 색 단계 — 권장 범위 안의 칸은 칸 가운데 거리의 읽힘 단계(왼쪽 띠와 같은 규칙)를 받고, 범위 밖은 받지 않는다', () => {
+  const svg = planViewSvg(ROOM), got = zones(svg);
+  const cell = planCellSize(ROOM.roomW, ROOM.roomD), rows = planRows({ ...ROOM, cell });
+  const want = [];
+  for (const r of rows) {
+    const b = bdmBandGrade((r.d0 + cell / 2) / ROOM.screenH);
+    for (const u of r.runs) want.push({ zone: u.zone, step: u.zone === 'out' ? '' : `${b.grade}${b.level}` });
+  }
+  assert.equal(got.length, want.length);
+  assert.deepEqual(got.map(g => [g.zone, g.step]), want.map(w => [w.zone, w.step]));   // 구역은 planRows 그대로, 단계만 더한다
+  // 65인치 · 깊이 5m — 초록에서 주황까지 단계가 이어진다. 권장 범위는 ×6 까지라 빨강 · 회색은 바닥에 나오지 않는다
+  const steps = [...new Set(got.filter(g => g.step).map(g => g.step))];
+  assert.ok(steps.length >= 6, steps.join(' '));
+  for (const k of ['g8', 'y1', 'o2']) assert.ok(steps.includes(k), `${k} 이(가) 없다: ${steps}`);
+  assert.ok(steps.every(k => /^[gyo]\d$/.test(k)), steps.join(' '));
+  assert.equal(VIEW_RULES.farFactor, 6);
+  for (const z of ['comfort', 'view', 'out']) assert.ok(got.some(g => g.zone === z), z);
+  assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+});
+
+test('② 빗금 — 볼 수 있는 자리(45 ~ 60°) 칸마다 같은 자리에 빗금을 덧댄다. 편한 자리와 범위 밖에는 없다', () => {
+  const svg = planViewSvg(ROOM), got = zones(svg);
+  const hatch = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" class="dvHatch" fill="url\(#dvHatch\)"\/>/g)].map(m => m.slice(1, 5).join(','));
+  const view = got.filter(g => g.zone === 'view').map(g => [g.x, g.y, g.w, g.h].join(','));
+  assert.ok(view.length > 0); assert.deepEqual(hatch, view);
+  assert.equal([...svg.matchAll(/<pattern id="dvHatch"/g)].length, 1);
+  assert.match(svg, /<pattern id="dvHatch"[^>]*patternUnits="userSpaceOnUse"[^>]*><rect class="dvHatchWash"[^>]*\/><rect class="dvHatchLine"[^>]*\/><\/pattern>/);
+  // 빗금 칸도 색 단계를 그대로 받는다 — 거리는 색으로, 각도는 무늬로 나눠 보인다
+  assert.ok(got.filter(g => g.zone === 'view').every(g => g.step));
+  // 화면이 커서 볼 수 있는 자리가 없는 방에서는 빗금도 없다
+  const big = planViewSvg({ roomW: 8000, roomD: 5000, screenW: 3226, screenH: 1814, near: 1800, far: 4500, seatSpan: 7000, nearLimit: 3780 });
+  assert.equal(zones(big).filter(g => g.zone === 'view').length, [...big.matchAll(/class="dvHatch"/g)].length);
+});
+
+test('③ 그리는 순서 — 바탕을 먼저 깔고 칸을 칠한다. 누르는 면(dvHit)은 맨 위에 그대로 있고, 측면 보기는 바뀌지 않는다', () => {
+  const svg = planViewSvg(ROOM);
+  const back = svg.indexOf('class="dvFloorBack"'), zone = svg.indexOf('class="dvZone '), grid = svg.indexOf('class="dvGrid"');
+  assert.ok(back > 0 && back < zone && zone < grid);
+  assert.equal([...svg.matchAll(/class="dvFloorBack"/g)].length, 1);
+  assert.match(svg, /class="dvHit"\/><\/svg>$/);
+  assert.match(svg, /data-cx="[\d.]+" data-oy="[\d.]+" data-s="[\d.e-]+" data-room-w="6000" data-room-d="5000"/);
+  const side = sideViewSvg({ roomD: 5000, ceiling: 2700, screenH: s65.h, bottom: 1000, near: 1800, far: 4500, eye: 1200, nearLimit: 1300 });
+  assert.match(side, /class="dvZone view"/);
+  assert.doesNotMatch(side, /data-b=|dvHatch|dvFloorBack/);
+});
+
+test('④ 색 — 새 색을 만들지 않고 띠와 같은 색 이름표를 쓴다. 바닥은 띠보다 옅고, 범례가 색 칸과 빗금 칸을 설명한다', () => {
+  const css = src('display.css');
+  const a = css.indexOf('/* 바닥 읽힘 색(DEC-234)'), block = css.slice(a, css.indexOf('.dvGrid{', a));
+  assert.ok(a > 0); assert.doesNotMatch(block.slice(block.indexOf('*/')), /#[0-9A-Fa-f]{3,8}\b/, '바닥에 따로 정한 색 값이 있다');
+  for (const v of ['--bdm2', '--warn', '--bdm3', '--danger', '--panel-solid']) assert.ok(block.includes(`var(${v})`), v);
+  assert.ok(a > css.indexOf('.dvZone.view{fill:var(--dv-view)}'), '단계 색은 구역 색 뒤에 와야 이긴다');
+  const floor = Object.fromEntries([...block.matchAll(/\.dvZone\[data-b="(\w+)"\]\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], Number(m[2])]));
+  const band = Object.fromEntries([...css.matchAll(/\.dvBand\.(\w+)\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], Number(m[2])]));
+  const order = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'y1', 'y2', 'o1', 'o2'];
+  for (const k of order) { assert.ok(floor[k] > 0, k); assert.ok(floor[k] < band[k], `${k}: 바닥 ${floor[k]} 은 띠 ${band[k]} 보다 옅어야 한다`); }
+  for (let i = 1; i < 8; i++) assert.ok(floor[order[i]] < floor[order[i - 1]], order[i]);        // 초록은 멀수록 옅다
+  for (let i = 9; i < 12; i++) assert.ok(floor[order[i]] > floor[order[i - 1]], order[i]);       // 주황은 멀수록 진하다
+  assert.match(block, /\.dvHatch\{pointer-events:none\}/);
+  const html = src('display.html');
+  assert.match(html, /<li><i class="c"><\/i>색 칸 = 편한 자리 · 권장 거리 안, 가운데 기준 45° 이내 · 색은 왼쪽 띠와 같은 읽힘 단계/);
+  assert.match(html, /<li><i class="v"><\/i>빗금 칸 = 볼 수 있는 자리 · 권장 거리 안, 45 ~ 60°/);
+  assert.match(html, /<li><i class="o"><\/i>권장 범위 밖/);
+  assert.doesNotMatch(css, /color-mix\(/);
+});

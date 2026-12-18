@@ -69,6 +69,20 @@
 .dvZone.comfort{fill:var(--dv-comfort)}
 .dvZone.view{fill:var(--dv-view)}
 .dvZone.out{fill:var(--dv-out)}
+/* 바닥 읽힘 색(DEC-234) — 상단 보기에서 권장 범위 안의 칸은 왼쪽 띠와 같은 단계(data-b)로 칠한다.
+   띠보다 옅게 깔아 글자와 선이 읽히게 하고, 새 색은 만들지 않는다(띠와 같은 색 이름표에 농도만 준다).
+   45 ~ 60° 의 '볼 수 있는 자리'는 그 위에 빗금(dvHatch)을 덧대어, 거리는 색으로 · 각도는 무늬로 나눠 보인다.
+   측면 보기의 .dvZone.view 는 data-b 가 없으므로 위의 색 그대로다. */
+.dvFloorBack{fill:var(--panel-solid)}
+.dvZone[data-b]{fill:var(--bdm2)}
+.dvZone[data-b="g1"]{fill-opacity:.8}.dvZone[data-b="g2"]{fill-opacity:.72}.dvZone[data-b="g3"]{fill-opacity:.64}.dvZone[data-b="g4"]{fill-opacity:.56}
+.dvZone[data-b="g5"]{fill-opacity:.48}.dvZone[data-b="g6"]{fill-opacity:.4}.dvZone[data-b="g7"]{fill-opacity:.32}.dvZone[data-b="g8"]{fill-opacity:.24}
+.dvZone[data-b^="y"]{fill:var(--warn)}.dvZone[data-b="y1"]{fill-opacity:.24}.dvZone[data-b="y2"]{fill-opacity:.36}
+.dvZone[data-b^="o"]{fill:var(--bdm3)}.dvZone[data-b="o1"]{fill-opacity:.46}.dvZone[data-b="o2"]{fill-opacity:.56}
+.dvZone[data-b^="r"]{fill:var(--danger);fill-opacity:.56}
+.dvHatch{pointer-events:none}
+.dvHatchWash{fill:var(--panel-solid);fill-opacity:.5}
+.dvHatchLine{fill:var(--panel-solid);fill-opacity:.9}
 .dvGrid{fill:none;stroke:var(--panel-solid);stroke-width:.8;opacity:.65}
 .dvScreen{fill:var(--dv-line)}
 .dvScreenFace{fill:var(--accent-tint);stroke:var(--dv-line);stroke-width:1.6}
@@ -178,8 +192,8 @@
 .dcLegend li{display:flex;gap:8px;align-items:center}
 .dcLegend i{flex:none;width:18px;height:12px;border-radius:3px;border:1px solid var(--line);box-sizing:border-box}
 .dcLegend i.band{background:linear-gradient(90deg,var(--bdm2) 0 40%,var(--warn) 40% 55%,var(--bdm3) 55% 70%,var(--danger) 70% 88%,var(--bdm4) 88% 100%)}
-.dcLegend i.c{background:var(--dv-comfort)}
-.dcLegend i.v{background:var(--dv-view)}
+.dcLegend i.c{background:linear-gradient(90deg,var(--bdm2) 0 55%,var(--warn) 55% 78%,var(--bdm3) 78% 100%);opacity:.6}
+.dcLegend i.v{background:repeating-linear-gradient(45deg,var(--bdm2) 0 2.5px,var(--panel-solid) 2.5px 5px);opacity:.6}
 .dcLegend i.o{background:var(--dv-out)}
 .dcLegend i.tick{height:0;border:0;border-top:1.5px dotted var(--dv-line);border-radius:0;opacity:.6}
 .dcLegend i.l45,.dcLegend i.l60{height:0;border:0;border-top:1.5px dashed var(--dv-line);border-radius:0;opacity:.7}

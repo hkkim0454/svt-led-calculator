@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks } from './display-calc.js?v=529';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade } from './display-calc.js?v=530';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -153,8 +153,19 @@ export function planViewSvg(p = {}) {
   const rg = viewRanges({ screenH, near, far, roomW, nearLimit });
   const o = [open(VW, VH, `상단 보기. 방 가로 ${f2(roomW)}m, 깊이 ${f2(roomD)}m. 누르면 그 자리의 거리와 각도를 보여 줍니다`,
     ` data-cx="${n(cx)}" data-oy="${n(oy)}" data-s="${s}" data-room-w="${roomW}" data-room-d="${roomD}"`)];
-  for (const r of rows) for (const u of r.runs) {
-    o.push(rect(X(u.x0), Y(r.d0), (u.x1 - u.x0) * s, (r.d1 - r.d0) * s, `dvZone ${u.zone}`));
+  // 바닥(DEC-234) — 권장 범위 안의 칸은 왼쪽 띠와 같은 읽힘 단계 색으로 칠하고(data-b), 그 가운데
+  //   45 ~ 60° 의 '볼 수 있는 자리'는 빗금을 덧댄다. 단계는 자리 판정과 같이 칸 가운데 거리로 정한다.
+  //   권장 범위 밖은 지금처럼 한 가지 색이다. 빗금 무늬는 이 그림 안에 정의한다(색은 display.css).
+  o.push('<defs><pattern id="dvHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+    + '<rect class="dvHatchWash" width="6" height="6"/><rect class="dvHatchLine" width="1.6" height="6"/></pattern></defs>');
+  o.push(rect(X(-half), Y(0), roomW * s, roomD * s, 'dvFloorBack'));
+  for (const r of rows) {
+    const b = bdmBandGrade((r.d0 + cell / 2) / screenH), step = ` data-b="${b.grade}${b.level}"`;
+    for (const u of r.runs) {
+      const box = [X(u.x0), Y(r.d0), (u.x1 - u.x0) * s, (r.d1 - r.d0) * s];
+      o.push(rect(...box, `dvZone ${u.zone}`, u.zone === 'out' ? '' : step));
+      if (u.zone === 'view') o.push(rect(...box, 'dvHatch', ' fill="url(#dvHatch)"'));
+    }
   }
   // 격자 선 — 칸 경계마다 가는 선
   let g = '';
