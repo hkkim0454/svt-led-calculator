@@ -577,10 +577,11 @@ const PEOPLE = {
   //   반투명은 이미지 자체에 들어 있다(화면에서 opacity 를 더하지 않는다 — 위 실루엣 규칙과 같음).
   'seated-back-01':       { label: '앉은 뒷모습 · 눈높이 1.2 m', kind: 'photo', hMM: 1320, personId: 'seated-back', variantId: '01', file: 'seated-back-01.png', seated: true },
 };
-// 3D 뷰에 세울 인물 키 — 앉은 뒷모습은 3D 에 세우지 않으므로 기본 인물로 바꾼다(정면 뷰 선택값은 그대로 둔다).
-const PERSON_DEFAULT = 'go-youn-jung_01';
+// 기본 인물 — 처음 열었을 때 정면 뷰와 3D 뷰에 서는 사람(DEC-237: 남성 · 캐주얼 정장, 173 cm 실루엣).
+//   앉은 뒷모습은 3D 에 세우지 않으므로 3D 뷰에서는 이 기본 인물로 바꾼다(정면 뷰 선택값은 그대로 둔다).
+const PERSON_DEFAULT = 'silhouette-male-01';
 const person3dKey = () => (PEOPLE[pvPerson] && !PEOPLE[pvPerson].seated) ? pvPerson : PERSON_DEFAULT;
-let pvPerson = 'go-youn-jung_01';  // 현재 선택 인물 키(PEOPLE의 키). 기본값은 목록 첫 항목.
+let pvPerson = PERSON_DEFAULT;     // 현재 선택 인물 키(PEOPLE의 키). 저장하지 않으므로 새로 열면 기본 인물이다.
 const pvPersonImg = {};            // 커스텀 업로드(키=인물키) dataURL. 있으면 내장 이미지 대신 사용(세션 한정).
 // 내장 이미지 경로. photo 항목은 file 필드 사용. 이미지 로드 실패는 콘솔에 파일명 명시(조용한 대체 금지).
 const personBuiltinSrc = p => `img/people/${(PEOPLE[p] && PEOPLE[p].file) || p + '.png'}`;
@@ -959,7 +960,7 @@ function renderPreview() {
 
   const mmL = v => fmt(Math.round(v)) + 'mm';
   const mL = v => fmt(Math.round(v) / 1000, v % 1000 === 0 ? 0 : 3) + ' m';   // m 표기(3.500 m)
-  const person = PEOPLE[pvPerson] || PEOPLE['go-youn-jung_01'];
+  const person = PEOPLE[pvPerson] || PEOPLE[PERSON_DEFAULT];
   const personHMM = person.hMM;   // 선택 인물 키(mm)
   const baseH = num($('#baseHeight').value);
   const mount = Math.min(Math.max(0, baseH), Math.max(0, sH - r.actualH));   // 바닥에서 LED 아래까지(mm)
@@ -3974,7 +3975,7 @@ document.addEventListener('keydown', async e => {
 $('#pvRotateBtn')?.addEventListener('click', () => { svPortrait = !svPortrait; renderAll(); });
 // 사람 선택(실사 3종: 남 정장·남 무대·여). 선택 시 사진·키 라벨(남173/여165)이 바뀐다.
 $('#pvPersonSel')?.addEventListener('change', e => {
-  pvPerson = PEOPLE[e.target.value] ? e.target.value : 'go-youn-jung_01';
+  pvPerson = PEOPLE[e.target.value] ? e.target.value : PERSON_DEFAULT;
   syncPvToggles(); renderPreview();
 });
 // 커스텀 사진 바꾸기/되돌리기(선택 인물별). 있으면 내장 사진으로 되돌리고, 없으면 파일 선택 → 선택 인물 키에 맞춰 표시.
