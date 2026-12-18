@@ -8,44 +8,47 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=505"/>
-<link rel="stylesheet" href="./site-tabs.css?v=505"/>
-<link rel="stylesheet" href="./display.css?v=505"/>
+<link rel="stylesheet" href="./styles.css?v=506"/>
+<link rel="stylesheet" href="./site-tabs.css?v=506"/>
+<link rel="stylesheet" href="./display.css?v=506"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
 
 <div class="wrap">
-  <header class="top">
-    <div class="brandmark">
-      <div class="swatch" aria-hidden="true">
-        <svg class="swatchGrid" viewBox="0 0 46 34" xmlns="http://www.w3.org/2000/svg">
-          <rect x="0"  y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
-          <rect x="12" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
-          <rect x="24" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
-          <rect x="36" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
-          <rect x="0"  y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
-          <rect x="12" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
-          <rect x="24" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
-          <rect x="36" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
-          <rect x="0"  y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
-          <rect x="12" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
-          <rect x="24" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
-          <rect x="36" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
-        </svg>
+  <!-- 머리 띠 — 보조색(짙은 남색) 면. 디자인 요건 R2(docs/DESIGN.md). -->
+  <div class="dcMast">
+    <header class="top">
+      <div class="brandmark">
+        <div class="swatch" aria-hidden="true">
+          <svg class="swatchGrid" viewBox="0 0 46 34" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0"  y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+            <rect x="12" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+            <rect x="24" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+            <rect x="36" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+            <rect x="0"  y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+            <rect x="12" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+            <rect x="24" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+            <rect x="36" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+            <rect x="0"  y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+            <rect x="12" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+            <rect x="24" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+            <rect x="36" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          </svg>
+        </div>
+        <div class="title-block">
+          <h1>Seoul AV Display Calculator</h1>
+          <div class="sub">Viewing distance · angle · mounting height</div>
+        </div>
       </div>
-      <div class="title-block">
-        <h1>Seoul AV Display Calculator</h1>
-        <div class="sub">Viewing distance · angle · mounting height</div>
-      </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- 맨 위 탭 — LED 설계와 디스플레이 계산기는 서로 다른 페이지다(DEC-205). -->
-  <nav class="siteTabs" aria-label="도구 선택">
-    <a href="./index.html">LED 설계</a>
-    <a href="./display.html" class="on" aria-current="page">디스플레이 계산기</a>
-  </nav>
+    <!-- 맨 위 탭 — LED 설계와 디스플레이 계산기는 서로 다른 페이지다(DEC-205). -->
+    <nav class="siteTabs" aria-label="도구 선택">
+      <a href="./index.html">LED 설계</a>
+      <a href="./display.html" class="on" aria-current="page">디스플레이 계산기</a>
+    </nav>
+  </div>
 
   <div class="cols">
     <div class="col-left">
@@ -53,7 +56,7 @@
         <h2><span class="idx">01</span> 공간 · 시청 자리</h2>
         <div class="secHead"><h3>방과 앉는 자리를 입력하세요.</h3><p>화면이 걸리는 벽을 기준으로, 가장 가까운 자리와 가장 먼 자리까지의 거리를 넣습니다.</p></div>
         <div class="dcImport">
-          <button type="button" class="tiny ghost" id="dcImport">LED 설계에서 공간 가져오기</button>
+          <button type="button" class="tiny primary" id="dcImport">LED 설계에서 공간 가져오기</button>
           <span class="dcNote" id="dcImportNote" role="status" aria-live="polite"></span>
         </div>
         <div class="two">
@@ -128,14 +131,14 @@
         </div>
       </div>
 
-      <div class="footnote">
+      <div class="footnote dcFoot">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v505</span>
+        <span class="verTag">화면 버전 v506</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=505"></script>
+<script type="module" src="./display-app.js?v=506"></script>
 </body>
 </html>
