@@ -40,7 +40,7 @@
 .dcPage div.field{display:block;margin-bottom:16px}
 .dcPage div.field .lab{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:7px}
 
-/* ── 색 역할(docs/DESIGN.md, DEC-206) — 바탕 70 : 보조 25 : 포인트 5 ─────────────────────────
+/* ── 색 역할(docs/DESIGN.md, DEC-207) — 바탕 70 : 보조 25 : 포인트 5 ─────────────────────────
    바탕 = 밝은 무채색(--paper · 카드) / 보조 = 짙은 남색 한 계열 / 포인트 = 파랑 한 색.
    이 탭에서만 적용한다(LED 설계 탭은 다음 단계). 색은 아래 이름표로만 쓴다. */
 .dcPage{

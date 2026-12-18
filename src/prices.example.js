@@ -14,6 +14,8 @@ export const PRICES = {
   panels: {
     // 'MP012F': { cost: 0, sell: 0 },
     // 'MM015F': { cost: 0, sell: 0 },
+    // ※ MM015F-S('MM015FS')는 MM015F 와 가격이 같아, 'MM015FS' 줄이 없으면 'MM015F' 단가로 산출합니다.
+    //    따로 넣으려면 'MM015FS': { cost: 0, sell: 0 } 줄을 추가하면 그 값이 우선합니다.
   },
 
   // 2) S-BOX(컨트롤러): 컨트롤러 코드 → { cost, sell } (원/EA). 수량은 산출된 SBOX 대수로 자동.

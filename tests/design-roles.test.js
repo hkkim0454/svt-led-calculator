@@ -1,4 +1,4 @@
-// 디자인 요건(docs/DESIGN.md) — 색 역할 70 : 25 : 5 와 디스플레이 계산기 탭 적용 계약. (DEC-206)
+// 디자인 요건(docs/DESIGN.md) — 색 역할 70 : 25 : 5 와 디스플레이 계산기 탭 적용 계약. (DEC-207)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
