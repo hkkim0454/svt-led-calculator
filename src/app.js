@@ -1,34 +1,35 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=525';
-import { MODELS } from './models.js?v=525';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=526';
+import { MODELS } from './models.js?v=526';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=525';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=526';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=525';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=525';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=526';
+import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=526';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=525';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=525';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=526';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=526';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=525';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=526';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=525';
-import { createViewerGL } from './render3d-gl.js?v=525';
+} from './room-presets.js?v=526';
+import { createViewerGL } from './render3d-gl.js?v=526';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=525';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=525';
-import { normalizeDesign, designsFor } from './room-design.js?v=525';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=525';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=525';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=525';
-import { ledImageFit } from './led-image.js?v=525';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=525';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=525';
-import { steppedValue } from './num-step.js?v=525';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=526';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=526';
+import { normalizeDesign, designsFor } from './room-design.js?v=526';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=526';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=526';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=526';
+import { ledImageFit } from './led-image.js?v=526';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=526';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=526';
+import { steppedValue } from './num-step.js?v=526';
+import { pickStep } from './step-pick.js?v=526';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -5123,28 +5124,48 @@ handleSharedLink();   // 공유 링크(#share=)로 들어온 경우 그 구성�
 //   (같으면 번호가 작은 칸). 그래서 06 을 누르면 06 이, 맨 위에서는 01 이 켜진다.
 (function initStepNav() {
   const nav = $('#stepNav'); if (!nav) return;
+  const pane = document.querySelector('.col-left');
   const cards = () => [...document.querySelectorAll('.card[data-step]')];
+  // 미리보기 고정(DEC-230): 2단 배치에서는 왼쪽 칸(01 · 02)이 표시줄 아래에 붙어 따로 스크롤된다.
+  //   그때는 '마지막으로 움직인 쪽'의 칸을 켠다 — 고르는 규칙은 step-pick.js.
+  const split = () => !!pane && getComputedStyle(pane).position === 'sticky';
+  //   누른 칸은 사용자가 다시 스크롤하기 전까지 켜 둔다(forced) — 두 단의 머리 높이가 같거나 페이지 끝이라
+  //   그 칸이 맨 위까지 올라오지 못해도, 누른 칸과 켜진 칸이 어긋나지 않는다.
+  //   누른 뒤 부드럽게 움직이는 동안의 스크롤은 사용자 것이 아니다 — 스크롤이 0.16초 멎을 때까지 잠근다(locked).
+  let group = 'right', forced = null, locked = false, lockT = 0;
+  const settle = ms => { clearTimeout(lockT); lockT = setTimeout(() => { locked = false; }, ms); };
+  const hold = (g, step) => { group = g; forced = step; locked = true; settle(400); };
   nav.addEventListener('click', e => {
     const b = e.target.closest('[data-stepgo]'); if (!b) return;
     const c = document.querySelector(`.card[data-step="${b.dataset.stepgo}"]`); if (!c) return;
     if (c.tagName === 'DETAILS' && !c.open) c.open = true;   // 접힌 05·08은 펼쳐서 보여 준다
+    if (split() && pane.contains(c)) {                        // 01 · 02 는 왼쪽 칸 안에서만 움직인다(페이지는 그대로)
+      hold('left', c.dataset.step);
+      const cs = getComputedStyle(pane), pr = pane.getBoundingClientRect();
+      pane.scrollTo({ top: pane.scrollTop + c.getBoundingClientRect().top - pr.top - (parseFloat(cs.paddingTop) || 0), behavior: 'smooth' });
+      // 페이지 맨 아래에서는 왼쪽 칸이 위로 밀려 머리가 표시줄 뒤로 들어간다 — 그만큼만 페이지를 올려 준다.
+      const up = pr.top - (parseFloat(cs.top) || 0);
+      if (up < -1) window.scrollBy({ top: up, behavior: 'smooth' });
+      queue(); return;
+    }
+    if (split()) hold('right', c.dataset.step);
     c.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   let raf = 0;
   const mark = () => {
     raf = 0;
-    const top = nav.getBoundingClientRect().bottom;
-    let best = null, bestD = Infinity;
-    for (const c of cards()) {
-      const r = c.getBoundingClientRect();
-      if (r.bottom < top + 60 || r.top > window.innerHeight) continue;   // 화면에 거의 안 보이는 칸은 빼고
-      const d = Math.abs(r.top - top);
-      if (d < bestD - 1) { best = c; bestD = d; }
-    }
-    for (const b of nav.querySelectorAll('[data-stepgo]')) b.classList.toggle('on', b.dataset.stepgo === best?.dataset.step);
+    const navBottom = nav.getBoundingClientRect().bottom;
+    const sp = split(), pr = sp ? pane.getBoundingClientRect() : null;
+    const list = cards().map(c => { const r = c.getBoundingClientRect(); return { step: c.dataset.step, top: r.top, bottom: r.bottom, left: !!pane && pane.contains(c) }; });
+    const best = pickStep(list, { navBottom, viewH: window.innerHeight, split: sp, group,
+      stuck: sp && pr.top <= (parseFloat(getComputedStyle(pane).top) || 0) + 1, paneTop: sp ? pr.top : navBottom });
+    const on = sp && forced ? forced : best;
+    for (const b of nav.querySelectorAll('[data-stepgo]')) b.classList.toggle('on', b.dataset.stepgo === on);
   };
   const queue = () => { if (!raf) raf = requestAnimationFrame(mark); };
-  window.addEventListener('scroll', queue, { passive: true });
+  const moved = g => () => { if (locked) settle(160); else { group = g; forced = null; } queue(); };
+  window.addEventListener('scroll', moved('right'), { passive: true });
+  pane?.addEventListener('scroll', moved('left'), { passive: true });
   window.addEventListener('resize', queue);
   document.addEventListener('toggle', queue, true);   // 05·08 접기/펼치기
   mark();
