@@ -1596,3 +1596,31 @@ button.primary:hover{background:linear-gradient(135deg,#2b62d4,#5f4fe4)}
 #modelList:not(.manage) .mname .newTag{order:2}
 #modelList:not(.manage) .msize{display:block;margin-top:4px;font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #btnManageModels.on{background:var(--seg-on);color:var(--seg-on-ink);border-color:transparent}
+
+/* ── 신호 흐름 한눈에 (DEC-226 · 디자인 개선 대기 목록 5번) ─────────────────────────
+   07 과 08 사이의 구역(#sigFlow). 영상 소스 → 프로세서 → S-Box → LED 네 칸과 화살표 세 개.
+   글자는 src/signal-flow.js 가 만든다(계산 없음). 파랑은 화살표 · 작은 이름표 · ③ 칸 테두리에만 쓴다(넓은 면 없음).
+   구역 폭이 좁으면(휴대폰 등) 네 칸을 세로로 쌓고 화살표를 아래로 돌린다. */
+#sigFlow[hidden]{display:none}
+#sigFlow{container-type:inline-size}
+#sigFlow > h2{color:var(--accent);margin-bottom:6px}
+.sfLead{margin:0 0 14px;font-size:13px;font-weight:500;color:var(--muted);line-height:1.5}
+.sfRow{display:flex;align-items:stretch}
+.sfNode{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--field-fill)}
+.sfNode.key{border:2px solid var(--accent);padding:11px 13px}
+.sfNode.warn{border-color:var(--warn)}
+.sfStep{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--accent)}
+.sfTitle{font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.25;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.sfSub{font-size:12px;color:var(--muted);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.sfLink{flex:0 0 auto;min-width:58px;max-width:132px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:0 9px}
+.sfLinkLab{font-size:11.5px;font-weight:700;color:var(--accent);text-align:center;line-height:1.3}
+.sfLine{display:block;position:relative;width:100%;min-width:40px;height:0;border-top:2px dashed var(--accent)}
+.sfLine::after{content:"";position:absolute;right:-2px;top:-6px;border:5px solid transparent;border-left:8px solid var(--accent);border-right:0}
+@container (max-width:700px){
+  .sfRow{flex-direction:column}
+  .sfNode{flex:none}
+  .sfLink{flex-direction:row;justify-content:flex-start;max-width:none;min-width:0;gap:12px;padding:5px 0 7px 26px}
+  .sfLinkLab{text-align:left}
+  .sfLine{order:-1;flex:0 0 auto;width:0;min-width:0;height:20px;border-top:0;border-left:2px dashed var(--accent)}
+  .sfLine::after{right:auto;left:-6px;top:auto;bottom:-3px;border:5px solid transparent;border-top:8px solid var(--accent);border-bottom:0}
+}
