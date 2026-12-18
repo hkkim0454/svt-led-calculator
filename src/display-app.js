@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=529';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg } from './display-views.js?v=529';
-import { createSeatView } from './display-3d.js?v=529';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=530';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=530';
+import { createSeatView } from './display-3d.js?v=530';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -162,6 +162,8 @@ function renderSeat3d(p) {
   seat3d.update(spec);
   seatCtx = spec ? { p, seat: spec.seat } : null;
   $('#dcMiniPlan').innerHTML = seat3d.ok ? miniPlanSvg(spec) : '';
+  seat3d.onLook(drawMiniLook);
+  drawMiniLook(seat3d.getLook());
   for (const b of $('#dcSeat3dCtl').querySelectorAll('[data-move],[data-preset]')) {
     b.disabled = !seatCtx || !(b.dataset.move ? seatMove(p, spec.seat, b.dataset.move) : seatPreset(p, b.dataset.preset));
   }
@@ -170,6 +172,13 @@ function renderSeat3d(p) {
   const where = sd.picked ? `고른 자리 · 화면에서 ${m2(sd.d)} m${off < 50 ? ' · 가운데' : ` · ${sd.x < 0 ? '왼쪽' : '오른쪽'} ${m2(off)} m`}`
     : `맨 뒷줄 가운데(${m2(sd.d)} m) — 상단 보기나 구석의 작은 평면도에서 자리를 누르거나 아래 버튼으로 옮기면 그 자리에서 봅니다`;
   $('#dcSeat3dWhere').innerHTML = `${esc(where)} · 눈높이 ${m2(spec.camera.y)} m · 화면 가로 <b>${fmt(spec.info.widthAngle)}°</b> · BDM ×${fmt(sd.d / p.screenH, 1)}`;
+}
+
+/** 작은 평면도의 '바라보는 방향' 부채꼴을 지금 시점으로 다시 그린다 — 3D 를 돌릴 때마다 불린다 (DEC-234) */
+function drawMiniLook(look) {
+  const svg = $('#dcMiniPlan svg'), path = svg?.querySelector('.dvMiniLook');
+  if (!path || !seatCtx) return;
+  path.setAttribute('d', look ? lookWedge(seatCtx.seat, look.yaw, look.hfov, Number(svg.dataset.r)) : '');
 }
 
 /** 상단 보기를 누른 점 → 방 좌표(mm). 방 밖이면 null. */

@@ -388,3 +388,27 @@ test('㉒ 화면 계약 — 작은 평면도는 3D 칸 구석에 겹치고, 누�
   assert.match(app, /\$\('#dcMiniPlan'\)\.innerHTML = seat3d\.ok \? miniPlanSvg\(spec\) : '';/);
   assert.match(app, /const next = seatSnap\(seatCtx\.p, \{ x: q\.x, d: q\.y \}\);\n  if \(next\) \{ pick = next; render\(\); \}/);
 });
+
+test('㉓ 작은 평면도의 바라보는 방향 — 자리에서 화각만큼 편 부채꼴, 화면 쪽이 0 · 오른쪽으로 돌면 + (DEC-234)', async () => {
+  const { lookWedge, miniPlanSvg, seatViewSpec } = await import('../src/display-views.js');
+  const seat = { x: 0, d: 4000 }, h = Math.PI / 2;                     // 화각 90°
+  // 화면 쪽(yaw 0): 왼쪽 앞 · 오른쪽 앞 45° 로 편다(y 가 작을수록 화면에 가깝다)
+  assert.equal(lookWedge(seat, 0, h, 1000), 'M0,4000 L-707,3293 A1000,1000 0 0 1 707,3293 Z');
+  // 오른쪽으로 90° 돌면 오른쪽 벽 쪽(+x)을 본다
+  assert.equal(lookWedge(seat, Math.PI / 2, h, 1000), 'M0,4000 L707,3293 A1000,1000 0 0 1 707,4707 Z');
+  // 그릴 수 없는 값
+  for (const bad of [[null, 0, h, 1000], [seat, NaN, h, 1000], [seat, 0, 0, 1000], [seat, 0, Math.PI, 1000], [seat, 0, h, 0]]) assert.equal(lookWedge(...bad), '');
+  // 작은 평면도에는 빈 부채꼴 자리와 반지름(큰 변의 30%)이 들어 있다
+  const svg = miniPlanSvg(seatViewSpec(P));
+  assert.match(svg, /<clipPath id="dvMiniClip"><rect x="-2550" y="0" width="5100" height="5000"\/><\/clipPath><path class="dvMiniLook" clip-path="url\(#dvMiniClip\)" d=""\/>/);
+  assert.match(svg, /data-r="1530"/);                                    // 5,100 × 0.3
+});
+
+test('㉔ 화면 계약 — 3D 를 돌릴 때마다 작은 평면도의 방향 부채꼴이 따라 돈다 (DEC-234)', () => {
+  const app = read('../src/display-app.js'), g3 = read('../src/display-3d.js'), css = read('../src/display.css');
+  assert.match(g3, /renderer\.render\(scene, camera\);\n    lookFn\?\.\(getLook\(\)\);/);
+  assert.match(g3, /hfov: 2 \* Math\.atan\(Math\.tan\(FOV \/ 2 \* DEG\) \* camera\.aspect\)/);
+  assert.match(app, /seat3d\.onLook\(drawMiniLook\);\n  drawMiniLook\(seat3d\.getLook\(\)\);/);
+  assert.match(app, /lookWedge\(seatCtx\.seat, look\.yaw, look\.hfov, Number\(svg\.dataset\.r\)\)/);
+  assert.match(css, /\.dvMiniLook\{/);
+});
