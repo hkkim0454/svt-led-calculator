@@ -116,6 +116,8 @@
 .dcSeat3d canvas:active{cursor:grabbing}
 .dcSeat3dBar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;font-size:13px;color:var(--ink-2)}
 .dcSeat3dBar .tiny{margin:0}
+.dcSeat3dActs{display:flex;align-items:center;gap:10px;flex:none}
+.dcSeat3dChk{display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
 .dcSeat3dNo{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px}
 /* 고른 자리 · 범례 */
 .dcPick{border:1px solid var(--line);border-radius:var(--r-inner);background:var(--panel-solid);padding:12px 14px;font-size:13px;line-height:1.7;color:var(--ink)}
