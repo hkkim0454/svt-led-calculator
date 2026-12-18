@@ -33,6 +33,7 @@
   --accent:#007AFF;
   --accent-2:#0057D8;
   --accent-tint:rgba(0,122,255,.12);
+  --grp-band:rgba(0,122,255,.085);   /* 구분 제목 띠(.grpTitle) 바탕 — 시안 B(DEC-213) */
 
   /* semantic */
   --warn:#C7590A;
@@ -84,6 +85,7 @@
     --accent:#0A84FF;
     --accent-2:#409CFF;
     --accent-tint:rgba(10,132,255,.22);
+    --grp-band:rgba(10,132,255,.16);
 
     --warn:#FF9F0A;
     --warn-tint:rgba(255,159,10,.18);
@@ -1457,12 +1459,14 @@ header.top{
 .secHead h3{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.25;color:var(--ink)}
 .secHead p{margin:5px 0 0;font-size:13px;font-weight:500;color:var(--muted);line-height:1.5}
 .vpSectionHead .secHead{margin:2px 0 0}
-/* 01 입력 묶음 제목 */
-.grpTitle{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:13px;font-weight:800;color:var(--ink)}
+/* 01 입력 묶음 제목 — 옅은 파랑 띠 + 왼쪽 파란 선으로 구역 머리를 또렷하게 한다(오너 선택 '시안 B', DEC-213).
+   두 탭(LED 설계 · 디스플레이 계산기)이 함께 쓴다. 띠 색은 --grp-band 한 곳에서 정한다. */
+.grpTitle{display:flex;align-items:center;gap:8px;margin:20px 0 12px;padding:9px 12px;font-size:14.5px;font-weight:800;color:var(--ink);
+  background:var(--grp-band);border-left:4px solid var(--accent);border-radius:4px 11px 11px 4px}
 .grpTitle b{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;
   background:var(--accent);color:#fff;font:700 12px var(--mono)}
-.grpTitle span{font-size:12px;font-weight:500;color:var(--muted)}
-.secHead + .grpTitle{margin-top:4px}
+.grpTitle span{font-size:12.5px;font-weight:500;color:var(--muted)}
+.secHead + .grpTitle{margin-top:6px}
 /* 02 모델 — 고른 모델은 파란 테두리 + 초록 점 */
 .modelRow{position:relative}
 .modelRow::after{content:"";position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:rgba(118,118,128,.28)}
