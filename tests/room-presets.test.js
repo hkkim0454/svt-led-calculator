@@ -363,7 +363,12 @@ test('사람 자리 — LED 옆 빈 곳에 서고 가구와 겹치지 않는다'
 test('사람 자리 — 정면 뷰와 같은 쪽(LED 왼쪽)에 먼저 선다', () => {
   // 정면 뷰는 사람을 LED 왼쪽 모서리 바깥에 세운다. 3D 도 같은 쪽이어야 뷰를 바꿔도 사람이 건너뛰지 않는다(오너 요청 2026-10-19).
   const appSrc = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(appSrc, /const personX = Math\.max\(px\(150\), Lx - px\(500\)\);/, '정면 뷰 사람 자리가 바뀌었다 — 3D 와 다시 맞출 것');
+  // 서 있는 인물은 LED 왼쪽 그대로다. 앉은 뒷모습(DEC-218)만 LED 가운데 앞에 앉는데, 그 인물은 3D 목록에 없고
+  //   3D 는 기본 인물을 세우므로 '뷰를 바꿔도 같은 쪽' 계약과 어긋나지 않는다(검사를 의도적으로 고침, docs/audit.md DEC-218).
+  assert.match(appSrc, /const personX = person\.seated \? Lx \+ Lw \/ 2\s*:\s*Math\.max\(px\(150\), Lx - px\(500\)\);/, '정면 뷰 사람 자리가 바뀌었다 — 3D 와 다시 맞출 것');
+  assert.match(appSrc, /'seated-back-01': +\{[^}]*seated: true \}/);
+  assert.match(appSrc, /Object\.entries\(PEOPLE\)\.filter\(\(\[, v\]\) => !v\.seated\)/, '3D 인물 목록에서 앉은 뒷모습을 빼야 한다');
+  assert.match(appSrc, /const who = PEOPLE\[person3dKey\(\)\];/, '3D 는 앉은 뒷모습 대신 기본 인물을 세워야 한다');
   const W = 10000, D = 8500;
   const led = { x: 3000, y: 1000, w: 4000, h: 2200, z: 60 };
   for (const design of ['corporateMeeting', 'executiveBoardroom', null]) {

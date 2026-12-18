@@ -3,8 +3,8 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo } from './display-calc.js?v=513';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText } from './display-views.js?v=513';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm } from './display-calc.js?v=518';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml } from './display-views.js?v=518';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -52,6 +52,7 @@ function currentScreen() {
 }
 
 function render() {
+  drawnSig = fieldSig();
   for (const [id, kind] of [['#dcKindSignage', 'signage'], ['#dcKindInch', 'inch'], ['#dcKindLed', 'led']]) {
     $(id).hidden = $('#dcKind').value !== kind;
   }
@@ -113,18 +114,21 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, ceiling, eye }) 
   $('#dcSide').innerHTML = sideViewSvg(p);
   $('#dcFront').innerHTML = frontViewSvg(p);
   $('#dcPlan').innerHTML = planViewSvg(p);
+  $('#dcBdm').innerHTML = bdmTableHtml({ screenH: scr.h, roomD, near, far });
   const info = pick ? seatInfo({ ...pick, screenW: scr.w, screenH: scr.h }) : null;
   $('#dcPickClear').hidden = !info;
   if (!info) {
     $('#dcPick').innerHTML = '<b>고른 자리</b><div class="dcPickEmpty">도면에서 자리를 누르면 거리와 각도를 보여 줍니다.</div>';
     return;
   }
-  const z = zoneText(info.zone), off = Math.abs(info.offset);
+  const z = zoneText(info.zone), off = Math.abs(info.offset), bdm = seatBdm({ d: info.distance, screenH: scr.h });
   const where = off < 50 ? '화면 가운데 줄' : `가운데에서 ${info.offset < 0 ? '왼쪽' : '오른쪽'}으로 <b>${m2(off)} m</b>`;
   $('#dcPick').innerHTML = `<b>고른 자리</b> <span class="dcTag ${z.tone}">${esc(z.label)}</span>`
     + `<div>화면에서 <b>${m2(info.distance)} m</b> · ${where}</div>`
     + `<div>가운데 기준 각도 <b>${fmt(info.offAxis)}°</b></div>`
-    + `<div>화면 가로가 차지하는 각도 <b>${fmt(info.widthAngle)}°</b></div>`;
+    + `<div>화면 가로가 차지하는 각도 <b>${fmt(info.widthAngle)}°</b></div>`
+    + (bdm ? `<div>BDM <b>×${fmt(bdm.multiple, 1)}</b> · 화면 세로의 ${fmt(bdm.multiple, 1)}배 거리</div>`
+      + `<div>읽히는 글자: 화면 세로의 <b>${fmt(bdm.ehPercent, 1)}%</b> 이상(%EH)</div>` : '');
 }
 
 /** 상단 보기를 누른 점 → 방 좌표(mm). 방 밖이면 null. */
@@ -202,9 +206,13 @@ $('#dcModel').innerHTML = STANDALONE.map(m =>
   `<option value="${esc(m.modelCode)}">${esc(m.model)} · ${inchOf(m)}인치</option>`).join('');
 $('#dcModel').value = (STANDALONE.find(m => inchOf(m) === 65) || STANDALONE[0])?.modelCode || '';
 restoreState();
+// 'change' 는 칸에서 포커스가 빠질 때 다시 온다. 값이 마지막으로 그린 때와 같으면 다시 그리지 않는다 —
+//   숫자를 넣고 바로 상단 보기를 누르면, 누르는 사이에 도면이 새로 그려져 첫 클릭이 사라지던 문제(DEC-220).
+const fieldSig = () => FIELDS.map(id => $('#' + id).value).join('|');
+let drawnSig = null;
 for (const id of FIELDS) {
   $('#' + id).addEventListener('input', () => { saveState(); render(); });
-  $('#' + id).addEventListener('change', () => { saveState(); render(); });
+  $('#' + id).addEventListener('change', () => { if (fieldSig() === drawnSig) return; saveState(); render(); });
 }
 $('#dcImport').addEventListener('click', importFromLed);
 $('#dcApplyLed').addEventListener('click', applyLedScreen);

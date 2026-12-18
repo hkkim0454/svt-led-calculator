@@ -1,4 +1,4 @@
-// theory.js — '기술 근거' 탭(theory.html). (DEC-216)
+// theory.js — '기술 근거' 탭(theory.html). (DEC-221)
 // ─────────────────────────────────────────────────────────────────────────────
 // 이 페이지는 계산을 하지 않는다. 표준 · 사내 기준(1~7절, 10절)은 theory.html 에 글로 적혀 있고,
 //   8 · 9절의 '이 도구가 실제로 쓰는 값'만 여기서 **계산 모듈의 상수를 그대로 읽어** 채운다.
@@ -8,14 +8,14 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=513';
-import { MODELS } from './models.js?v=513';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=513';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=513';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=513';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=513';
-import { VIEW_RULES as DC_RULES } from './display-calc.js?v=513';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=513';
+} from './engine.js?v=518';
+import { MODELS } from './models.js?v=518';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=518';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=518';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=518';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=518';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=518';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=518';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -99,6 +99,10 @@ export function theoryValues() {
     // 8-10: 권장 크기 V1 계수
     thRecParams: Object.keys(rp).map(k => [
       ROOM_LABELS[k] || k, `벽 폭 × ${rp[k].ratio.toFixed(2)}`, `화면 세로 × ${rp[k].bdm}`,
+    ]),
+    // 8-10: 디스플레이 계산기 상단 보기의 BDM 기준선(DEC-216) — 판정 기준이 아닌 보조 표시
+    thBdmGuides: BDM_GUIDES.map(g => [
+      g.name + (g.key ? ' · 판정 기준과 같은 선' : ''), `${g.eh}%`, `화면 세로 × ${2 * g.eh}`,
     ]),
     // 8-14: 삼성 실측과 이 도구의 계산 대조
     thVerify: [

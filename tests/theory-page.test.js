@@ -1,4 +1,4 @@
-// theory-page.test.js — '기술 근거' 탭(theory.html · theory.js) 계약. (DEC-216)
+// theory-page.test.js — '기술 근거' 탭(theory.html · theory.js) 계약. (DEC-221)
 //   ① 세 페이지의 맨 위 탭 · 화면 버전 ② 코드 값이 계산 모듈 상수와 같음 ③ 표의 숫자를 공식으로 다시 계산
 //   ④ 삼성 실측 대조 ⑤ 가격 · 고객 정보 없음 ⑥ 단계 바로가기와 카드 짝
 import { test } from 'node:test';
@@ -8,7 +8,7 @@ import { theoryValues, rowsHtml, SAMSUNG_REFERENCE, SERIES_LABELS } from '../src
 import { WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS } from '../src/engine.js';
 import { RECOMMEND_PARAMS, READABILITY_LIMIT } from '../src/led-recommend.js';
 import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K } from '../src/model-recommend.js';
-import { VIEW_RULES as DC } from '../src/display-calc.js';
+import { VIEW_RULES as DC, BDM_GUIDES } from '../src/display-calc.js';
 import { VIEW_RULES as SEAT, SEATED_EYE_MM } from '../src/viewangle.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -64,6 +64,9 @@ test('② 코드 값 — 화면에 채우는 숫자가 계산 모듈의 상수 �
     assert.equal(num(rows.thSeries[i][2]) / 100, SPARE_RATES[s], s);
   }
   assert.equal(rows.thRecParams.length, Object.keys(RECOMMEND_PARAMS).length);
+  assert.deepEqual(rows.thBdmGuides.map(r => num(r[1])), BDM_GUIDES.map(g => g.eh));
+  assert.deepEqual(rows.thBdmGuides.map(r => num(r[2])), BDM_GUIDES.map(g => g.eh * 2));
+  assert.equal(rows.thBdmGuides.filter(r => /판정 기준과 같은 선/.test(r[0])).length, 1);
   // HTML 의 data-k 는 모두 값이 있고, 표 자리(tbody id)도 모두 있다
   const keys = new Set([...html.matchAll(/data-k="([a-zA-Z0-9]+)"/g)].map(m => m[1]));
   assert.ok(keys.size >= 30);
@@ -77,9 +80,13 @@ test('③ 표의 숫자 — 공식으로 다시 계산한 값과 같다', () => 
   const arcmin = Math.PI / 180 / 60;
   assert.equal(Math.round(1 / Math.tan(arcmin)), 3438);
   assert.equal(Math.round(Math.atan(1 / 200) / arcmin), 17, 'BDM 200 → 약 17분각');
-  // 피치 × 3.44
-  for (const [p, d] of tableRows('thPitchTable').map(r => [num(r[0]), num(r[1])])) {
-    assert.ok(Math.abs(p * 3.438 - d) <= 0.051, `P${p}: ${d}`);
+  // 피치 × 3.44 · PPI = 25.4 ÷ 피치 · 콘텐츠 1/2 · 1/3 은 거리 × 2 · × 3
+  const pitch = tableRows('thPitchTable');
+  assert.equal(pitch.length, 7);
+  for (const r of pitch) {
+    const p = num(r[0]), k = 1 / Math.tan(arcmin) / 1000;
+    assert.ok(Math.abs(25.4 / p - num(r[1])) <= 0.006, `P${p} PPI: ${r[1]}`);
+    [1, 2, 3].forEach((m, i) => assert.ok(Math.abs(p * k * m - num(r[2 + i])) <= 0.051, `P${p} × ${m}: ${r[2 + i]}`));
   }
   // BDM · ADM 조견표: 화면 세로 × 4 · 5 · 6 · 3,438/1,080 · 3,438/2,160
   const f = [4, 5, 6, 3438 / 1080, 3438 / 2160];
@@ -89,17 +96,32 @@ test('③ 표의 숫자 — 공식으로 다시 계산한 값과 같다', () => 
     const ih = num(r[1]) / 1000;
     f.forEach((k, i) => assert.ok(Math.abs(ih * k - num(r[2 + i])) <= 0.006, `${r[0]} 칸 ${i}: ${r[2 + i]}`));
   }
-  // THX 1.2 · SMPTE 1.626 × 대각
+  // 시야각 표: 각 줄의 계수(data-f)가 그 각도의 기하와 맞고, 칸 값 = 대각 × 계수
+  //   16:9 화면에서 가로 각도 θ 로 보이는 거리 = (대각 × 16/√337 ÷ 2) ÷ tan(θ/2)
+  const byAngle = deg => 8 / Math.hypot(16, 9) / Math.tan(deg / 2 * Math.PI / 180);
+  const fovRows = [...html.match(/<table id="thFovTable">[\s\S]*?<\/table>/)[0].matchAll(/<tr data-f="([\d.]+)"><td class="name">[^<]*?(\d+)°/g)]
+    .map(m => [Number(m[1]), Number(m[2])]);
+  assert.deepEqual(fovRows.map(r => r[1]), [40, 28, 30]);
+  for (const [k, a] of fovRows) assert.ok(Math.abs(byAngle(a) - k) <= 0.005, `${a}°: 계수 ${k} (${byAngle(a).toFixed(3)})`);
   const fov = tableRows('thFovTable');
   const inches = [32, 43, 50, 55, 65, 75, 85, 98, 115];
-  [1.2, 1.626].forEach((k, j) => inches.forEach((inch, i) => {
+  fovRows.forEach(([k], j) => inches.forEach((inch, i) => {
     assert.ok(Math.abs(inch * 0.0254 * k - num(fov[j][1 + i])) <= 0.006, `${k} × ${inch}": ${fov[j][1 + i]}`);
   }));
+  // 115인치 예: 유효 화면 2,546 × 1,432 mm · 4K 피치 0.663 mm · 대각 × 0.78 / 1.17 / 1.2 / 1.56
+  const d115 = 115 * 25.4, w115 = d115 * 16 / Math.hypot(16, 9);
+  assert.equal(Math.round(w115), 2546);
+  assert.equal(Math.round(d115 * 9 / Math.hypot(16, 9)), 1432);
+  assert.equal((w115 / 3840).toFixed(3), '0.663');
+  assert.ok(Math.abs(w115 / 3840 / Math.tan(arcmin) / 1000 - 2.28) < 0.01, '4K 픽셀 거리 2.28 m');
+  assert.ok(Math.abs(d115 / 1000 * 1.17 - 3.42) < 0.01);
   // 필요한 PPI = 25.4 × 3,438 / 거리(mm)
   const ppi = tableRows('thPpiTable')[0].slice(1).map(num);
-  [1.5, 3, 4.5, 6, 9, 12, 15, 18, 30].forEach((d, i) => {
+  const dist = [1.5, 3, 4.5, 5, 6, 9, 12, 15, 18, 30];
+  assert.equal(ppi.length, dist.length);
+  dist.forEach((d, i) => {
     const v = 25.4 / Math.tan(arcmin) / (d * 1000);
-    assert.ok(Math.abs(v - ppi[i]) <= (v >= 10 ? 0.5 : 0.05), `${d} m: ${ppi[i]} (${v.toFixed(2)})`);
+    assert.ok(Math.abs(v - ppi[i]) <= 0.051, `${d} m: ${ppi[i]} (${v.toFixed(2)})`);
   });
   // 가독성: 25 mm 글자
   assert.equal(Math.round(Math.atan(25 / 4500) / arcmin * 10) / 10, 19.1);
@@ -127,6 +149,10 @@ test('⑤ 공개 화면 — 사내 자료의 가격과 고객 · 현장 이름�
   const all = html + read('../src/theory.js') + read('../src/theory.css');
   for (const bad of ['만원', '설계가', 'VAT', '단가', 'SDR', '로비']) assert.ok(!all.includes(bad), bad);
   assert.match(html, /가격 정보와 고객 · 현장 이름은 이 화면에 싣지 않습니다/);
+  // 출처를 확인하지 못한 값은 기준으로 싣지 않는다: THX 36°(대각 × 1.34) · 16K ÷ 84.375 는 '쓰지 않음' 맥락에서만
+  assert.doesNotMatch(html, /36°|× 1\.34/);
+  assert.match(html, /SMPTE 의 직접 권고 문서는 확인되지 않습니다/);
+  assert.match(html, /'16K 기준 인치 ÷ 84\.375' 식의 근거를 확인하지 못했습니다/);
 });
 
 test('⑥ 단계 바로가기 열 개와 카드 열 개가 짝을 이루고, 공용 부품을 쓴다', () => {

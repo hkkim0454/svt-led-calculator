@@ -79,7 +79,7 @@ src/engine.js   순수 계산 함수 (DOM 없음). 브라우저·Node 공용 ESM
 src/models.js   모델 데이터. 삼성 도구에서 관측한 실측치. weight/maxPower=null은 데이터시트 필요.
 src/app.js      UI 컨트롤러. 계산은 반드시 engine.js를 호출(중복 구현 금지).
 src/index.html  마크업. src/styles.css.
-src/theory.html '기술 근거' 탭(읽기 전용, DEC-216). 표준 · 사내 기준은 글로 적고, 08 · 09절의 도구 값은
+src/theory.html '기술 근거' 탭(읽기 전용, DEC-221). 표준 · 사내 기준은 글로 적고, 08 · 09절의 도구 값은
                 src/theory.js 가 계산 모듈 상수를 직접 읽어 채운다. 계산 규칙을 바꾸면 이 화면의 설명 문장도 함께 확인한다.
 
 3D(아이소메트릭) 미리보기 — 03 카드의 '3D 뷰'. 스펙 계산은 하지 않고 engine 결과를 좌표로만 바꾼다.

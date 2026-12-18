@@ -4,12 +4,13 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo } from './display-calc.js?v=513';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=518';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
 const f2 = mm => (mm / 1000).toFixed(2);                      // 치수 글자(m)
 const fm = mm => String(Math.round(mm / 10) / 100);           // 폭 글자(m, 뒤의 0 은 뺀다)
+const fx = v => String(Math.round(v * 10) / 10);              // 배수 글자(소수 한 자리, 뒤의 0 은 뺀다)
 const txt = (x, y, s, cls = 'dvDim', anchor = 'middle') =>
   `<text x="${n(x)}" y="${n(y)}" text-anchor="${anchor}" class="${cls}">${s}</text>`;
 const line = (x1, y1, x2, y2, cls) => `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" class="${cls}"/>`;
@@ -63,7 +64,35 @@ export function sideViewSvg(p = {}) {
 }
 
 /**
- * 전면 보기 — 화면이 걸린 벽을 정면에서 본 모습. 화면 크기 · 눈높이.
+ * 앉은 사람 뒷모습(화면을 보는 쪽 뒤에서 본 모습)과 의자 — 실제 치수(mm)로 그린다. (DEC-217)
+ *   머리 폭 156 · 높이 210, 어깨 폭 450(눈 아래 230), 좌판 높이 450, 등받이 높이 800. 눈 위치 = 입력한 앉은 눈높이.
+ * @param {number} x 사람 가운데(px)  @param {number} eye 눈높이(mm)  @param {(h:number)=>number} Y 높이(mm) → px  @param {number} s px/mm
+ */
+function seatedBack(x, eye, Y, s) {
+  const X = mm => x + mm * s, sh = eye - 230, seat = 450;
+  const body = `M${n(X(-55))} ${n(Y(eye - 95))}V${n(Y(sh + 35))}`
+    + `Q${n(X(-55))} ${n(Y(sh + 15))} ${n(X(-150))} ${n(Y(sh + 5))}`
+    + `Q${n(X(-225))} ${n(Y(sh - 10))} ${n(X(-225))} ${n(Y(sh - 80))}`
+    + `L${n(X(-195))} ${n(Y(seat))}H${n(X(195))}L${n(X(225))} ${n(Y(sh - 80))}`
+    + `Q${n(X(225))} ${n(Y(sh - 10))} ${n(X(150))} ${n(Y(sh + 5))}`
+    + `Q${n(X(55))} ${n(Y(sh + 15))} ${n(X(55))} ${n(Y(sh + 35))}V${n(Y(eye - 95))}Z`;
+  const back = `M${n(X(-240))} ${n(Y(seat - 20))}V${n(Y(760))}Q${n(X(-240))} ${n(Y(800))} ${n(X(-200))} ${n(Y(800))}`
+    + `H${n(X(200))}Q${n(X(240))} ${n(Y(800))} ${n(X(240))} ${n(Y(760))}V${n(Y(seat - 20))}Z`;
+  const legs = `M${n(X(-220))} ${n(Y(seat - 20))}V${n(Y(0))}M${n(X(220))} ${n(Y(seat - 20))}V${n(Y(0))}`;
+  return `<g class="dvViewer"><path class="dvBackBody" d="${body}"/>`
+    + `<ellipse class="dvBackBody" cx="${n(x)}" cy="${n(Y(eye + 15))}" rx="${n(78 * s)}" ry="${n(105 * s)}"/>`
+    + `<path class="dvBackChair" d="${back}"/><path class="dvChair" d="${legs}"/></g>`;
+}
+
+/** 전면 보기에 앉히는 사람 — 맨 앞줄 가운데 셋(간격 700mm). 방 벽(의자 반폭 240mm)을 넘는 자리는 뺀다. 그림용 값이다. */
+export const VIEWER_PITCH = 700;
+export function frontViewers(roomW) {
+  const half = (Number(roomW) || 0) / 2;
+  return [-VIEWER_PITCH, 0, VIEWER_PITCH].filter(x => Math.abs(x) + 240 <= half);
+}
+
+/**
+ * 전면 보기 — 화면이 걸린 벽을 정면에서 본 모습. 화면 크기 · 눈높이 · 맨 앞줄에 앉은 사람 뒷모습(DEC-217).
  * @param {object} p { roomW, ceiling, screenW, screenH, bottom, eye } mm
  */
 export function frontViewSvg(p = {}) {
@@ -77,6 +106,7 @@ export function frontViewSvg(p = {}) {
   const o = [open(VW, VH, `전면 보기. 화면 가로 ${f2(screenW)}m, 세로 ${f2(screenH)}m, 방 가로 ${f2(roomW)}m`)];
   o.push(rect(x0, Y(ceiling), roomW * s, ceiling * s, 'dvRoom wall'));
   o.push(rect(sx0, Y(top), screenW * s, screenH * s, 'dvScreenFace'));
+  for (const vx of frontViewers(roomW)) o.push(seatedBack(cx + vx * s, eye, Y, s));
   o.push(line(x0, Y(eye), x1, Y(eye), 'dvEye'), txt(x1 - 5, Y(eye) - 5, `눈 ${f2(eye)}`, 'dvDim key', 'end'));
   o.push(line(sx0, Y(hMax) - 8, sx1, Y(hMax) - 8, 'dvDimLine'), txt(cx, Y(hMax) - 13, f2(screenW)));
   let hy = Y(bottom + screenH / 2) + 4;                       // 화면 세로 글자 — 눈높이 선과 겹치면 위로 비킨다
@@ -95,7 +125,7 @@ export function frontViewSvg(p = {}) {
  */
 export function planViewSvg(p = {}) {
   const { roomW, roomD, screenW, screenH, near, far, seatSpan, pick } = p;
-  const R = VIEW_RULES, VW = 560, VMAX = 480, L = 50, Rm = 54, Tm = 30, B = 36;
+  const R = VIEW_RULES, VW = 600, VMAX = 480, L = 50, Rm = 86, Tm = 30, B = 36;
   const depth = Math.max(roomD, far);
   const s = Math.min((VW - L - Rm) / roomW, (VMAX - Tm - B) / depth);
   const VH = Math.round(Tm + B + depth * s);
@@ -121,6 +151,17 @@ export function planViewSvg(p = {}) {
   }
   o.push(rect(X(-half), Y(0), roomW * s, roomD * s, 'dvRoom plan'));
   o.push(rect(X(-screenW / 2), Y(0) - 3, screenW * s, 6, 'dvScreen', ' rx="2"'));
+  // BDM 기준선(DEC-216) — 화면 세로 × 4 · 5 · 6 · 8. 방 안에 드는 선만 긋고, 이름은 선 위 왼쪽에 적는다.
+  //   이름표(선 위 3~15px)가 맨 앞줄 · 맨 뒷줄의 글자(줄 위 이름 ~ 줄 아래 17px 의 끝자리 각도)와 겹치면 생략한다.
+  //   오른쪽 여백의 거리 · %EH 와 옆의 수치 표에는 그대로 남는다.
+  const guides = bdmGuides({ screenH, roomD }).filter(g => g.inRoom);
+  const side = [];                                             // 오른쪽 여백 글자 — [y, 큰 글자, 작은 글자, class]
+  for (const g of guides) {
+    o.push(line(X(-half), Y(g.d), X(half), Y(g.d), `dvBdm ${g.id}${g.key ? ' key' : ''}`));   // 색은 기준마다 다르다(DEC-219)
+    const crowded = [near, far].some(d => Y(g.d) > Y(d) - 14 && Y(g.d) < Y(d) + 36);
+    if (!crowded) o.push(txt(X(-half) + 6, Y(g.d) - 5, `BDM ×${fx(g.factor)} ${g.short}`, `dvBdmLbl ${g.id}${g.key ? ' key' : ''}`, 'start'));
+    side.push([Y(g.d), f2(g.d), `${g.eh}% EH`, `dvBdmDim ${g.id}${g.key ? ' key' : ''}`]);
+  }
   // 맨 앞줄 · 맨 뒷줄
   const end = Math.min(half, Math.max(0, seatSpan) / 2);
   const rowsInfo = [['맨 앞줄', near, rg.front, true], ['맨 뒷줄', far, rg.back, false]];
@@ -128,18 +169,31 @@ export function planViewSvg(p = {}) {
     const a = Math.atan(end / d) * DEG, warn = judged && a > R.maxSideAngle;
     o.push(line(X(-half), Y(d), X(half), Y(d), 'dvRow'));
     o.push(txt(X(0), Y(d) - 6, `${name} · ±${fm(w.comfort)} / ±${fm(w.view)} m`, 'dvLabel'));
-    o.push(txt(X(half) + 7, Y(d) + 4, f2(d), 'dvDim key', 'start'));
+    side.push([Y(d), f2(d), `BDM ×${fx(d / screenH)}`, 'dvDim key']);
     if (end > 0) for (const sgn of [-1, 1]) {
       const px = X(sgn * end), tx = Math.max(X(-half) + 13, Math.min(X(half) - 13, px));
       o.push(`<circle class="dvSeat${warn ? ' warn' : ''}" cx="${n(px)}" cy="${n(Y(d))}" r="4.5"/>`);
       o.push(txt(tx, Y(d) + 17, `${Math.round(a)}°`, `dvLabel${warn ? ' warn' : ''}`));
     }
   }
+  // 오른쪽 여백 — 거리(m)와 BDM 배수 두 줄. 위에서부터 겹치지 않게 아래로 비켜 놓는다.
+  side.sort((a, b) => a[0] - b[0]);
+  let low = -Infinity;
+  for (const [y, big, small, cls] of side) {
+    const ty = Math.max(y + 4, low + 28);
+    low = ty;
+    o.push(txt(X(half) + 7, ty, big, cls, 'start'), txt(X(half) + 7, ty + 13, small, 'dvDimSub', 'start'));
+  }
   o.push(txt(X(-half) - 7, Y(roomD / 2) + 4, f2(roomD), 'dvDim', 'end'));
   o.push(line(X(-half), Y(depth) + 10, X(half), Y(depth) + 10, 'dvDimLine'), txt(X(0), Y(depth) + 25, f2(roomW)));
-  if (pick && seatInfo({ ...pick, screenW, screenH })) {
-    o.push(line(X(0), Y(0), X(pick.x), Y(pick.d), 'dvPickLine'));
-    o.push(`<circle class="dvPick" cx="${n(X(pick.x))}" cy="${n(Y(pick.d))}" r="6.5"/>`);
+  const info = pick ? seatInfo({ ...pick, screenW, screenH }) : null;
+  if (info) {
+    // 시야 부채꼴(DEC-220) — 고른 자리에서 화면 양 끝까지. 각도는 '고른 자리'의 화면 가로 각도(seatInfo)와 같은 값이다.
+    const px = X(pick.x), py = Y(pick.d);
+    o.push(`<path class="dvCone" d="M${n(px)} ${n(py)}L${n(X(-screenW / 2))} ${n(Y(0))}H${n(X(screenW / 2))}Z"/>`);
+    o.push(line(X(0), Y(0), px, py, 'dvPickLine'));
+    o.push(`<circle class="dvPick" cx="${n(px)}" cy="${n(py)}" r="6.5"/>`);
+    o.push(txt(px, py - 12, `${Math.round(info.widthAngle)}°`, 'dvConeLbl'));
   }
   o.push(rect(X(-half), Y(0), roomW * s, roomD * s, 'dvHit'));
   o.push('</svg>');
@@ -155,4 +209,22 @@ export function zoneText(zone) {
     far: { tone: 'out', label: '권장 범위 밖 · 너무 멉니다' },
     side: { tone: 'out', label: '권장 범위 밖 · 너무 비스듬합니다' },
   })[zone] || { tone: 'out', label: '권장 범위 밖' };
+}
+
+/**
+ * 상단 보기 옆의 BDM 수치 표(DEC-216) — 기준선 네 줄 + 맨 앞줄 · 맨 뒷줄. 글자(HTML)만 만든다.
+ * @param {object} p { screenH, roomD, near, far } mm
+ */
+export function bdmTableHtml({ screenH, roomD, near, far } = {}) {
+  const gs = bdmGuides({ screenH, roomD });
+  if (!gs.length) return '';
+  const row = (cls, a, b, c, d) => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
+  const body = gs.map(g => row(`${g.id}${g.key ? ' key' : ''}${g.inRoom ? '' : ' out'}`,
+    `<i class="dcBdmSw"></i>BDM ${g.eh}%`, `×${fx(g.factor)}`, `${f2(g.d)} m${g.inRoom ? '' : ' · 방 밖'}`, g.name));
+  const seat = [['맨 앞줄', near], ['맨 뒷줄', far]].filter(([, d]) => d > 0)
+    .map(([k, d]) => row('seat', k, `×${fx(d / screenH)}`, `${f2(d)} m`, `글자 ≥ 화면 세로의 ${fx(d / (screenH * 2))}%`));
+  return `<table class="dcBdm"><caption>BDM 시청거리 · 화면 세로 ${f2(screenH)} m</caption>`
+    + '<thead><tr><th scope="col">기준</th><th scope="col">배수</th><th scope="col">거리</th><th scope="col">뜻</th></tr></thead>'
+    + `<tbody>${body.join('')}${seat.join('')}</tbody></table>`
+    + `<div class="dcBdmNote">FV = 화면 세로 × 200 × %EH. %EH 는 글자 높이가 화면 세로에서 차지하는 비율입니다.</div>`;
 }
