@@ -15,8 +15,8 @@
 //   따라서 콘솔의 **운용자 쪽은 +Z**이고, 모니터 화면은 그쪽을 바라봐야 한다.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { FURNITURE_CONTRACTS } from './furniture-contracts.js?v=530';
-import { panelSize } from './monitors.js?v=530';
+import { FURNITURE_CONTRACTS } from './furniture-contracts.js?v=531';
+import { panelSize } from './monitors.js?v=531';
 
 const DEG = Math.PI / 180;
 

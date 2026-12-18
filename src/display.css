@@ -163,6 +163,7 @@
 .dvMiniScr{fill:var(--ink)}
 .dvMiniCh{fill:var(--muted);opacity:.45}
 .dvMiniCone{fill:var(--accent);opacity:.18;stroke:var(--accent);stroke-width:1;vector-effect:non-scaling-stroke}
+.dvMiniLook{fill:var(--ink);fill-opacity:.2;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.2;vector-effect:non-scaling-stroke}
 .dvMiniMe{fill:var(--accent);stroke:var(--panel-solid);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .dcSeat3dNo{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px}
 /* 고른 자리 · 범례 */

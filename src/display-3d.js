@@ -118,7 +118,8 @@ function disposeTree(obj) {
 /**
  * 3D 보기를 만든다. WebGL 을 쓸 수 없으면 host 에 안내 글을 넣고 ok:false 를 돌려준다.
  * @param {HTMLElement} host  캔버스를 넣을 칸
- * @returns {{ok:boolean, update:(spec:object)=>void, reset:()=>void, setPeople:(mode:string)=>void, tilt:(deg:number)=>void}}
+ * @returns {{ok:boolean, update:(spec:object)=>void, reset:()=>void, setPeople:(mode:string)=>void, tilt:(deg:number)=>void,
+ *   getLook:()=>({yaw:number,hfov:number}|null), onLook:(fn:Function)=>void}}
  */
 export function createSeatView(host) {
   let renderer;
@@ -126,7 +127,7 @@ export function createSeatView(host) {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   } catch {
     host.innerHTML = '<div class="dcSeat3dNo">이 브라우저에서는 3D 를 그릴 수 없습니다(WebGL 꺼짐).</div>';
-    return { ok: false, update() {}, reset() {}, setPeople() {}, tilt() {} };
+    return { ok: false, update() {}, reset() {}, setPeople() {}, tilt() {}, getLook() { return null; }, onLook() {} };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
@@ -135,7 +136,9 @@ export function createSeatView(host) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 5, 6); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 200);
   const world = new THREE.Group(); scene.add(world);
-  let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', last = null;
+  let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', last = null, lookFn = null;
+  // 지금 바라보는 방향(평면) — yaw: 화면 쪽(−z)이 0, 오른쪽(+x)으로 돌면 +(라디안) · hfov: 가로 화각(라디안). (DEC-235)
+  const getLook = () => (base ? { yaw: base.yaw + look.yaw * DEG, hfov: 2 * Math.atan(Math.tan(FOV / 2 * DEG) * camera.aspect) } : null);
 
   const draw = () => {
     if (!base) return;
@@ -143,6 +146,7 @@ export function createSeatView(host) {
     const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     camera.lookAt(camera.position.clone().add(dir));
     renderer.render(scene, camera);
+    lookFn?.(getLook());
   };
   const size = () => {
     const w = host.clientWidth || 640, h = Math.round(Math.min(560, w * 9 / 16));
@@ -236,5 +240,5 @@ export function createSeatView(host) {
   // 고개를 위아래로 deg 만큼 돌린다(버튼용). 한계 ±55° 안에서만.
   function tilt(deg) { look.pitch += deg; clampLook(); draw(); }
 
-  return { ok: true, update, setPeople, tilt, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
+  return { ok: true, update, setPeople, tilt, getLook, onLook(fn) { lookFn = fn; }, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
 }

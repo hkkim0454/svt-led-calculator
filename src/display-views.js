@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade } from './display-calc.js?v=530';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade } from './display-calc.js?v=531';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -395,7 +395,26 @@ export function miniPlanSvg(spec) {
   o.push(`<polygon class="dvMiniCone" points="${n1(me.x)},${n1(me.d)} ${n1(-sw / 2)},0 ${n1(sw / 2)},0"/>`);
   for (const c of spec.chairs) if (!c.own) o.push(`<rect class="dvMiniCh" x="${n1(c.x - 230)}" y="${n1(c.z - 230)}" width="460" height="460" rx="60"/>`);
   o.push(`<rect class="dvMiniScr" x="${n1(-sw / 2)}" y="${n1(-pad * 0.45)}" width="${n1(sw)}" height="${n1(pad * 0.45)}"/>`);
+  // 바라보는 방향 — 3D 를 돌릴 때마다 lookWedge() 로 채운다. 방 밖으로 나간 부분은 잘라 낸다 (DEC-235)
+  o.push(`<clipPath id="dvMiniClip"><rect x="${n1(-W / 2)}" y="0" width="${n1(W)}" height="${n1(D)}"/></clipPath>`);
+  o.push(`<path class="dvMiniLook" clip-path="url(#dvMiniClip)" d=""/>`);
   o.push(`<circle class="dvMiniMe" cx="${n1(me.x)}" cy="${n1(me.d)}" r="${n1(big * 0.035)}"/>`);
-  return `<svg class="dcMiniSvg" viewBox="${n1(-W / 2 - pad)} ${n1(-pad)} ${n1(W + pad * 2)} ${n1(D + pad * 2)}" role="img" `
+  return `<svg class="dcMiniSvg" data-r="${n1(big * 0.3)}" viewBox="${n1(-W / 2 - pad)} ${n1(-pad)} ${n1(W + pad * 2)} ${n1(D + pad * 2)}" role="img" `
     + `aria-label="작은 평면도 — 누르면 그 자리로 옮겨 앉습니다">${o.join('')}</svg>`;
+}
+
+/**
+ * 작은 평면도의 '바라보는 방향' 부채꼴 — 자리에서 반지름 r 만큼, 가로 화각 hfov 를 yaw 방향으로 편다.
+ *   평면 좌표는 x 오른쪽 · y 화면에서 먼 쪽이므로 방향 θ 는 (sin θ, −cos θ). yaw 0 = 화면 쪽. (DEC-235)
+ * @param {{x:number,d:number}} seat  mm
+ * @param {number} yaw   라디안
+ * @param {number} hfov  라디안(0 초과 π 미만)
+ * @param {number} r     mm
+ * @returns {string} SVG path d ('' = 그릴 수 없음)
+ */
+export function lookWedge(seat, yaw, hfov, r) {
+  if (!seat || !Number.isFinite(yaw) || !(hfov > 0 && hfov < Math.PI) || !(r > 0)) return '';
+  const pt = t => `${Math.round(seat.x + r * Math.sin(t))},${Math.round(seat.d - r * Math.cos(t))}`;
+  const R = Math.round(r);
+  return `M${Math.round(seat.x)},${Math.round(seat.d)} L${pt(yaw - hfov / 2)} A${R},${R} 0 0 1 ${pt(yaw + hfov / 2)} Z`;
 }
