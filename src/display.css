@@ -1,0 +1,41 @@
+/* display.css — '디스플레이 계산기' 탭 전용. 색 · 글꼴 · 카드는 styles.css 의 값을 그대로 쓴다. (DEC-205) */
+.dcPage select{width:100%;font-family:var(--sans);font-size:14px;font-weight:600;padding:11px 13px;
+  border:1px solid transparent;border-radius:var(--r-field);background:var(--field-fill);color:var(--ink)}
+.dcPage select:focus{outline:none;box-shadow:0 0 0 4px var(--accent-tint)}
+.dcRange{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.dcRange i{font-style:normal;color:var(--muted);font-weight:700}
+.dcImport{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}
+.dcImport .dcNote{font-size:12px;color:var(--muted);line-height:1.45}
+
+/* 보기 판정 */
+.dcVerdictHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 14px}
+.dcScore{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--muted)}
+.dcScore b{font-size:22px;color:var(--ink)}
+.dcChecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.dcCheck{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;
+  background:var(--panel-solid);border:1px solid var(--line);min-width:0}
+.dcCheck.ok{border-color:var(--vp-ok-border);background:linear-gradient(0deg,var(--vp-ok-tint),var(--vp-ok-tint)),var(--panel-solid)}
+.dcCheck.warn{border-color:var(--vp-cond-border);background:linear-gradient(0deg,var(--vp-cond-tint),var(--vp-cond-tint)),var(--panel-solid)}
+.dcPill{flex:none;padding:5px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:800;line-height:1;white-space:nowrap}
+.dcCheck.ok .dcPill{background:var(--vp-ok);color:#fff}
+.dcCheck.warn .dcPill{background:var(--vp-cond);color:#fff}
+.dcCheckTxt{min-width:0}
+.dcCheckTxt b{display:block;font-size:14px;font-weight:800;color:var(--ink);line-height:1.35}
+.dcCheckTxt span{display:block;margin-top:3px;font-size:12px;color:var(--ink-2);line-height:1.5;overflow-wrap:anywhere}
+
+/* 결과 요약 */
+.dcMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border-radius:16px;overflow:hidden;
+  background:var(--line);border:1px solid var(--line);margin:0 0 14px}
+.dcSummary{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.dcSummary li{display:flex;gap:10px;font-size:14px;line-height:1.55;color:var(--ink)}
+.dcSummary li i{flex:none;font-style:normal;font-family:var(--mono);font-weight:700;color:var(--accent)}
+.dcRules{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6}
+
+@media(max-width:900px){
+  .dcChecks{grid-template-columns:1fr}
+  .dcMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* 칸 묶음이 label 이 아닐 때(시청 범위)도 같은 간격 · 같은 이름표 모양 */
+.dcPage div.field{display:block;margin-bottom:16px}
+.dcPage div.field .lab{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:7px}
