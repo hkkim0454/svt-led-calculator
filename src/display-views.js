@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade } from './display-calc.js?v=531';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade } from './display-calc.js?v=532';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -19,14 +19,26 @@ const rect = (x, y, w, h, cls, extra = '') =>
 const open = (w, h, label, extra = '') =>
   `<svg class="dvSvg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" preserveAspectRatio="xMidYMid meet"${extra}>`;
 
-/** 앉은 사람(화면 쪽 = 왼쪽을 본다)과 의자. ex · eyeY 는 눈의 위치(px), s 는 px/mm. */
-function seated(ex, eyeY, floorY, s) {
-  const r = Math.max(3.2, 105 * s), X = mm => ex + mm * s, Y = mm => floorY - mm * s;
-  const hipY = Math.min(Y(470), floorY - 4), neckY = Math.min(eyeY + r + 1, hipY - 2);
-  return `<path class="dvChair" d="M${n(X(-240))} ${n(hipY + 2)}H${n(X(250))}L${n(X(290))} ${n(Math.min(Y(930), hipY - 6))}`
-    + `M${n(X(-200))} ${n(hipY + 2)}V${n(floorY)}M${n(X(230))} ${n(hipY + 2)}V${n(floorY)}"/>`
-    + `<path class="dvPerson" d="M${n(X(40))} ${n(neckY)}L${n(X(130))} ${n(hipY)}H${n(X(-300))}V${n(floorY)}"/>`
-    + `<circle class="dvHead" cx="${n(ex)}" cy="${n(eyeY)}" r="${n(r)}"/>`;
+/**
+ * 앉은 사람의 옆모습(화면 쪽 = 왼쪽을 본다)과 의자 — 실제 치수(mm)로 그린 채운 그림이다. (DEC-236)
+ *   눈은 시선이 모이는 점(ex · eyeY)이고 머리는 그 뒤에 있다. 좌판 높이 450, 무릎은 눈에서 450 앞, 등받이 위끝 920.
+ *   앉은 눈높이가 낮게 들어와도 몸이 뒤집히지 않게 좌판 높이를 눈높이에 맞춰 낮춘다.
+ * @param {number} ex 눈의 가로 위치(px)  @param {number} eyeY 눈의 세로 위치(px)  @param {number} floorY 바닥(px)
+ * @param {number} s px/mm  @param {string} [tone] 'far' 면 맨 뒷줄(옅게)
+ */
+function seated(ex, eyeY, floorY, s, tone = '') {
+  const E = Math.max(700, (floorY - eyeY) / s), seat = Math.min(450, E - 560), lap = seat + 165;
+  const X = mm => n(ex + mm * s), Y = mm => n(floorY - mm * s);
+  const chair = `M${X(-320)} ${Y(seat)}H${X(270)}M${X(255)} ${Y(seat)}L${X(320)} ${Y(seat + 470)}`
+    + `M${X(-285)} ${Y(seat)}V${Y(0)}M${X(245)} ${Y(seat)}V${Y(0)}`;
+  const body = `M${X(45)} ${Y(E - 95)}L${X(-15)} ${Y(E - 195)}Q${X(-50)} ${Y(E - 420)} ${X(-10)} ${Y(lap)}`
+    + `L${X(-385)} ${Y(lap - 10)}Q${X(-455)} ${Y(lap - 15)} ${X(-452)} ${Y(seat + 30)}L${X(-432)} ${Y(70)}`
+    + `L${X(-570)} ${Y(45)}Q${X(-590)} ${Y(0)} ${X(-565)} ${Y(0)}H${X(-325)}V${Y(seat + 12)}H${X(200)}`
+    + `Q${X(255)} ${Y(seat + 20)} ${X(245)} ${Y(seat + 150)}L${X(195)} ${Y(E - 235)}Q${X(188)} ${Y(E - 125)} ${X(120)} ${Y(E - 100)}Z`;
+  const arm = `M${X(85)} ${Y(E - 215)}L${X(105)} ${Y(lap + 95)}L${X(-190)} ${Y(lap + 25)}`;
+  return `<g class="dvSitter${tone ? ` ${tone}` : ''}"><path class="dvChair" d="${chair}"/><path class="dvPerson" d="${body}"/>`
+    + `<path class="dvArm" d="${arm}"/>`
+    + `<ellipse class="dvHead" cx="${X(78)}" cy="${Y(E + 12)}" rx="${n(Math.max(3, 92 * s))}" ry="${n(Math.max(3.4, 108 * s))}"/></g>`;
 }
 
 /**
@@ -51,7 +63,7 @@ export function sideViewSvg(p = {}) {
     o.push(line(X(d), Y(eye), X(0) + 5, Y(top), cls), line(X(d), Y(eye), X(0) + 5, Y(bottom), cls));
   }
   o.push(rect(X(0), Y(top), 5, screenH * s, 'dvScreen'));
-  o.push(seated(X(far), Y(eye), floorY, s), seated(X(near), Y(eye), floorY, s));
+  o.push(seated(X(far), Y(eye), floorY, s, 'far'), seated(X(near), Y(eye), floorY, s));
   o.push(txt(X(near) - Math.max(16, (X(near) - X(0)) * 0.3), Y(eye) - 7, `${Math.round(lookUp)}°`, 'dvAngle'));
   const yb = Y(bottom) + 4, yt = Math.min(Y(top) + 4, yb - 12);
   o.push(txt(X(0) - 6, yt, f2(top), 'dvDim', 'end'), txt(X(0) - 6, yb, f2(bottom), 'dvDim', 'end'));
@@ -143,7 +155,7 @@ export function rowEndAngles({ roomW, seatSpan, near, far } = {}) {
  */
 export function planViewSvg(p = {}) {
   const { roomW, roomD, screenW, screenH, near, far, seatSpan, pick, nearLimit } = p;
-  const R = VIEW_RULES, VW = 600, VMAX = 480, L = 68, Rm = 86, Tm = 30, B = 36;   // L = 읽힘 띠 + 거리 눈금 자리(DEC-231)
+  const R = VIEW_RULES, VW = 600, VMAX = 480, L = 80, Rm = 86, Tm = 30, B = 36;   // L = 읽힘 띠 + 거리 눈금(단위 m 포함) 자리(DEC-231 · DEC-236)
   const depth = Math.max(roomD, far);
   const s = Math.min((VW - L - Rm) / roomW, (VMAX - Tm - B) / depth);
   const VH = Math.round(Tm + B + depth * s);
@@ -216,15 +228,15 @@ export function planViewSvg(p = {}) {
   // 읽힘 띠(DEC-231) — 왼쪽 세로축. 화면에서 방 끝까지를 BDM 배수 0.5 단위로 나눠 좋은 쪽 → 나쁜 쪽으로 색을 바꾼다.
   //   눈금은 정수 배수(×1 · ×2 …)마다 화면에서의 거리(m)를 적고, 같은 높이에 바닥을 가로지르는 가는 점선을 긋는다.
   //   바닥 색(편한 자리 · 볼 수 있는 자리 · 권장 범위 밖)은 그대로다 — 띠는 읽힘, 바닥은 좋은 좌석을 보인다.
-  const bx = X(-half) - 18, bw = 14, tx0 = bx - 4;
+  const bx = X(-half) - 18, bw = 14, tx0 = bx - 4, nx0 = tx0 - 12;   // nx0 = 거리 숫자의 오른쪽 끝(그 뒤에 단위 m)
   o.push(rect(bx, Y(0), bw, roomD * s, 'dvBandBack'));
   for (const b of bdmBands({ screenH, roomD })) o.push(rect(bx, Y(b.d0), bw, (b.d1 - b.d0) * s, `dvBand ${b.grade}${b.level}`));
   o.push(rect(bx, Y(0), bw, roomD * s, 'dvBandFrame'));
   for (const t of bdmTicks({ screenH, roomD, minGap: 27 / s, endGap: 34 / s })) {
     o.push(line(bx, Y(t.d), X(half), Y(t.d), 'dvBandTick'));
-    o.push(txt(tx0, Y(t.d) + 2, f2(t.d), 'dvBandDim', 'end'), txt(tx0, Y(t.d) + 13, `×${t.multiple}`, 'dvDimSub', 'end'));
+    o.push(txt(nx0, Y(t.d) + 2, f2(t.d), 'dvBandDim', 'end'), txt(tx0, Y(t.d) + 2, 'm', 'dvBandUnit', 'end'), txt(tx0, Y(t.d) + 13, `×${t.multiple}`, 'dvDimSub', 'end'));
   }
-  o.push(txt(tx0, Y(roomD) - 7, f2(roomD), 'dvBandDim', 'end'), txt(tx0, Y(roomD) + 4, '방 끝', 'dvDimSub', 'end'));
+  o.push(txt(nx0, Y(roomD) - 7, f2(roomD), 'dvBandDim', 'end'), txt(tx0, Y(roomD) - 7, 'm', 'dvBandUnit', 'end'), txt(tx0, Y(roomD) + 4, '방 끝', 'dvDimSub', 'end'));
   o.push(line(X(-half), Y(depth) + 10, X(half), Y(depth) + 10, 'dvDimLine'), txt(X(0), Y(depth) + 25, f2(roomW)));
   const info = pick ? seatInfo({ ...pick, screenW, screenH, nearLimit }) : null;
   if (info) {

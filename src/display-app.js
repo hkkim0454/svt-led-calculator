@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=531';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=531';
-import { createSeatView } from './display-3d.js?v=531';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=532';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=532';
+import { createSeatView } from './display-3d.js?v=532';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -229,7 +229,15 @@ function importFromLed() {
   const hasD = Number(s.spaceD) > 0;                       // LED 설계에서 깊이를 비워 두었으면(자동) 지금 값을 그대로 둔다
   if (hasD) $('#dcRoomD').value = String(Number(s.spaceD) / 1000);
   note.textContent = `가져왔습니다: 가로 ${m2(s.spaceW)} m${hasD ? ` · 깊이 ${m2(s.spaceD)} m` : ''} · 천장 ${m2(s.spaceH)} m · 하단 ${fmt(s.baseHeight || 0)} mm`;
+  // 공간을 가져오면 LED 설계에서 구성한 화면도 함께 적용한다(DEC-236, 오너 지시 '같이 연동되게').
+  //   저장된 화면이 없으면 공간만 가져오고 02 칸은 건드리지 않는다. 화면만 따로 적용하는 버튼은 그대로 있다.
+  if (hasLedScreen()) { applyLedScreen(); note.textContent += ' · 구성한 화면도 함께 적용했습니다'; return; }
   saveState(); render();
+}
+
+/** 이 브라우저에 LED 설계에서 구성한 화면(크기)이 저장되어 있는가. */
+function hasLedScreen() {
+  try { const s = JSON.parse(localStorage.getItem(LED_SCREEN_KEY) || 'null'); return !!s && Number(s.w) > 0 && Number(s.h) > 0; } catch { return false; }
 }
 
 /** LED 설계 탭에서 지금 구성한 화면(실제 설치 크기 · 하단 높이)을 02 칸에 넣는다. LED 설계의 값은 읽기만 한다. */
