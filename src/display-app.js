@@ -3,8 +3,8 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo } from './display-calc.js?v=508';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText } from './display-views.js?v=508';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo } from './display-calc.js?v=509';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText } from './display-views.js?v=509';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -15,11 +15,13 @@ const m2 = mm => fmt(mm / 1000, 2);
 
 const STATE_KEY = 'svtled_display_v1';     // 이 탭의 입력값(새로 고쳐도 남게)
 const LED_LAST_KEY = 'svtled_last_v1';     // LED 설계의 마지막 상태 — **읽기만** 한다
+const LED_SCREEN_KEY = 'svtled_last_screen_v1';   // LED 설계가 적어 둔 '지금 구성한 화면' 요약 — **읽기만** 한다(DEC-211)
 const FIELDS = ['dcRoomW', 'dcRoomD', 'dcCeiling', 'dcNear', 'dcFar', 'dcEye', 'dcSeatSpan', 'dcKind', 'dcModel',
   'dcInches', 'dcAspect', 'dcLedW', 'dcLedH', 'dcBottom'];
 
 const STANDALONE = SIGNAGE_MODELS.filter(m => m.category === 'standalone_signage'
   && m.physical.widthMm != null && m.physical.heightMm != null);
+let applied = null;                         // LED 설계에서 가져온 화면 { kind, name, cols, rows, w, h } — 크기를 손으로 바꾸면 이름표만 사라진다
 let pick = null;                            // 상단 보기에서 고른 자리 { x, d } (mm). 저장하지 않는다.
 const inchOf = m => (m.model && /(\d+)/.test(m.model)) ? parseInt(m.model.match(/(\d+)/)[1], 10)
   : (m.display?.screenSizeCm != null ? Math.round(m.display.screenSizeCm / 2.54) : null);
@@ -41,6 +43,11 @@ function currentScreen() {
   }
   const w = num($('#dcLedW').value), h = num($('#dcLedH').value);
   if (!(w > 0 && h > 0)) return null;
+  const a = (applied && applied.w === w && applied.h === h) ? applied : null;   // 가져온 크기 그대로일 때만 이름을 보인다
+  if (a) {
+    return { w, h, inch: diagonalInches(w, h), kindLabel: a.kind === 'signage' ? '사이니지' : 'LED',
+      title: `${a.name} ${fmt(a.cols)} × ${fmt(a.rows)} · ${fmt(w)} × ${fmt(h)} mm`, res: null };
+  }
   return { w, h, inch: diagonalInches(w, h), kindLabel: 'LED', title: `LED ${fmt(w)} × ${fmt(h)} mm`, res: null };
 }
 
@@ -133,12 +140,16 @@ function pickFromEvent(e) {
 }
 
 function saveState() {
-  try { localStorage.setItem(STATE_KEY, JSON.stringify(Object.fromEntries(FIELDS.map(id => [id, $('#' + id).value])))); } catch { /* 비공개 창 */ }
+  try { localStorage.setItem(STATE_KEY, JSON.stringify({ ...Object.fromEntries(FIELDS.map(id => [id, $('#' + id).value])), _applied: applied })); } catch { /* 비공개 창 */ }
 }
 function restoreState() {
   try {
     const s = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
     if (!s || typeof s !== 'object') return;
+    const a = s._applied;
+    if (a && typeof a.name === 'string' && Number(a.w) > 0 && Number(a.h) > 0) {
+      applied = { kind: a.kind === 'signage' ? 'signage' : 'led', name: a.name, cols: Number(a.cols) || 1, rows: Number(a.rows) || 1, w: Number(a.w), h: Number(a.h) };
+    }
     for (const id of FIELDS) {
       const el = $('#' + id);
       if (!el || typeof s[id] !== 'string') continue;
@@ -166,6 +177,27 @@ function importFromLed() {
   saveState(); render();
 }
 
+/** LED 설계 탭에서 지금 구성한 화면(실제 설치 크기 · 하단 높이)을 02 칸에 넣는다. LED 설계의 값은 읽기만 한다. */
+function applyLedScreen() {
+  const note = $('#dcApplyNote');
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(LED_SCREEN_KEY) || 'null'); } catch { s = null; }
+  if (!s || !(Number(s.w) > 0) || !(Number(s.h) > 0)) {
+    note.textContent = '이 브라우저에 LED 설계에서 구성한 화면이 없습니다. LED 설계 탭을 한 번 열어 주세요.';
+    return;
+  }
+  // 캐비닛 크기에 소수가 있어(예: 806.4mm) 0.1mm 까지 그대로 넣는다 — 반올림해서 크기를 바꾸지 않는다.
+  const w = Math.round(Number(s.w) * 10) / 10, h = Math.round(Number(s.h) * 10) / 10;
+  const kind = s.kind === 'signage' ? 'signage' : 'led';
+  applied = { kind, name: String(s.name || (kind === 'led' ? 'LED' : '사이니지')), cols: Number(s.cols) || 1, rows: Number(s.rows) || 1, w, h };
+  $('#dcKind').value = 'led';
+  $('#dcLedW').value = String(w); $('#dcLedH').value = String(h);
+  if (Number(s.baseHeight) >= 0) $('#dcBottom').value = String(Math.round(Number(s.baseHeight)));
+  note.textContent = `적용했습니다: ${applied.name} ${fmt(applied.cols)} × ${fmt(applied.rows)} · ${fmt(w, 1)} × ${fmt(h, 1)} mm`
+    + `${Number(s.pitch) > 0 ? ` · 피치 ${s.pitch} mm` : ''} · 하단 ${fmt(s.baseHeight || 0)} mm`;
+  saveState(); render();
+}
+
 $('#dcModel').innerHTML = STANDALONE.map(m =>
   `<option value="${esc(m.modelCode)}">${esc(m.model)} · ${inchOf(m)}인치</option>`).join('');
 $('#dcModel').value = (STANDALONE.find(m => inchOf(m) === 65) || STANDALONE[0])?.modelCode || '';
@@ -175,6 +207,7 @@ for (const id of FIELDS) {
   $('#' + id).addEventListener('change', () => { saveState(); render(); });
 }
 $('#dcImport').addEventListener('click', importFromLed);
+$('#dcApplyLed').addEventListener('click', applyLedScreen);
 
 // 단계 바로가기 — LED 설계 탭(app.js initStepNav)과 같은 규칙: 누르면 그 카드로 가고, 화면 위쪽에 가장 가까운 카드를 켠다.
 (function initStepNav() {
