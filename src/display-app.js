@@ -3,8 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm } from './display-calc.js?v=518';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml } from './display-views.js?v=518';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm } from './display-calc.js?v=521';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec } from './display-views.js?v=521';
+import { createSeatView } from './display-3d.js?v=521';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -115,6 +116,7 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, ceiling, eye }) 
   $('#dcFront').innerHTML = frontViewSvg(p);
   $('#dcPlan').innerHTML = planViewSvg(p);
   $('#dcBdm').innerHTML = bdmTableHtml({ screenH: scr.h, roomD, near, far });
+  renderSeat3d(p);
   const info = pick ? seatInfo({ ...pick, screenW: scr.w, screenH: scr.h }) : null;
   $('#dcPickClear').hidden = !info;
   if (!info) {
@@ -129,6 +131,19 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, ceiling, eye }) 
     + `<div>화면 가로가 차지하는 각도 <b>${fmt(info.widthAngle)}°</b></div>`
     + (bdm ? `<div>BDM <b>×${fmt(bdm.multiple, 1)}</b> · 화면 세로의 ${fmt(bdm.multiple, 1)}배 거리</div>`
       + `<div>읽히는 글자: 화면 세로의 <b>${fmt(bdm.ehPercent, 1)}%</b> 이상(%EH)</div>` : '');
+}
+
+/** 자리에서 본 모습(3D) — 3D 는 처음 그릴 때 한 번만 만든다(DEC-221). */
+let seat3d = null;
+function renderSeat3d(p) {
+  const spec = seatViewSpec(p);
+  if (!seat3d) seat3d = createSeatView($('#dcSeat3d'));
+  seat3d.update(spec);
+  if (!spec) { $('#dcSeat3dWhere').textContent = ''; return; }
+  const sd = spec.seat, off = Math.abs(sd.x);
+  const where = sd.picked ? `고른 자리 · 화면에서 ${m2(sd.d)} m${off < 50 ? ' · 가운데' : ` · ${sd.x < 0 ? '왼쪽' : '오른쪽'} ${m2(off)} m`}`
+    : `맨 뒷줄 가운데(${m2(sd.d)} m) — 상단 보기에서 자리를 누르면 그 자리에서 봅니다`;
+  $('#dcSeat3dWhere').innerHTML = `${esc(where)} · 눈높이 ${m2(spec.camera.y)} m · 화면 가로 <b>${fmt(spec.info.widthAngle)}°</b> · BDM ×${fmt(sd.d / p.screenH, 1)}`;
 }
 
 /** 상단 보기를 누른 점 → 방 좌표(mm). 방 밖이면 null. */
@@ -244,4 +259,6 @@ $('#dcApplyLed').addEventListener('click', applyLedScreen);
 })();
 $('#dcPlan').addEventListener('click', e => { const p = pickFromEvent(e); if (p) { pick = p; render(); } });
 $('#dcPickClear').addEventListener('click', () => { pick = null; render(); });
+$('#dcSeat3dReset').addEventListener('click', () => seat3d?.reset());
+$('#dcSeat3dPeople').addEventListener('change', e => seat3d?.setPeople(e.target.checked));
 render();

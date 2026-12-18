@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=518"/>
-<link rel="stylesheet" href="./site-tabs.css?v=518"/>
-<link rel="stylesheet" href="./display.css?v=518"/>
+<link rel="stylesheet" href="./styles.css?v=521"/>
+<link rel="stylesheet" href="./site-tabs.css?v=521"/>
+<link rel="stylesheet" href="./display.css?v=521"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -41,7 +41,7 @@
     </div>
   </header>
 
-  <!-- 맨 위 탭 — LED 설계 · 디스플레이 계산기 · 기술 근거는 서로 다른 페이지다(DEC-205 · DEC-221). -->
+  <!-- 맨 위 탭 — LED 설계 · 디스플레이 계산기 · 기술 근거는 서로 다른 페이지다(DEC-205 · DEC-224). -->
   <nav class="siteTabs" aria-label="도구 선택">
     <a href="./index.html">LED 설계</a>
     <a href="./display.html" class="on" aria-current="page">디스플레이 계산기</a>
@@ -165,6 +165,11 @@
               </div>
             </div>
           </section>
+          <section class="dcView" aria-labelledby="dcSeat3dT">
+            <div class="grpTitle" id="dcSeat3dT"><b>4</b>자리에서 본 모습<span>고른 자리의 앉은 눈높이에서 본 3D · 화면 글자는 화면 세로의 4 · 3 · 2.5 · 2%(%EH) · 다른 자리에는 앉은 관객 · 끌어서 둘러보기</span></div>
+            <div class="dcSeat3dBar"><span id="dcSeat3dWhere" aria-live="polite"></span><span class="dcSeat3dActs"><label class="dcSeat3dChk"><input type="checkbox" id="dcSeat3dPeople" checked/> 앉은 관객</label><button type="button" class="tiny" id="dcSeat3dReset">처음 시점</button></span></div>
+            <div class="dcSeat3d" id="dcSeat3d"></div>
+          </section>
           <div class="notice warn" id="dcViewNote" role="status" hidden></div>
         </div>
       </div>
@@ -188,12 +193,12 @@
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v518</span>
+        <span class="verTag">화면 버전 v521</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=518"></script>
+<script type="module" src="./display-app.js?v=521"></script>
 </body>
 </html>

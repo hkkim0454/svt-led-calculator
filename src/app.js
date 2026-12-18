@@ -1,32 +1,32 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=518';
-import { MODELS } from './models.js?v=518';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=521';
+import { MODELS } from './models.js?v=521';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=518';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=521';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=518';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=518';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=521';
+import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=521';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=518';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=518';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=521';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=521';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=518';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=521';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=518';
-import { createViewerGL } from './render3d-gl.js?v=518';
+} from './room-presets.js?v=521';
+import { createViewerGL } from './render3d-gl.js?v=521';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=518';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=518';
-import { normalizeDesign, designsFor } from './room-design.js?v=518';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=518';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=518';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=518';
-import { ledImageFit } from './led-image.js?v=518';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=518';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=521';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=521';
+import { normalizeDesign, designsFor } from './room-design.js?v=521';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=521';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=521';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=521';
+import { ledImageFit } from './led-image.js?v=521';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=521';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -90,6 +90,9 @@ const pickDefaultId = list => (list.find(m => m.id === DEFAULT_MODEL_ID)?.id) ??
 
 let models = defaultModels();
 let selectedId = pickDefaultId(models);
+// 02 모델 목록의 '관리' 모드(DEC-222). 끄면 타일, 켜면 ▲▼ · 편집 · 삭제가 있는 줄 목록이다.
+// 화면을 보는 방식일 뿐이라 저장하지 않는다 — 새로 열면 늘 타일로 시작한다.
+let modelManage = false;
 let mode = 'ledsize';  // 기본 = 자동 채움(LED 설치 크기, 비우면 벽면). 'manual' = 배열 직접 지정.
 let editingId = null;
 let signalMode = 'off'; // 'off' | 'fhd' | 'uhd' — signal-region overlay on the preview
@@ -447,23 +450,29 @@ function mountSignageDocsButton() {
   anchor.after(b);
 }
 
+// 타일에 쓰는 캐비닛 치수 — 끝자리 0은 생략한다(960.0 → "960", 337.5 는 그대로).
+const fmtDim = n => (n != null && isFinite(n)) ? n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) : '—';
+
 function renderModelList() {
   const el = $('#modelList'); el.innerHTML = '';
+  el.classList.toggle('manage', modelManage);
   const vis = visibleModels();
   if (vis.length === 0) { el.innerHTML = '<div class="previewEmpty">표시할 라인이 없습니다. 위에서 제품 라인을 선택하세요.</div>'; return; }
   vis.forEach((m, i) => {
     const row = document.createElement('div');
     row.dataset.id = m.id;
     row.className = 'modelRow' + ((!svCode && m.id === selectedId) ? ' sel' : '');   // 사이니지 모드면 LED 선택 하이라이트 해제
-    row.title = '클릭하여 이 모델 적용';
+    row.title = `${m.name} — 클릭하여 이 모델 적용`;
     row.innerHTML = `
       <div class="mvcol">
         <button class="tiny ghost mv" data-act="up" data-id="${m.id}" title="위로"${i === 0 ? ' disabled' : ''}>▲</button>
         <button class="tiny ghost mv" data-act="down" data-id="${m.id}" title="아래로"${i === vis.length - 1 ? ' disabled' : ''}>▼</button>
       </div>
       <div class="minfo">
-        <div class="mname">${esc(m.name)} ${statusBadge(m)}${newBadge(m)}<button type="button" class="infoBtn" data-act="info" data-id="${m.id}" title="제품 정보 · 카탈로그" aria-label="${esc(m.name)} 제품 정보">i</button></div>
+        <div class="mpitch">P${fmtPitch(m.pitch)}<span class="mline">${esc(lineLabel(m.series))}</span></div>
+        <div class="mname"><span class="mtxt">${esc(m.name)}</span> ${statusBadge(m)}${newBadge(m)}<button type="button" class="infoBtn" data-act="info" data-id="${m.id}" title="제품 정보 · 카탈로그" aria-label="${esc(m.name)} 제품 정보">i</button></div>
         <div class="mmeta">${esc(lineLabel(m.series))} · ${fmt(m.cabW,1)}×${fmt(m.cabH,1)}mm · P${fmtPitch(m.pitch)}</div>
+        <div class="msize">${fmtDim(m.cabW)}×${fmtDim(m.cabH)}mm</div>
       </div>
       <div class="acts">
         <button class="tiny ghost" data-act="edit" data-id="${m.id}">편집</button>
@@ -4132,6 +4141,14 @@ $('#cmpBody').addEventListener('click', e => {
   selectedId = tr.dataset.id; renderAll();
 });
 $('#btnAddModel').addEventListener('click', () => openEdit(null));
+// '관리' — 타일 ↔ 줄 목록(▲▼ · 편집 · 삭제). 목록만 다시 그린다(계산은 그대로).
+function syncManageButton() {
+  const b = $('#btnManageModels'); if (!b) return;
+  b.classList.toggle('on', modelManage);
+  b.setAttribute('aria-pressed', String(modelManage));
+  b.textContent = modelManage ? '관리 끝내기' : '관리';
+}
+$('#btnManageModels')?.addEventListener('click', () => { modelManage = !modelManage; syncManageButton(); renderModelList(); });
 $('#btnResetModels').addEventListener('click', () => {
   if (confirm('모든 모델을 기본값으로 되돌립니다. 계속할까요?')) { models = defaultModels(); selectedId = pickDefaultId(models); visibleLines = new Set(SALES_LINES); renderAll(); }
 });

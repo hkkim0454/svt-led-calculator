@@ -1,4 +1,4 @@
-// theory-page.test.js — '기술 근거' 탭(theory.html · theory.js) 계약. (DEC-221)
+// theory-page.test.js — '기술 근거' 탭(theory.html · theory.js) 계약. (DEC-224)
 //   ① 세 페이지의 맨 위 탭 · 화면 버전 ② 코드 값이 계산 모듈 상수와 같음 ③ 표의 숫자를 공식으로 다시 계산
 //   ④ 삼성 실측 대조 ⑤ 가격 · 고객 정보 없음 ⑥ 단계 바로가기와 카드 짝
 import { test } from 'node:test';

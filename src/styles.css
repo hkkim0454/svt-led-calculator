@@ -1576,3 +1576,23 @@ button.primary:hover{background:linear-gradient(135deg,#2b62d4,#5f4fe4)}
 @media (hover:none) and (pointer:coarse) and (prefers-color-scheme: dark){
   :root{--glass-fill:rgba(44,44,46,.92);--glass-fill-2:rgba(58,58,60,.86)}
 }
+
+/* ── 02 모델 목록 — 타일로 고르기 (DEC-222, 디자인 개선 대기 목록 4번) ──
+   평소에는 타일(피치 · 모델명 · 캐비닛 크기), '관리'를 켜면 위의 줄 목록 규칙 그대로(▲▼ · 편집 · 삭제).
+   #modelList 에만 건다 — '기존 모델 추가' 창의 목록(.loadRow)은 건드리지 않는다. */
+#modelList .mpitch,#modelList .msize{display:none}
+#modelList:not(.manage){display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:9px}
+#modelList:not(.manage) > .previewEmpty{grid-column:1 / -1}
+#modelList:not(.manage) .modelRow{display:block;min-width:0;padding:11px 12px 10px}
+#modelList:not(.manage) .modelRow.sel{padding:10px 11px 9px}      /* 고른 타일은 테두리가 2px 이라 안쪽을 1px 줄여 크기를 맞춘다 */
+#modelList:not(.manage) .mvcol,#modelList:not(.manage) .acts,#modelList:not(.manage) .mmeta{display:none}
+#modelList:not(.manage) .mpitch{display:block;padding-right:16px;font-size:21px;font-weight:800;line-height:1.15;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modelList:not(.manage) .mline{margin-left:6px;font-size:11px;font-weight:600;letter-spacing:0;color:var(--muted)}
+#modelList:not(.manage) .mname{display:flex;flex-wrap:wrap;align-items:center;row-gap:2px;margin-top:5px;white-space:normal;overflow:visible}
+#modelList:not(.manage) .mname::after{content:"";order:1;flex-basis:100%}       /* 이름 + ⓘ 다음에 줄을 바꾼다 */
+#modelList:not(.manage) .mtxt{order:0;min-width:0;max-width:calc(100% - 26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modelList:not(.manage) .infoBtn{order:1;flex:0 0 auto}
+#modelList:not(.manage) .mname .chk,#modelList:not(.manage) .mname .todo,#modelList:not(.manage) .mname .derived{order:2;margin-left:0;margin-right:6px;font-size:11px}
+#modelList:not(.manage) .mname .newTag{order:2}
+#modelList:not(.manage) .msize{display:block;margin-top:4px;font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btnManageModels.on{background:var(--seg-on);color:var(--seg-on-ink);border-color:transparent}
