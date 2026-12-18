@@ -125,3 +125,30 @@ test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계
   // LED 설계 화면 코드는 새 탭을 모른다.
   assert.doesNotMatch(read('../src/app.js'), /display-calc|display-app|display-views|svtled_display_v1/);
 });
+
+test('⑨ LED 설계에서 구성한 화면 적용 — LED 설계가 적어 둔 요약을 읽기만 하고, 크기는 화면에 보이는 계산 그대로다 (DEC-211)', () => {
+  const app = read('../src/display-app.js'), led = read('../src/app.js'), html = read('../src/display.html');
+  // 화면: 02 카드에 버튼과 안내 줄이 있고, 주 버튼은 여전히 하나다
+  for (const id of ['dcApplyLed', 'dcApplyNote']) assert.equal([...html.matchAll(new RegExp(`id="${id}"`, 'g'))].length, 1, id);
+  assert.match(html, /<button type="button" class="tiny" id="dcApplyLed">LED 설계에서 구성한 화면 적용<\/button>/);
+  assert.ok(html.indexOf('id="dcApplyLed"') > html.indexOf('data-step="02"') && html.indexOf('id="dcApplyLed"') < html.indexOf('id="dcKind"'));
+  // LED 설계 쪽: 요약은 화면에 보이는 값과 같은 계산에서 온다(새 공식 없음) — computeConfig 의 actualW/H, 사이니지는 computeSvFit
+  const fn = led.slice(led.indexOf('function lastScreenSummary()'), led.indexOf('function saveLastScreen()'));
+  assert.match(fn, /const r = computeConfig\(m, spaceWmm\(\), spaceHmm\(\), opts\(\)\);/);
+  assert.match(fn, /w: r\.actualW, h: r\.actualH/);
+  assert.match(fn, /const f = computeSvFit\(\);/);
+  assert.doesNotMatch(fn, /cabW|cabH|\* *m\.pitch|Math\.(floor|ceil)/, '요약에서 크기를 다시 계산하지 않는다');
+  assert.match(led, /function renderReadout\(\) \{\n  saveLastScreen\(\);/, '산출 스펙을 그릴 때마다 요약을 새로 적는다');
+  // 디스플레이 계산기 쪽: 그 키를 읽기만 한다. 쓰는 곳은 여전히 이 탭의 상태 한 곳이다
+  assert.match(app, /const LED_SCREEN_KEY = 'svtled_last_screen_v1';/);
+  assert.match(led, /const LAST_SCREEN_KEY = 'svtled_last_screen_v1';/);
+  assert.doesNotMatch(app, /setItem\(LED_SCREEN_KEY|removeItem\(/);
+  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 1);
+  // 적용: 종류를 LED 로, 실제 설치 크기를 0.1mm 까지 그대로, 하단 높이도 함께
+  const ap = app.slice(app.indexOf('function applyLedScreen()'), app.indexOf("$('#dcModel').innerHTML"));
+  assert.match(ap, /\$\('#dcKind'\)\.value = 'led';/);
+  assert.match(ap, /const w = Math\.round\(Number\(s\.w\) \* 10\) \/ 10, h = Math\.round\(Number\(s\.h\) \* 10\) \/ 10;/);
+  assert.match(ap, /\$\('#dcBottom'\)\.value = String\(Math\.round\(Number\(s\.baseHeight\)\)\);/);
+  // 가져온 이름은 크기가 그대로일 때만 보인다(손으로 고치면 'LED 가로 × 세로'로 돌아간다)
+  assert.match(app, /const a = \(applied && applied\.w === w && applied\.h === h\) \? applied : null;/);
+});
