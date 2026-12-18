@@ -3,8 +3,8 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm } from './display-calc.js?v=516';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml } from './display-views.js?v=516';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm } from './display-calc.js?v=517';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml } from './display-views.js?v=517';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -52,6 +52,7 @@ function currentScreen() {
 }
 
 function render() {
+  drawnSig = fieldSig();
   for (const [id, kind] of [['#dcKindSignage', 'signage'], ['#dcKindInch', 'inch'], ['#dcKindLed', 'led']]) {
     $(id).hidden = $('#dcKind').value !== kind;
   }
@@ -205,9 +206,13 @@ $('#dcModel').innerHTML = STANDALONE.map(m =>
   `<option value="${esc(m.modelCode)}">${esc(m.model)} · ${inchOf(m)}인치</option>`).join('');
 $('#dcModel').value = (STANDALONE.find(m => inchOf(m) === 65) || STANDALONE[0])?.modelCode || '';
 restoreState();
+// 'change' 는 칸에서 포커스가 빠질 때 다시 온다. 값이 마지막으로 그린 때와 같으면 다시 그리지 않는다 —
+//   숫자를 넣고 바로 상단 보기를 누르면, 누르는 사이에 도면이 새로 그려져 첫 클릭이 사라지던 문제(DEC-220).
+const fieldSig = () => FIELDS.map(id => $('#' + id).value).join('|');
+let drawnSig = null;
 for (const id of FIELDS) {
   $('#' + id).addEventListener('input', () => { saveState(); render(); });
-  $('#' + id).addEventListener('change', () => { saveState(); render(); });
+  $('#' + id).addEventListener('change', () => { if (fieldSig() === drawnSig) return; saveState(); render(); });
 }
 $('#dcImport').addEventListener('click', importFromLed);
 $('#dcApplyLed').addEventListener('click', applyLedScreen);

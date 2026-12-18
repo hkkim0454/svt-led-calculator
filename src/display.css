@@ -105,6 +105,9 @@
 .dvBackChair{fill:var(--panel-solid);fill-opacity:.55;stroke:var(--muted);stroke-width:1.4}
 .dvChair{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .dvPick{fill:var(--accent);stroke:var(--panel-solid);stroke-width:2}
+.dvCone{fill:var(--accent);fill-opacity:.16;stroke:var(--accent);stroke-width:1.2;stroke-dasharray:5 3;stroke-linejoin:round}
+.dvConeLbl{font-size:12px;font-weight:800;fill:var(--accent);font-variant-numeric:tabular-nums;
+  paint-order:stroke;stroke:var(--panel-solid);stroke-width:3.5px;stroke-linejoin:round}
 .dvPickLine{stroke:var(--accent);stroke-width:1.3;stroke-dasharray:2 3}
 .dvHit{fill:transparent}
 /* 고른 자리 · 범례 */
@@ -137,6 +140,7 @@
 .dcLegend i.l60{border-top-style:solid;background:none;
   border-image:repeating-linear-gradient(90deg,var(--dv-line) 0 7px,transparent 7px 10px) 1}
 .dcLegend i.dot{width:10px;height:10px;margin:0 4px;border:0;border-radius:50%;background:var(--dv-line)}
+.dcLegend i.cone{background:var(--accent);opacity:.35;border:1px dashed var(--accent);clip-path:polygon(0 100%,100% 100%,50% 0)}
 .dcLegend i.pm{border:0;height:auto;width:18px;font-style:normal;font-weight:800;text-align:center;color:var(--ink)}
 .dcLegend i.pm::before{content:"±"}
 @media(max-width:900px){
@@ -148,6 +152,7 @@
   #dcPlan .dvBdmDim{font-size:14px}
   #dcPlan .dvDimSub{font-size:11px}
   #dcPlan .dvBdmLbl{font-size:13px;stroke-width:4px}
+  #dcPlan .dvConeLbl{font-size:16px;stroke-width:4.5px}
 }
 
 /* 단계 바로가기 — LED 설계 탭의 .stepNav 를 그대로 쓰고 칸 수만 다섯으로 맞춘다. */

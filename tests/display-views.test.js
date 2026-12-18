@@ -168,3 +168,26 @@ test('⑩ 전면 보기 — 맨 앞줄에 앉은 사람 뒷모습 셋, 실제 �
   assert.ok(svg.indexOf('dvScreenFace') < svg.indexOf('dvViewer') && svg.indexOf('dvViewer') < svg.indexOf('class="dvEye"'));
   assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
 });
+
+test('⑪ 상단 보기 시야 부채꼴 — 고른 자리에서 화면 양 끝까지, 각도는 고른 자리의 화면 가로 각도와 같다 (DEC-220)', () => {
+  assert.doesNotMatch(planViewSvg(P), /class="dvCone"/);          // 고르기 전에는 없다
+  const pick = { x: 800, d: 3200 }, svg = planViewSvg({ ...P, pick }), t = texts(svg);
+  const cone = svg.match(/<path class="dvCone" d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)H([\d.]+)Z"\/>/);
+  assert.ok(cone, '부채꼴이 없다');
+  const dot = svg.match(/<circle class="dvPick" cx="([\d.]+)" cy="([\d.]+)"/);
+  assert.equal(cone[1], dot[1]); assert.equal(cone[2], dot[2]);    // 꼭짓점 = 고른 자리
+  const ds = svg.match(/data-cx="([\d.]+)" data-oy="([\d.]+)" data-s="([\d.e-]+)"/);
+  const cx = Number(ds[1]), oy = Number(ds[2]), sc = Number(ds[3]);
+  assert.equal(Number(cone[4]), Math.round(oy * 10) / 10);         // 화면 벽
+  assert.ok(Math.abs((Number(cone[3]) - cx) / sc + P.screenW / 2) < 2 && Math.abs((Number(cone[5]) - cx) / sc - P.screenW / 2) < 2, '화면 양 끝이 아니다');
+  const info = seatInfo({ ...pick, screenW: P.screenW, screenH: P.screenH });
+  assert.ok(t.includes(`${Math.round(info.widthAngle)}°`));
+  assert.ok(svg.indexOf('dvCone') < svg.indexOf('class="dvPick"'), '점이 부채꼴 위에 있다');
+  assert.match(svg, /class="dvHit"\/><\/svg>$/);
+});
+
+test('⑫ 숫자를 넣고 바로 도면을 누르면 첫 클릭이 살아 있다 — change 는 값이 그대로면 다시 그리지 않는다 (DEC-220)', () => {
+  const app = read('../src/display-app.js');
+  assert.match(app, /addEventListener\('change', \(\) => \{ if \(fieldSig\(\) === drawnSig\) return; saveState\(\); render\(\); \}\)/);
+  assert.match(app, /function render\(\) \{\n  drawnSig = fieldSig\(\);/, 'render 가 그린 때의 값을 기억해야 한다');
+});

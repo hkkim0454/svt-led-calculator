@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=516';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=517';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -186,9 +186,14 @@ export function planViewSvg(p = {}) {
   }
   o.push(txt(X(-half) - 7, Y(roomD / 2) + 4, f2(roomD), 'dvDim', 'end'));
   o.push(line(X(-half), Y(depth) + 10, X(half), Y(depth) + 10, 'dvDimLine'), txt(X(0), Y(depth) + 25, f2(roomW)));
-  if (pick && seatInfo({ ...pick, screenW, screenH })) {
-    o.push(line(X(0), Y(0), X(pick.x), Y(pick.d), 'dvPickLine'));
-    o.push(`<circle class="dvPick" cx="${n(X(pick.x))}" cy="${n(Y(pick.d))}" r="6.5"/>`);
+  const info = pick ? seatInfo({ ...pick, screenW, screenH }) : null;
+  if (info) {
+    // 시야 부채꼴(DEC-220) — 고른 자리에서 화면 양 끝까지. 각도는 '고른 자리'의 화면 가로 각도(seatInfo)와 같은 값이다.
+    const px = X(pick.x), py = Y(pick.d);
+    o.push(`<path class="dvCone" d="M${n(px)} ${n(py)}L${n(X(-screenW / 2))} ${n(Y(0))}H${n(X(screenW / 2))}Z"/>`);
+    o.push(line(X(0), Y(0), px, py, 'dvPickLine'));
+    o.push(`<circle class="dvPick" cx="${n(px)}" cy="${n(py)}" r="6.5"/>`);
+    o.push(txt(px, py - 12, `${Math.round(info.widthAngle)}°`, 'dvConeLbl'));
   }
   o.push(rect(X(-half), Y(0), roomW * s, roomD * s, 'dvHit'));
   o.push('</svg>');
