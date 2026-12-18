@@ -139,8 +139,8 @@ test('⑨ 화면 계약 — 방 깊이 칸 · 도면 세 칸 · 고른 자리 ·
   assert.match(app, /const FIELDS = \['dcRoomW', 'dcRoomD',/);                       // 방 깊이도 저장 · 복원
   assert.match(app, /if \(hasD\) \$\('#dcRoomD'\)\.value = String\(Number\(s\.spaceD\) \/ 1000\);/);   // LED 설계의 깊이는 읽기만
   assert.match(app, /if \(pick && \(Math\.abs\(pick\.x\) > roomW \/ 2 \|\| pick\.d > roomD\)\) pick = null;/);
-  for (const k of ['--dv-comfort', '--dv-view', '--dv-out', '--dv-line']) assert.match(css, new RegExp(`${k}:#[0-9A-F]{6}`), k);
-  // 구역 색은 도면 구역에서만 정한다(색 역할 구역 앞). 주 버튼은 여전히 하나다.
-  assert.ok(css.indexOf('--dv-comfort:') < css.indexOf('── 색 역할'));
+  for (const k of ['--dv-comfort', '--dv-view', '--dv-out']) assert.match(css, new RegExp(`${k}:#[0-9A-F]{6}`), k);
+  assert.match(css, /--dv-line:var\(--ink\)/);                                       // 선 · 글자는 LED 설계 탭의 글자색(DEC-210)
+  // 주 버튼은 여전히 하나다.
   assert.equal([...html.matchAll(/class="[^"]*\bprimary\b[^"]*"/g)].length, 1);
 });

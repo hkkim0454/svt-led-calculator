@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=508"/>
-<link rel="stylesheet" href="./site-tabs.css?v=508"/>
-<link rel="stylesheet" href="./display.css?v=508"/>
+<link rel="stylesheet" href="./styles.css?v=509"/>
+<link rel="stylesheet" href="./site-tabs.css?v=509"/>
+<link rel="stylesheet" href="./display.css?v=509"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -47,15 +47,25 @@
     <a href="./display.html" class="on" aria-current="page">디스플레이 계산기</a>
   </nav>
 
+  <!-- 단계 바로가기 — LED 설계 탭과 같은 모양 · 같은 동작(DEC-210). -->
+  <nav class="stepNav" id="dcStepNav" aria-label="단계 바로가기">
+    <button type="button" class="stepBtn" data-stepgo="01"><i>01</i><span>공간</span></button>
+    <button type="button" class="stepBtn" data-stepgo="02"><i>02</i><span>디스플레이</span></button>
+    <button type="button" class="stepBtn" data-stepgo="03"><i>03</i><span>도면</span></button>
+    <button type="button" class="stepBtn" data-stepgo="04"><i>04</i><span>판정 항목</span></button>
+    <button type="button" class="stepBtn" data-stepgo="05"><i>05</i><span>결과 요약</span></button>
+  </nav>
+
   <div class="cols">
     <div class="col-left">
-      <div class="card">
+      <div class="card" data-step="01">
         <h2><span class="idx">01</span> 공간 · 시청 자리</h2>
         <div class="secHead"><h3>방과 앉는 자리를 입력하세요.</h3><p>화면이 걸리는 벽을 기준으로, 가장 가까운 자리와 가장 먼 자리까지의 거리를 넣습니다.</p></div>
         <div class="dcImport">
           <button type="button" class="tiny primary" id="dcImport">LED 설계에서 공간 가져오기</button>
           <span class="dcNote" id="dcImportNote" role="status" aria-live="polite"></span>
         </div>
+        <div class="grpTitle"><b>1</b>방 크기<span>가로 · 깊이 · 천장 (m)</span></div>
         <div class="two">
           <label class="field"><span class="lab">가로 · 화면 벽 (m)</span><input type="number" id="dcRoomW" value="6" min="1" step="0.1"/></label>
           <label class="field"><span class="lab">깊이 · 화면 벽 → 뒤 벽 (m)</span><input type="number" id="dcRoomD" value="5" min="1" step="0.1"/></label>
@@ -64,6 +74,7 @@
           <label class="field"><span class="lab">천장 높이 (m)</span><input type="number" id="dcCeiling" value="2.7" min="1.5" step="0.1"/></label>
           <label class="field"><span class="lab">앉은 눈높이 (m)</span><input type="number" id="dcEye" value="1.2" min="0.8" max="2" step="0.05"/></label>
         </div>
+        <div class="grpTitle"><b>2</b>시청 자리<span>화면에서의 거리 (m)</span></div>
         <div class="field">
           <span class="lab">시청 범위 · 화면에서 가장 가까운 자리 ~ 가장 먼 자리 (m)</span>
           <div class="dcRange">
@@ -76,9 +87,10 @@
         <div class="hint">좌석 폭을 비우면 방 가로에서 양쪽 벽 여유 0.5m 씩을 뺀 값으로 계산합니다.</div>
       </div>
 
-      <div class="card">
+      <div class="card" data-step="02">
         <h2><span class="idx">02</span> 디스플레이</h2>
         <div class="secHead"><h3>화면을 고르세요.</h3><p>삼성 사이니지 모델을 고르거나, 인치 또는 LED 크기를 직접 넣습니다.</p></div>
+        <div class="grpTitle"><b>1</b>화면 종류<span>모델 · 인치 · LED 크기</span></div>
         <label class="field"><span class="lab">종류</span>
           <select id="dcKind">
             <option value="signage">삼성 LCD 사이니지 (모델 선택)</option>
@@ -104,26 +116,27 @@
           </div>
           <div class="hint">LED 설계 탭의 '실제 설치 크기'를 넣으면 같은 구성으로 판정합니다.</div>
         </div>
+        <div class="grpTitle"><b>2</b>설치 높이<span>화면 하단 (mm)</span></div>
         <label class="field"><span class="lab">화면 하단 높이 (mm) — 바닥에서 화면 아래까지</span><input type="number" id="dcBottom" value="900" min="0" step="50"/></label>
       </div>
     </div>
 
     <div class="col-right">
-      <div class="card">
+      <div class="card" data-step="03">
         <h2><span class="idx">03</span> 보기 판정 · 도면</h2>
         <div class="dcVerdictHead">
-          <div class="secHead" style="margin:0"><h3 id="dcTitle">—</h3><p>여섯 가지 기준으로 지금 구성이 잘 보이는지 확인합니다.</p></div>
-          <div class="dcScore" id="dcScore" aria-live="polite"></div>
+          <div class="secHead"><h3 id="dcTitle">—</h3><p>여섯 가지 기준으로 지금 구성이 잘 보이는지 확인합니다.</p></div>
+          <span class="vpAutoPill dcScore" id="dcScore" aria-live="polite"></span>
         </div>
         <div class="notice warn" id="dcError" role="alert" hidden></div>
         <!-- 도면 세 가지 — 그림은 display-views.js 가 만든 SVG 를 그대로 넣는다(DEC-208). -->
         <div class="dcViews" id="dcViews">
           <div class="dcViewRow">
-            <section class="dcView" aria-labelledby="dcSideT"><h4 id="dcSideT">측면 보기 <span>옆에서 본 모습 · 화면 높이와 시선</span></h4><div class="dcViewBody" id="dcSide"></div></section>
-            <section class="dcView" aria-labelledby="dcFrontT"><h4 id="dcFrontT">전면 보기 <span>화면이 걸린 벽</span></h4><div class="dcViewBody" id="dcFront"></div></section>
+            <section class="dcView" aria-labelledby="dcSideT"><div class="grpTitle" id="dcSideT"><b>1</b>측면 보기<span>옆에서 본 모습 · 화면 높이와 시선</span></div><div class="dcViewBody" id="dcSide"></div></section>
+            <section class="dcView" aria-labelledby="dcFrontT"><div class="grpTitle" id="dcFrontT"><b>2</b>전면 보기<span>화면이 걸린 벽</span></div><div class="dcViewBody" id="dcFront"></div></section>
           </div>
           <section class="dcView" aria-labelledby="dcPlanT">
-            <h4 id="dcPlanT">상단 보기 <span>위에서 본 모습 · 도면을 누르면 그 자리의 거리와 각도를 보여 줍니다</span></h4>
+            <div class="grpTitle" id="dcPlanT"><b>3</b>상단 보기<span>위에서 본 모습 · 도면을 누르면 그 자리의 거리와 각도를 보여 줍니다</span></div>
             <div class="dcPlanGrid">
               <div class="dcViewBody" id="dcPlan"></div>
               <div class="dcPlanSide">
@@ -145,14 +158,16 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" data-step="04">
         <h2><span class="idx">04</span> 판정 항목</h2>
+        <div class="secHead"><h3>여섯 가지 판정을 확인하세요.</h3><p>항목마다 기준과 지금 값을 함께 보여 줍니다.</p></div>
         <ul class="dcChecks" id="dcChecks" aria-label="보기 판정 결과"></ul>
       </div>
 
-      <div class="card">
+      <div class="card" data-step="05">
         <h2><span class="idx">05</span> 결과 요약</h2>
-        <div class="dcMetrics" id="dcMetrics"></div>
+        <div class="secHead"><h3>결과를 한눈에 확인하세요.</h3><p>화면 크기 · 설치 높이 · 권장 자리를 정리했습니다.</p></div>
+        <div class="readGrid dcMetrics" id="dcMetrics"></div>
         <ol class="dcSummary" id="dcSummary"></ol>
         <div class="dcRules">
           <strong>판정 기준</strong> — 먼 자리 ≤ 화면 높이 × 6 · 가까운 자리 ≥ 화면 높이 × 1.5 · 맨 앞자리 화면 가로 60° 이하 ·
@@ -160,14 +175,14 @@
         </div>
       </div>
 
-      <div class="footnote dcFoot">
+      <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v508</span>
+        <span class="verTag">화면 버전 v509</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=508"></script>
+<script type="module" src="./display-app.js?v=509"></script>
 </body>
 </html>
