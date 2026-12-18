@@ -360,6 +360,24 @@ export function computeConfig(model, spaceW, spaceH, opts = {}) {
   };
 }
 
+// 같은 단가를 쓰는 모델: 가격표에 왼쪽 모델의 단가가 없으면 오른쪽 모델의 단가로 산출한다(오너 지시 2026-12-18).
+//   MM015F-S 는 MM015F 와 가격이 같다. **금액은 여기에 적지 않는다** — 어느 모델의 단가를 빌려 쓰는지만 적는다.
+//   가격표에 자기 단가가 있으면 언제나 그것이 우선이다.
+export const PANEL_PRICE_SAME_AS = Object.freeze({ MM015FS: 'MM015F' });
+
+/**
+ * 이 모델의 LED 패널 단가를 가격표에서 찾는다.
+ * @returns {{price: null|{cost,sell}, fromId: null|string}} fromId = 다른 모델의 단가를 빌렸을 때 그 모델 ID
+ */
+export function panelPriceFor(model, prices) {
+  const table = prices?.panels;
+  const own = table?.[model?.id] ?? null;
+  if (own) return { price: own, fromId: null };
+  const alias = PANEL_PRICE_SAME_AS[model?.id];
+  const borrowed = alias ? (table?.[alias] ?? null) : null;
+  return borrowed ? { price: borrowed, fromId: alias } : { price: null, fromId: null };
+}
+
 /**
  * 원가/견적가 산출 (품목별). 실제 단가(prices)는 인자로만 받는다 — engine.js엔 가격을 하드코딩하지 않는다.
  * prices 구조는 prices.example.js 참고. prices가 없으면(공개 배포 등) null 반환 → UI에서 06 카드 숨김.
@@ -379,8 +397,10 @@ export function computeQuote(model, config, prices, opts = {}) {
   };
 
   // 1) LED 패널 — 예비 포함 총 캐비닛 수 기준(실제 구매/견적 수량과 일치).
-  const p = prices.panels?.[model.id] ?? null;
-  add(`LED 패널 · ${model.name}`, config.totalWithSpares, 'EA', p?.cost ?? null, p?.sell ?? null, '예비 포함');
+  //    자기 단가가 없고 같은 단가를 쓰는 모델이 가격표에 있으면 그 단가로 산출하고, 비고에 근거를 남긴다.
+  const { price: p, fromId } = panelPriceFor(model, prices);
+  add(`LED 패널 · ${model.name}`, config.totalWithSpares, 'EA', p?.cost ?? null, p?.sell ?? null,
+    fromId ? `예비 포함 · ${fromId} 단가 적용` : '예비 포함');
 
   // 2) S-BOX(컨트롤러) — 산출 대수(이중화 반영) + 예비 SBOX.
   if (config.sbox > 0 && config.controller) {
