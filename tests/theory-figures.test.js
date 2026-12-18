@@ -43,7 +43,7 @@ test('④ BDM 거리 자: 기준선 넷 = BDM_GUIDES (× 4 · 5 · 6 · 8), 색 
     assert.ok(s.includes(`tfMark ${g.id}`), g.id);
     assert.ok(s.includes(`× ${g.eh * BDM_K / 100} · ${g.name}`), g.name);
   }
-  assert.ok(s.includes('최대 시청거리 한계') && !s.includes('비추천'));
+  assert.ok(s.includes('최대 적정 시청거리') && !s.includes('비추천') && !s.includes('한계'));
 });
 
 test('⑤ 피치 막대: 표(thPitchTable)의 1:1 거리 = 피치 × 3,438 ÷ 1000, 사내 선 = 피치 × ledNearK', () => {

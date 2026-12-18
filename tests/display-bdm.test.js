@@ -27,10 +27,11 @@ test('① BDM 기준선 넷 — 오너 자료의 %EH 2 · 2.5 · 3 · 4 = 화면
   assert.deepEqual([2, 2.5, 3, 4].map(eh => Math.round(bdmDistance(832, eh))), [3328, 4160, 4992, 6656]);
 });
 
-test('② 이름 — × 5 는 권장(사내 기준), × 6 은 최대 시청거리 한계(굵은 선 하나), 비추천이라는 말은 쓰지 않는다', () => {
+test('② 이름 — × 5 는 권장(사내 기준), × 6 은 최대 적정 시청거리(굵은 선 하나, DEC-240), 비추천이라는 말은 쓰지 않는다', () => {
   const by = Object.fromEntries(bdmGuides({ screenH: 1000 }).map(g => [g.id, g]));
   assert.equal(by.bdm25.name, '권장 시청거리(사내 기준)');
-  assert.equal(by.bdm3.name, '최대 시청거리 한계');
+  assert.equal(by.bdm3.name, '최대 적정 시청거리');
+  assert.equal(by.bdm4.name, '큰 글씨 전용 · 권장하지 않음', '× 6 을 넘는 배치는 권장하지 않는다(오너, DEC-240)');
   assert.deepEqual(Object.values(by).filter(g => g.key).map(g => g.id), ['bdm3']);
   assert.equal(by.bdm3.factor, VIEW_RULES.farFactor, '굵은 선은 판정 기준(가장 먼 자리 ≤ 화면 높이 × 6)과 같은 선이다');
   const src = read('../src/display-calc.js') + read('../src/display-views.js');
@@ -78,7 +79,7 @@ test('⑤ 상단 보기 — 방 안의 기준선만 긋고, 거리선마다 BDM 
 test('⑥ 수치 표 — 기준선 넷과 맨 앞줄 · 맨 뒷줄, 방 밖 표시', () => {
   const h = bdmTableHtml({ screenH: s65.h, roomD: 5000, near: 1800, far: 4500 });
   assert.equal((h.match(/<tr class="[^"]*"|<tr>/g) || []).length - 1, 6);
-  assert.match(h, /<tr class="bdm3 key"><th scope="row"><i class="dcBdmSw"><\/i>BDM 3%<\/th><td>×6<\/td><td>4\.86 m<\/td><td>최대 시청거리 한계<\/td>/);
+  assert.match(h, /<tr class="bdm3 key"><th scope="row"><i class="dcBdmSw"><\/i>BDM 3%<\/th><td>×6<\/td><td>4\.86 m<\/td><td>최대 적정 시청거리<\/td>/);
   assert.match(h, /<tr class="bdm4 out"><th scope="row"><i class="dcBdmSw"><\/i>BDM 4%<\/th><td>×8<\/td><td>6\.48 m · 방 밖<\/td>/);
   assert.match(h, /맨 앞줄<\/th><td>×2\.2<\/td><td>1\.80 m<\/td><td>글자 ≥ 화면 세로의 1\.1%/);
   assert.match(h, /맨 뒷줄<\/th><td>×5\.6<\/td><td>4\.50 m<\/td><td>글자 ≥ 화면 세로의 2\.8%/);
