@@ -1,0 +1,10 @@
+/* site-tabs.css — 맨 위 탭 줄 [LED 설계] [디스플레이 계산기]. 두 페이지가 함께 쓴다. (DEC-205) */
+.siteTabs{display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:var(--r-pill);
+  background:var(--seg-track)}
+.siteTabs a{display:inline-flex;align-items:center;padding:8px 18px;border-radius:var(--r-pill);
+  font-size:13px;font-weight:700;color:var(--ink-2);text-decoration:none;white-space:nowrap;
+  transition:background .15s,color .15s}
+.siteTabs a:hover{color:var(--ink)}
+.siteTabs a.on{background:var(--seg-thumb);color:var(--accent);box-shadow:var(--seg-thumb-shadow)}
+.siteTabs a:focus-visible{outline:none;box-shadow:0 0 0 4px var(--accent-tint)}
+@media print{.siteTabs{display:none}}

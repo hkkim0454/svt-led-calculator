@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<!-- 브라우저가 옛 페이지를 캐시로 붙들지 않도록(변경 후 새로고침 시 최신 반영). -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<title>Seoul AV Display Calculator</title>
+<link rel="stylesheet" href="./styles.css?v=505"/>
+<link rel="stylesheet" href="./site-tabs.css?v=505"/>
+<link rel="stylesheet" href="./display.css?v=505"/>
+</head>
+<body class="dcPage">
+<div class="bg-orbs" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brandmark">
+      <div class="swatch" aria-hidden="true">
+        <svg class="swatchGrid" viewBox="0 0 46 34" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0"  y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="12" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="24" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="36" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="0"  y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="12" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="24" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="36" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="0"  y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="12" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="24" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="36" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+        </svg>
+      </div>
+      <div class="title-block">
+        <h1>Seoul AV Display Calculator</h1>
+        <div class="sub">Viewing distance · angle · mounting height</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 맨 위 탭 — LED 설계와 디스플레이 계산기는 서로 다른 페이지다(DEC-205). -->
+  <nav class="siteTabs" aria-label="도구 선택">
+    <a href="./index.html">LED 설계</a>
+    <a href="./display.html" class="on" aria-current="page">디스플레이 계산기</a>
+  </nav>
+
+  <div class="cols">
+    <div class="col-left">
+      <div class="card">
+        <h2><span class="idx">01</span> 공간 · 시청 자리</h2>
+        <div class="secHead"><h3>방과 앉는 자리를 입력하세요.</h3><p>화면이 걸리는 벽을 기준으로, 가장 가까운 자리와 가장 먼 자리까지의 거리를 넣습니다.</p></div>
+        <div class="dcImport">
+          <button type="button" class="tiny ghost" id="dcImport">LED 설계에서 공간 가져오기</button>
+          <span class="dcNote" id="dcImportNote" role="status" aria-live="polite"></span>
+        </div>
+        <div class="two">
+          <label class="field"><span class="lab">가로 · 화면 벽 (m)</span><input type="number" id="dcRoomW" value="6" min="1" step="0.1"/></label>
+          <label class="field"><span class="lab">천장 높이 (m)</span><input type="number" id="dcCeiling" value="2.7" min="1.5" step="0.1"/></label>
+        </div>
+        <div class="field">
+          <span class="lab">시청 범위 · 화면에서 가장 가까운 자리 ~ 가장 먼 자리 (m)</span>
+          <div class="dcRange">
+            <input type="number" id="dcNear" value="1.8" min="0.3" step="0.1" aria-label="가장 가까운 자리까지 거리 (m)"/>
+            <i aria-hidden="true">~</i>
+            <input type="number" id="dcFar" value="4.5" min="0.3" step="0.1" aria-label="가장 먼 자리까지 거리 (m)"/>
+          </div>
+        </div>
+        <div class="two">
+          <label class="field"><span class="lab">앉은 눈높이 (m)</span><input type="number" id="dcEye" value="1.2" min="0.8" max="2" step="0.05"/></label>
+          <label class="field"><span class="lab">맨 앞줄 좌석 폭 (m)</span><input type="number" id="dcSeatSpan" min="0" step="0.1" placeholder="자동"/></label>
+        </div>
+        <div class="hint">좌석 폭을 비우면 방 가로에서 양쪽 벽 여유 0.5m 씩을 뺀 값으로 계산합니다.</div>
+      </div>
+
+      <div class="card">
+        <h2><span class="idx">02</span> 디스플레이</h2>
+        <div class="secHead"><h3>화면을 고르세요.</h3><p>삼성 사이니지 모델을 고르거나, 인치 또는 LED 크기를 직접 넣습니다.</p></div>
+        <label class="field"><span class="lab">종류</span>
+          <select id="dcKind">
+            <option value="signage">삼성 LCD 사이니지 (모델 선택)</option>
+            <option value="inch">TV · 모니터 (인치 직접 입력)</option>
+            <option value="led">LED (크기 직접 입력)</option>
+          </select>
+        </label>
+        <div id="dcKindSignage">
+          <label class="field"><span class="lab">모델</span><select id="dcModel"></select></label>
+        </div>
+        <div id="dcKindInch" hidden>
+          <div class="two">
+            <label class="field"><span class="lab">크기 (인치)</span><input type="number" id="dcInches" value="65" min="10" max="300" step="1"/></label>
+            <label class="field"><span class="lab">영상비</span>
+              <select id="dcAspect"><option>16:9</option><option>21:9</option><option>4:3</option><option>32:9</option></select>
+            </label>
+          </div>
+        </div>
+        <div id="dcKindLed" hidden>
+          <div class="two">
+            <label class="field"><span class="lab">LED 가로 (mm)</span><input type="number" id="dcLedW" value="4032" min="100" step="1"/></label>
+            <label class="field"><span class="lab">LED 세로 (mm)</span><input type="number" id="dcLedH" value="2268" min="100" step="1"/></label>
+          </div>
+          <div class="hint">LED 설계 탭의 '실제 설치 크기'를 넣으면 같은 구성으로 판정합니다.</div>
+        </div>
+        <label class="field"><span class="lab">화면 하단 높이 (mm) — 바닥에서 화면 아래까지</span><input type="number" id="dcBottom" value="900" min="0" step="50"/></label>
+      </div>
+    </div>
+
+    <div class="col-right">
+      <div class="card">
+        <h2><span class="idx">03</span> 보기 판정</h2>
+        <div class="dcVerdictHead">
+          <div class="secHead" style="margin:0"><h3 id="dcTitle">—</h3><p>여섯 가지 기준으로 지금 구성이 잘 보이는지 확인합니다.</p></div>
+          <div class="dcScore" id="dcScore" aria-live="polite"></div>
+        </div>
+        <div class="notice warn" id="dcError" role="alert" hidden></div>
+        <ul class="dcChecks" id="dcChecks" aria-label="보기 판정 결과"></ul>
+      </div>
+
+      <div class="card">
+        <h2><span class="idx">04</span> 결과 요약</h2>
+        <div class="dcMetrics" id="dcMetrics"></div>
+        <ol class="dcSummary" id="dcSummary"></ol>
+        <div class="dcRules">
+          <strong>판정 기준</strong> — 먼 자리 ≤ 화면 높이 × 6 · 가까운 자리 ≥ 화면 높이 × 1.5 · 맨 앞자리 화면 가로 60° 이하 ·
+          올려다보는 각도 30° 이하 · 옆자리 45° 이하 권장. 업계에서 널리 쓰는 경험 기준이며 제품 보증 값이 아닙니다.
+        </div>
+      </div>
+
+      <div class="footnote">
+        <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
+        <span class="verTag">화면 버전 v505</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./display-app.js?v=505"></script>
+</body>
+</html>

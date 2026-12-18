@@ -1,0 +1,108 @@
+// display-calc.js — '디스플레이 계산기' 탭의 순수 계산. DOM 없음. (DEC-205)
+// ─────────────────────────────────────────────────────────────────────────────
+// LED 설계(engine.js)와 **별개**다 — 캐비닛 배열 · 스펙 · 추천을 계산하지 않고, 이미 정해진
+//   화면 크기와 시청 자리를 받아 '잘 보이는 구성인지'만 판정한다. 단위는 모두 mm · 도(°).
+//   기준(화면 높이 배수 · 시야각)은 업계에서 널리 쓰는 경험 기준이며 제품 보증 값이 아니다.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** 영상비 목록 — [가로, 세로]. */
+export const ASPECTS = Object.freeze({
+  '16:9': Object.freeze([16, 9]),
+  '21:9': Object.freeze([21, 9]),
+  '4:3': Object.freeze([4, 3]),
+  '32:9': Object.freeze([32, 9]),
+});
+
+/** 판정 기준. 값을 바꾸려면 검사(tests/display-calc.test.js)와 근거(docs/audit.md)를 함께 고친다. */
+export const VIEW_RULES = Object.freeze({
+  farFactor: 6,        // 가장 먼 자리 ≤ 화면 높이 × 6
+  nearFactor: 1.5,     // 가장 가까운 자리 ≥ 화면 높이 × 1.5
+  maxWidthAngle: 60,   // 맨 앞자리에서 화면 가로가 차지하는 각도(°) 상한
+  maxLookUp: 30,       // 맨 앞자리에서 화면 위끝을 올려다보는 각도(°) 상한
+  maxSideAngle: 45,    // 맨 앞줄 끝자리의 가로 각도(°) 권장 상한
+  comfortAngle: 45,    // 편한 자리 범위(화면 가운데 기준 좌우 각도)
+  viewAngle: 60,       // 볼 수 있는 범위(화면 가운데 기준 좌우 각도)
+  wallMargin: 500,     // 좌석 폭 자동값 = 방 가로 − 양쪽 벽 여유(각 500mm)
+});
+
+const DEG = 180 / Math.PI;
+const pos = v => Number.isFinite(v) && v > 0;
+
+/** 대각 인치 + 영상비 → 화면 가로 · 세로(mm). 순수 기하다(제품 스펙을 지어내지 않는다). */
+export function screenFromInches(inches, aspect = '16:9') {
+  const a = ASPECTS[aspect] || ASPECTS['16:9'];
+  if (!pos(inches)) return null;
+  const diag = inches * 25.4, k = Math.hypot(a[0], a[1]);
+  return { w: diag * a[0] / k, h: diag * a[1] / k };
+}
+
+/** 화면 가로 · 세로(mm) → 대각 인치. */
+export function diagonalInches(w, h) {
+  return (pos(w) && pos(h)) ? Math.hypot(w, h) / 25.4 : null;
+}
+
+/** 좌석 폭 자동값(mm) — 방 가로에서 양쪽 벽 여유를 뺀다. */
+export function defaultSeatSpan(roomW) {
+  return Math.max(0, (Number(roomW) || 0) - 2 * VIEW_RULES.wallMargin);
+}
+
+const m2 = mm => (mm / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+const deg = v => String(Math.round(v));
+
+/**
+ * 보기 판정 여섯 가지.
+ * @param {object} p  { screenW, screenH, bottom, ceiling, near, far, eye, seatSpan } — 모두 mm
+ *   screenW·screenH 화면 가로 · 세로 / bottom 바닥~화면 아래 / ceiling 천장 높이
+ *   near·far 화면에서 가장 가까운 · 먼 자리까지 / eye 앉은 눈높이 / seatSpan 맨 앞줄 좌석 전체 폭
+ * @returns {{ok:boolean, error?:string, checks?:Array, passed?:number, values?:object}}
+ */
+export function viewChecks(p = {}) {
+  const { screenW, screenH, bottom, ceiling, near, far, eye, seatSpan } = p;
+  if (!pos(screenW) || !pos(screenH)) return { ok: false, error: '화면 크기를 확인해 주세요.' };
+  if (!pos(near) || !pos(far)) return { ok: false, error: '시청 범위(가까운 자리 · 먼 자리)를 입력해 주세요.' };
+  if (near > far) return { ok: false, error: '가까운 자리가 먼 자리보다 멀게 입력되어 있습니다.' };
+  if (!pos(ceiling)) return { ok: false, error: '천장 높이를 입력해 주세요.' };
+  const R = VIEW_RULES;
+  const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
+  const span = Math.max(0, Number(seatSpan) || 0);
+  const top = b + screenH;
+  const farLimit = screenH * R.farFactor, nearLimit = screenH * R.nearFactor;
+  const widthAngle = 2 * Math.atan(screenW / 2 / near) * DEG;
+  const lookUp = Math.max(0, Math.atan((top - e) / near) * DEG);
+  const sideAngle = Math.atan(span / 2 / near) * DEG;
+  const checks = [
+    { id: 'far', label: '가장 먼 자리에서 읽히는지', pass: far <= farLimit,
+      detail: `${m2(far)}m ${far <= farLimit ? '≤' : '>'} 화면 높이 ${m2(screenH)}m × ${R.farFactor}배(${m2(farLimit)}m)` },
+    { id: 'near', label: '가장 가까운 자리가 너무 가깝지 않은지', pass: near >= nearLimit,
+      detail: `${m2(near)}m ${near >= nearLimit ? '≥' : '<'} 화면 높이 × ${R.nearFactor}(${m2(nearLimit)}m)` },
+    { id: 'width', label: '맨 앞자리에서 한눈에 들어오는지', pass: widthAngle <= R.maxWidthAngle,
+      detail: `맨 앞자리에서 화면 가로 ${deg(widthAngle)}° (${R.maxWidthAngle}° 이하)` },
+    { id: 'lookup', label: '올려다보는 각도', pass: lookUp <= R.maxLookUp,
+      detail: top <= e ? `화면 위끝(${m2(top)}m)이 눈높이(${m2(e)}m)보다 낮습니다`
+        : `맨 앞자리에서 화면 위끝까지 ${deg(lookUp)}° (${R.maxLookUp}° 이하 권장)` },
+    { id: 'side', label: '옆자리 가로 각도', pass: sideAngle <= R.maxSideAngle,
+      detail: `맨 앞줄 끝자리에서 ${deg(sideAngle)}° (${R.maxSideAngle}° 이하 권장)` },
+    { id: 'ceiling', label: '천장 높이', pass: top <= ceiling,
+      detail: top <= ceiling ? `화면 위끝 ${m2(top)}m / 천장 ${m2(ceiling)}m`
+        : `화면 위끝 ${m2(top)}m 이(가) 천장 ${m2(ceiling)}m 보다 높습니다` },
+  ];
+  return {
+    ok: true, checks, passed: checks.filter(c => c.pass).length,
+    values: { top, farLimit, nearLimit, widthAngle, lookUp, sideAngle },
+  };
+}
+
+/**
+ * 결과 요약에 쓰는 값 — 권장 자리 범위와 좌우 폭(편한 45° / 볼 수 있는 60°, 방 가로로 제한).
+ * @param {object} p { screenH, near, far, roomW } mm
+ */
+export function viewRanges({ screenH, near, far, roomW } = {}) {
+  if (!pos(screenH) || !pos(near) || !pos(far)) return null;
+  const R = VIEW_RULES, half = pos(roomW) ? roomW / 2 : Infinity;
+  const at = (d, a) => Math.min(half, d * Math.tan(a / DEG));
+  return {
+    recNear: screenH * R.nearFactor, recFar: screenH * R.farFactor,
+    front: { comfort: at(near, R.comfortAngle), view: at(near, R.viewAngle) },
+    back: { comfort: at(far, R.comfortAngle), view: at(far, R.viewAngle) },
+  };
+}
