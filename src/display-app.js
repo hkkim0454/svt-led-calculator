@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=530';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=530';
-import { createSeatView } from './display-3d.js?v=530';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=531';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=531';
+import { createSeatView } from './display-3d.js?v=531';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -174,7 +174,7 @@ function renderSeat3d(p) {
   $('#dcSeat3dWhere').innerHTML = `${esc(where)} · 눈높이 ${m2(spec.camera.y)} m · 화면 가로 <b>${fmt(spec.info.widthAngle)}°</b> · BDM ×${fmt(sd.d / p.screenH, 1)}`;
 }
 
-/** 작은 평면도의 '바라보는 방향' 부채꼴을 지금 시점으로 다시 그린다 — 3D 를 돌릴 때마다 불린다 (DEC-234) */
+/** 작은 평면도의 '바라보는 방향' 부채꼴을 지금 시점으로 다시 그린다 — 3D 를 돌릴 때마다 불린다 (DEC-235) */
 function drawMiniLook(look) {
   const svg = $('#dcMiniPlan svg'), path = svg?.querySelector('.dvMiniLook');
   if (!path || !seatCtx) return;

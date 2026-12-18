@@ -389,7 +389,7 @@ test('㉒ 화면 계약 — 작은 평면도는 3D 칸 구석에 겹치고, 누�
   assert.match(app, /const next = seatSnap\(seatCtx\.p, \{ x: q\.x, d: q\.y \}\);\n  if \(next\) \{ pick = next; render\(\); \}/);
 });
 
-test('㉓ 작은 평면도의 바라보는 방향 — 자리에서 화각만큼 편 부채꼴, 화면 쪽이 0 · 오른쪽으로 돌면 + (DEC-234)', async () => {
+test('㉓ 작은 평면도의 바라보는 방향 — 자리에서 화각만큼 편 부채꼴, 화면 쪽이 0 · 오른쪽으로 돌면 + (DEC-235)', async () => {
   const { lookWedge, miniPlanSvg, seatViewSpec } = await import('../src/display-views.js');
   const seat = { x: 0, d: 4000 }, h = Math.PI / 2;                     // 화각 90°
   // 화면 쪽(yaw 0): 왼쪽 앞 · 오른쪽 앞 45° 로 편다(y 가 작을수록 화면에 가깝다)
@@ -404,7 +404,7 @@ test('㉓ 작은 평면도의 바라보는 방향 — 자리에서 화각만큼 
   assert.match(svg, /data-r="1530"/);                                    // 5,100 × 0.3
 });
 
-test('㉔ 화면 계약 — 3D 를 돌릴 때마다 작은 평면도의 방향 부채꼴이 따라 돈다 (DEC-234)', () => {
+test('㉔ 화면 계약 — 3D 를 돌릴 때마다 작은 평면도의 방향 부채꼴이 따라 돈다 (DEC-235)', () => {
   const app = read('../src/display-app.js'), g3 = read('../src/display-3d.js'), css = read('../src/display.css');
   assert.match(g3, /renderer\.render\(scene, camera\);\n    lookFn\?\.\(getLook\(\)\);/);
   assert.match(g3, /hfov: 2 \* Math\.atan\(Math\.tan\(FOV \/ 2 \* DEG\) \* camera\.aspect\)/);
