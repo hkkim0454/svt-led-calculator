@@ -115,7 +115,11 @@ test('⑦ 새 페이지 — 화면 버전이 LED 설계와 같고, 스크립트�
 test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계의 저장값은 읽기만 한다', () => {
   const app = read('../src/display-app.js'), calc = read('../src/display-calc.js');
   const imports = [...app.matchAll(/from '\.\/([a-z0-9-]+)\.js/g)].map(m => m[1]);
-  assert.deepEqual(imports.sort(), ['display-calc', 'display-views', 'signage-data']);   // 도면 모듈 추가(DEC-208)
+  assert.deepEqual(imports.sort(), ['display-3d', 'display-calc', 'display-views', 'signage-data']);   // 도면 모듈(DEC-208) · 자리 3D(DEC-221)
+  // 자리 3D 는 저장소 안의 Three.js 만 불러온다 — LED 설계 탭의 3D(render3d-gl · 가구 · 공간 디자인)를 쓰지 않는다
+  const d3 = read('../src/display-3d.js');
+  assert.deepEqual([...d3.matchAll(/^import .* from '([^']+)';$/gm)].map(m => m[1]), ['./vendor/three/three.module.min.js']);
+  assert.doesNotMatch(d3.replace(/\/\/.*$/gm, ''), /render3d|furniture|room-design|engine\.js|localStorage/);
   assert.equal([...calc.matchAll(/^import /gm)].length, 0, 'display-calc.js 는 아무것도 불러오지 않는다');
   assert.doesNotMatch(calc, /document|window|localStorage/);
   assert.match(app, /const LED_LAST_KEY = 'svtled_last_v1';/);

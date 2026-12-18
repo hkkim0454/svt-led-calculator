@@ -191,3 +191,34 @@ test('⑫ 숫자를 넣고 바로 도면을 누르면 첫 클릭이 살아 있�
   assert.match(app, /addEventListener\('change', \(\) => \{ if \(fieldSig\(\) === drawnSig\) return; saveState\(\); render\(\); \}\)/);
   assert.match(app, /function render\(\) \{\n  drawnSig = fieldSig\(\);/, 'render 가 그린 때의 값을 기억해야 한다');
 });
+
+test('⑬ 자리에서 본 3D 장면 — 고르기 전 맨 뒷줄 가운데, 고르면 그 자리 · 앉은 눈높이에서 화면 가운데를 본다 (DEC-221)', async () => {
+  const { seatViewSpec, SEAT3D, EH_SAMPLES } = await import('../src/display-views.js');
+  const sp = seatViewSpec(P);
+  assert.deepEqual(sp.seat, { x: 0, d: 4500, picked: false });
+  assert.deepEqual(sp.camera, { x: 0, y: 1200, z: 4500 });
+  assert.deepEqual(sp.target, { x: 0, y: 900 + P.screenH / 2, z: 0 });
+  assert.deepEqual(sp.screen, { w: P.screenW, h: P.screenH, bottom: 900 });
+  assert.deepEqual(sp.room, { w: 5100, d: 5000, h: 2700 });
+  const picked = seatViewSpec({ ...P, pick: { x: -800, d: 3200 } });
+  assert.deepEqual(picked.camera, { x: -800, y: 1200, z: 3200 });
+  const info = seatInfo({ x: -800, d: 3200, screenW: P.screenW, screenH: P.screenH });
+  assert.equal(picked.info.widthAngle, info.widthAngle);           // 부채꼴 · 고른 자리 칸과 같은 각도
+  // 의자: 맨 앞줄부터 1m 간격, 좌석 폭(±2.05m) 안에 0.65m 간격
+  assert.deepEqual([...new Set(sp.chairs.map(c => c.z))], [1800, 2800, 3800]);   // 4.8m 는 방 깊이 − 0.3m(4.7m)를 넘는다
+  assert.deepEqual([...new Set(sp.chairs.map(c => c.x))].sort((a, b) => a - b), [-1950, -1300, -650, 0, 650, 1300, 1950]);
+  assert.equal(SEAT3D.rowPitch, 1000); assert.equal(SEAT3D.seatPitch, 650);
+  // 글자 시험판: 4 · 3 · 2.5 · 2% EH, 높이 = 화면 세로 × %EH, 색 이름표는 BDM 기준선과 같다
+  assert.deepEqual(EH_SAMPLES.map(s => [s.id, s.eh]), [['bdm4', 4], ['bdm3', 3], ['bdm25', 2.5], ['bdm2', 2]]);
+  for (const s of sp.samples) assert.ok(Math.abs(s.h - P.screenH * s.eh / 100) < 1e-9);
+  // 그릴 수 없는 입력
+  assert.equal(seatViewSpec({ ...P, screenH: 0 }), null);
+  assert.equal(seatViewSpec({ ...P, near: 5000, far: 4000 }), null);
+});
+
+test('⑭ 화면 계약 — 자리 3D 칸 · 처음 시점 버튼, 3D 는 한 번만 만들고 seatViewSpec 값을 그대로 넘긴다 (DEC-221)', () => {
+  const html = read('../src/display.html'), app = read('../src/display-app.js');
+  for (const id of ['dcSeat3d', 'dcSeat3dWhere', 'dcSeat3dReset', 'dcSeat3dT']) assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(app, /if \(!seat3d\) seat3d = createSeatView\(\$\('#dcSeat3d'\)\);\n  seat3d\.update\(spec\);/);
+  assert.match(app, /const spec = seatViewSpec\(p\);/);
+});

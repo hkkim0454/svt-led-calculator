@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=517';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides } from './display-calc.js?v=518';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -227,4 +227,41 @@ export function bdmTableHtml({ screenH, roomD, near, far } = {}) {
     + '<thead><tr><th scope="col">기준</th><th scope="col">배수</th><th scope="col">거리</th><th scope="col">뜻</th></tr></thead>'
     + `<tbody>${body.join('')}${seat.join('')}</tbody></table>`
     + `<div class="dcBdmNote">FV = 화면 세로 × 200 × %EH. %EH 는 글자 높이가 화면 세로에서 차지하는 비율입니다.</div>`;
+}
+
+// ── 고른 자리에서 본 3D(DEC-221) — 장면 설명만 만든다. 그리기는 display-3d.js(Three.js)가 한다. ─────────────
+//   좌표(mm): x = 화면 가운데가 0(오른쪽 +), y = 바닥이 0(위 +), z = 화면 벽이 0(방 안쪽 +, 평면도의 d 와 같다).
+//   의자 줄 · 간격은 그림용 값이다(판정 · 계산에 쓰지 않는다).
+export const SEAT3D = Object.freeze({ rowPitch: 1000, seatPitch: 650 });
+/** 화면 속 글자 시험판 — 글자 높이가 화면 세로의 %EH. 큰 글자부터. 색 이름표는 BDM 기준선과 같다. */
+export const EH_SAMPLES = Object.freeze([
+  Object.freeze({ id: 'bdm4', eh: 4, text: '4% · 큰 글씨 전용(BDM ×8)' }),
+  Object.freeze({ id: 'bdm3', eh: 3, text: '3% · 최대 시청거리 한계(BDM ×6)' }),
+  Object.freeze({ id: 'bdm25', eh: 2.5, text: '2.5% · 권장 시청거리(BDM ×5)' }),
+  Object.freeze({ id: 'bdm2', eh: 2, text: '2% · 최적 시청거리(BDM ×4)' }),
+]);
+
+/**
+ * @param {object} p { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick } mm
+ * @returns {{seat:{x:number,d:number,picked:boolean}, camera:{x,y,z}, target:{x,y,z}, room:{w,d,h},
+ *   screen:{w,h,bottom}, chairs:Array<{x:number,z:number}>, samples:Array, info:object}|null}
+ */
+export function seatViewSpec(p = {}) {
+  const { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick } = p;
+  if (!(roomW > 0 && roomD > 0 && ceiling > 0 && screenW > 0 && screenH > 0 && near > 0 && far >= near)) return null;
+  const picked = !!(pick && pick.d > 0);
+  const seat = picked ? { x: pick.x, d: pick.d, picked } : { x: 0, d: Math.min(far, roomD), picked };   // 고르기 전: 맨 뒷줄 가운데
+  const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
+  const half = Math.min(roomW / 2 - 300, Math.max(0, Number(seatSpan) || 0) / 2);
+  const chairs = [];
+  for (let z = near; z <= Math.min(far, roomD - 300) + 1; z += SEAT3D.rowPitch) {
+    const n = Math.max(0, Math.floor(half / SEAT3D.seatPitch));
+    for (let i = -n; i <= n; i++) chairs.push({ x: i * SEAT3D.seatPitch, z });
+  }
+  return {
+    seat, camera: { x: seat.x, y: e, z: seat.d }, target: { x: 0, y: b + screenH / 2, z: 0 },
+    room: { w: roomW, d: roomD, h: ceiling }, screen: { w: screenW, h: screenH, bottom: b },
+    chairs, samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100 })),
+    info: seatInfo({ x: seat.x, d: seat.d, screenW, screenH }),
+  };
 }

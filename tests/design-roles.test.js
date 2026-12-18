@@ -66,7 +66,7 @@ test('⑤ 디스플레이 계산기 탭은 LED 설계 탭과 같은 디자인 �
   assert.deepEqual([...html.matchAll(/<div class="card" data-step="(\d\d)">/g)].map(m => m[1]), steps, '카드와 단계 버튼이 짝을 이룬다');
   assert.equal([...html.matchAll(/<div class="card"/g)].length, 5);
   assert.equal([...html.matchAll(/class="secHead"/g)].length, 5, '카드마다 제목 줄 하나');
-  assert.equal([...html.matchAll(/<div class="grpTitle"[^>]*><b>\d<\/b>/g)].length, 7, '묶음 제목: 입력 넷 + 도면 셋');
+  assert.equal([...html.matchAll(/<div class="grpTitle"[^>]*><b>\d<\/b>/g)].length, 8, '묶음 제목: 입력 넷 + 도면 셋 + 자리에서 본 모습(DEC-221)');
   assert.match(html, /<div class="readGrid dcMetrics" id="dcMetrics">/);
   assert.match(html, /<span class="vpAutoPill dcScore" id="dcScore"/);
   assert.match(html, /<div class="footnote">/);
