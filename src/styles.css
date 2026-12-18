@@ -401,6 +401,33 @@ input:focus{outline:none;background:var(--field-fill-focus);box-shadow:0 0 0 4px
 .metric .u{font-size:12px;color:var(--muted);font-weight:600;margin-left:3px}
 .metric.hero{background:linear-gradient(155deg,var(--accent),var(--accent-2));color:#fff}
 .metric.hero .k{color:rgba(255,255,255,.78)}.metric.hero .v{color:#fff}.metric.hero .u{color:rgba(255,255,255,.78)}
+/* 04 산출 스펙(LED) — 핵심 값 넷을 윗줄에 크게, 나머지는 다섯 칸씩 작게(DEC-214).
+   줄바꿈 배치라 마지막 줄의 칸이 남는 폭을 채운다 — 칸 수가 달라져도 회색 빈칸이 생기지 않는다.
+   #readout.readTop 에만 건다: 사이니지 스펙(.svSpec)과 디스플레이 계산기의 숫자 격자는 그대로다. */
+#readout.readTop{display:flex;flex-wrap:wrap}
+#readout.readTop .metric{min-width:0}
+#readout.readTop .metric.top{flex:1 1 calc(25% - 1px);padding:22px 20px 24px}
+#readout.readTop .metric.top .k{font-size:13px}
+#readout.readTop .metric.top .v{font-size:26px;margin-top:6px}
+#readout.readTop .metric .v .n{white-space:nowrap}   /* 숫자는 한 줄로. 단위(.u)는 자리가 모자라면 아래 줄로 내려간다 */
+#readout.readTop .metric .v .u{display:inline-block}
+#readout.readTop .metric.sub{flex:1 1 calc(20% - 1px);padding:11px 14px 12px;background:var(--panel)}
+#readout.readTop .metric.sub .k{font-size:11px}
+#readout.readTop .metric.sub .v{font-size:16px;margin-top:2px}
+#readout.readTop .metric.sub .u{font-size:11px}
+@media(max-width:1340px){#readout.readTop .metric.top .v{font-size:22px}}
+/* 1201~1340px 는 2단 배치에서 오른쪽 칸이 가장 좁은 구간이다 — 윗줄을 2칸 × 2줄로 둔다(1200px 이하는 1단이라 다시 넓어진다). */
+@media(min-width:1201px) and (max-width:1340px){#readout.readTop .metric.top{flex-basis:calc(50% - 1px)}}
+@media(max-width:900px){
+  #readout.readTop .metric.top{flex-basis:calc(50% - 1px)}   /* 좁아지면 윗줄을 2칸 × 2줄로 — 긴 숫자가 칸을 넘지 않게 */
+  #readout.readTop .metric.sub{flex-basis:calc(25% - 1px)}
+}
+@media(max-width:680px){
+  #readout.readTop .metric.top{flex-basis:calc(50% - 1px);padding:15px}
+  #readout.readTop .metric.top .v{font-size:21px}
+  #readout.readTop .metric .v .n{white-space:normal}
+  #readout.readTop .metric.sub{flex-basis:calc(50% - 1px)}
+}
 
 /* ---- Notices ---- */
 .notice{margin-top:14px;font-size:13px;padding:12px 14px;border-radius:14px;display:flex;gap:8px;align-items:flex-start;font-weight:500}
