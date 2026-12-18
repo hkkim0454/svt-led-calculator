@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Theory</title>
-<link rel="stylesheet" href="./styles.css?v=535"/>
-<link rel="stylesheet" href="./site-tabs.css?v=535"/>
-<link rel="stylesheet" href="./theory.css?v=535"/>
+<link rel="stylesheet" href="./styles.css?v=536"/>
+<link rel="stylesheet" href="./site-tabs.css?v=536"/>
+<link rel="stylesheet" href="./theory.css?v=536"/>
 </head>
 <body class="thPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -64,6 +64,12 @@
 
   <main class="thMain">
 
+    <div class="thBasis" id="thBasis" role="group" aria-label="그림 기준">
+      <b>그림 기준</b>
+      <span class="thBasisBtns"><button type="button" data-basis="mine" aria-pressed="false">내 입력값</button><button type="button" data-basis="example" aria-pressed="false">표준 예시</button></span>
+      <span class="thBasisTxt" id="thBasisTxt">표준 예시</span>
+    </div>
+
     <!-- ───────────────────────── 01 요약 ───────────────────────── -->
     <section class="card" data-step="01">
       <h2><span class="idx">01</span> 한 장 요약</h2>
@@ -76,7 +82,7 @@
         <div class="thTile tfInkT"><small>③ 편한 시야각</small><b>30 ~ 40°</b><span>대각 × 1.2 ~ 1.63</span></div>
         <div class="thTile tfWarnT"><small>최대 적정 거리 (먼 자리)</small><b>화면 세로 × <span data-k="dcFar">6</span></b><span>디스플레이 계산기</span></div>
       </div>
-      <figure class="thFig" data-fig="overview"><div class="thFigBody"></div><figcaption>한 방에 놓은 세 질문. 예시 화면은 삼성 MP012F(P1.26) 4 × 4(3,226 × 1,814 mm)이고, 숫자는 계산 모듈의 상수로 그립니다.</figcaption></figure>
+      <figure class="thFig" data-fig="overview"><div class="thFigBody"></div><figcaption>한 방에 놓은 세 질문. 화면과 좌석은 맨 위 '그림 기준'의 값이고, 숫자는 계산 모듈의 상수로 그립니다.</figcaption></figure>
       <div class="tableWrap thText"><table>
         <thead><tr><th>질문</th><th>기준</th><th>공식</th><th>대표 숫자</th></tr></thead>
         <tbody>
@@ -142,7 +148,7 @@
       </table></div>
       <p class="thNote">상수 200 의 뜻: <code>FV = EH × 200</code> 이므로 글자 높이가 거리의 200분의 1 이라는 말입니다. 이때 글자는 약 <b>17분각</b>(<code>atan(1 ÷ 200)</code>)으로 보입니다.
         즉 BDM 은 '글자가 17분각 이상으로 보이는 가장 먼 거리'를 구하는 식입니다.</p>
-      <figure class="thFig" data-fig="ehSample"><div class="thFigBody"></div><figcaption>%EH 를 화면에 그대로 옮긴 모습. 2% 는 화면 세로의 50분의 1 입니다.</figcaption></figure>
+      <figure class="thFig" data-fig="ehSample"><div class="thFigBody"></div><figcaption>%EH 를 화면에 그대로 옮긴 모습. 2% 는 화면 세로의 50분의 1 이고, 오른쪽 mm 는 그림 기준 화면에서의 글자 높이입니다.</figcaption></figure>
 
       <div class="grpTitle"><b>2</b>ADM<span>정밀 작업</span></div>
       <div class="thEq">FV = IH × 3,438 ÷ 세로 해상도          IH = 세로 해상도 × FV ÷ 3,438</div>
@@ -218,7 +224,7 @@
         </tbody>
       </table></div>
       <p class="thNote">삼성 공식 설계 도구가 보여 주는 값과 계산값이 일치합니다. 삼성의 'Optimal Viewing Distance'는 1분각 거리입니다. 콘텐츠 1/2 · 1/3 열은 3항의 축소 규칙(거리 × 2 · × 3)을 적용한 값입니다.</p>
-      <figure class="thFig" data-fig="pitchBars"><div class="thFigBody"></div><figcaption>피치별 최소 시청거리. 막대는 1분각 계산값(표의 1:1 거리), 세로 선은 사내 기준(피치 × 3)입니다.</figcaption></figure>
+      <figure class="thFig" data-fig="pitchBars"><div class="thFigBody"></div><figcaption>피치별 최소 시청거리. 막대는 1분각 계산값(표의 1:1 거리), 세로 선은 사내 기준(피치 × 3)입니다. 내 화면은 파란 글자로 표시합니다.</figcaption></figure>
 
       <div class="grpTitle"><b>2</b>LCD · 사이니지 · 모니터<span>해상도로 계산</span></div>
       <div class="thEq">PPI = 대각 해상도 ÷ 대각 인치          거리 = (1 ÷ PPI) ÷ tan(1분각)</div>
@@ -329,7 +335,7 @@
         </tbody>
       </table></div>
       <p class="thNote">P1.26 캐비닛 1장이 640 × 360 이라는 값은 이 도구의 삼성 실측 기준(MP012F)과 같습니다.</p>
-      <figure class="thFig" data-fig="cabinetGrid"><div class="thFigBody"></div><figcaption>캐비닛 격자 예시(MP012F 4 × 4). 숫자는 모델 자료에서 계산합니다.</figcaption></figure>
+      <figure class="thFig" data-fig="cabinetGrid"><div class="thFigBody"></div><figcaption>캐비닛 격자. '내 입력값'이면 LED 설계에서 구성한 장수 · 피치로, 아니면 예시(MP012F 4 × 4)로 그립니다.</figcaption></figure>
       <div class="grpTitle"><b>1</b>가로로 긴 LED 의 콘텐츠 해상도<span>화면비 유지</span></div>
       <div class="thEq">콘텐츠 가로 = 콘텐츠 세로 × (LED 가로 해상도 ÷ LED 세로 해상도)          축소 비율 = LED 해상도 ÷ 콘텐츠 해상도</div>
       <p class="thLead">예를 들어 LED 가 33,600 × 6,480 이면 세로 2,160 기준 콘텐츠는 11,200 × 2,160 이고 축소 비율은 3 입니다.
@@ -529,11 +535,11 @@
 
     <div class="footnote">
       <strong>기술 근거</strong>: 읽기 전용 문서입니다. 이 화면은 계산 결과를 바꾸지 않습니다. 01~07절은 표준과 사내 기준이고, 08 · 09절의 <span class="thLive">코드 값</span> 은 계산 모듈에서 직접 읽습니다.
-      <span class="verTag">화면 버전 v535</span>
+      <span class="verTag">화면 버전 v536</span>
     </div>
   </main>
 </div>
 
-<script type="module" src="./theory.js?v=535"></script>
+<script type="module" src="./theory.js?v=536"></script>
 </body>
 </html>

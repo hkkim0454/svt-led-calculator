@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=535';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=535';
-import { createSeatView } from './display-3d.js?v=535';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=536';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=536';
+import { createSeatView } from './display-3d.js?v=536';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -17,6 +17,7 @@ const m2 = mm => fmt(mm / 1000, 2);
 const STATE_KEY = 'svtled_display_v1';     // 이 탭의 입력값(새로 고쳐도 남게)
 const LED_LAST_KEY = 'svtled_last_v1';     // LED 설계의 마지막 상태 — **읽기만** 한다
 const LED_SCREEN_KEY = 'svtled_last_screen_v1';   // LED 설계가 적어 둔 '지금 구성한 화면' 요약 — **읽기만** 한다(DEC-211)
+const SUMMARY_KEY = 'svtled_display_summary_v1';   // 기술 근거 탭이 그림에 쓰는 '지금 화면 · 좌석' 요약(DEC-241) — 이 탭이 쓰고 기술 근거는 읽기만 한다
 const FIELDS = ['dcRoomW', 'dcRoomD', 'dcCeiling', 'dcNear', 'dcFar', 'dcEye', 'dcSeatSpan', 'dcKind', 'dcModel',
   'dcInches', 'dcAspect', 'dcRes', 'dcLedW', 'dcLedH', 'dcLedPitch', 'dcBottom'];
 
@@ -97,6 +98,11 @@ function render() {
   }
   const nearLimit = res.values.nearLimit;
   renderViews({ scr, roomW, near, far, bottom, seatSpan, nearLimit, ceiling: num($('#dcCeiling').value) * 1000, eye: num($('#dcEye').value) * 1000 });
+  try {
+    localStorage.setItem(SUMMARY_KEY, JSON.stringify({
+      screen: { w: scr.w, h: scr.h, pixelKind: scr.pixelKind, pixelMm: scr.pixelMm, title: `${scr.kindLabel} ${scr.title}` }, near, far,
+    }));
+  } catch { /* 비공개 창 */ }
   err.hidden = true;
   score.textContent = `${res.checks.length}가지 중 ${res.passed}가지 충족`;
   score.classList.toggle('ok', res.passed === res.checks.length);

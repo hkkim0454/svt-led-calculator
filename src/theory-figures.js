@@ -5,8 +5,8 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=535';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=535';
+import { MODELS } from './models.js?v=536';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=536';
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -53,99 +53,168 @@ export function figLed() {
   };
 }
 
+/**
+ * 그림 기준(DEC-241) — 그림이 쓰는 화면 · 좌석 · LED 구성. 값이 없으면 예시(MP012F 4 × 4)다.
+ *   screen: { w, h, pixelKind: 'led' | 'lcd', pixelMm, title } mm
+ *   seats:  { near, far } mm (없으면 좌석 표시를 하지 않는다)
+ *   led:    { name, cols, rows, w, h, pitch } (LED 설계에서 구성한 화면, 없으면 예시)
+ */
+export function exampleBasis() {
+  const led = figLed(), m = led.model;
+  return {
+    mine: false,
+    screen: { w: led.w, h: led.h, pixelKind: 'led', pixelMm: m.pitch, title: `${m.id} ${FIG_LED.cols} × ${FIG_LED.rows}` },
+    seats: null,
+    led: { name: m.id, cols: FIG_LED.cols, rows: FIG_LED.rows, w: led.w, h: led.h, pitch: m.pitch },
+  };
+}
+const pos = v => Number.isFinite(v) && v > 0;
+/** 저장값(디스플레이 계산기 요약 · LED 설계 화면 요약)을 그림 기준으로 바꾼다. 쓸 수 없는 값은 예시로 채운다. */
+export function basisFrom({ display, ledScreen } = {}) {
+  const ex = exampleBasis(), out = { ...ex, mine: false };
+  const d = display && display.screen;
+  if (d && pos(+d.w) && pos(+d.h)) {
+    out.screen = { w: +d.w, h: +d.h, pixelKind: d.pixelKind === 'lcd' ? 'lcd' : 'led',
+      pixelMm: pos(+d.pixelMm) ? +d.pixelMm : null, title: String(d.title || '') };
+    const nr = +display.near, fr = +display.far;
+    out.seats = pos(nr) && pos(fr) && fr >= nr ? { near: nr, far: fr } : null;
+    out.mine = true;
+  }
+  const l = ledScreen;
+  if (l && l.kind !== 'signage' && pos(+l.w) && pos(+l.h) && pos(+l.cols) && pos(+l.rows) && pos(+l.pitch)) {
+    out.led = { name: String(l.name || 'LED'), cols: Math.round(+l.cols), rows: Math.round(+l.rows), w: +l.w, h: +l.h, pitch: +l.pitch };
+    out.mine = true;
+  }
+  return out;
+}
+/** 그림 기준의 거리들(m) — 가까운 자리 · 권장(× 5) · 최대 적정(× 6) · 시야각 30 ~ 40° */
+export function basisDistances(b = exampleBasis()) {
+  const sc = b.screen, H = sc.h / 1000, diag = Math.hypot(sc.w, sc.h) / 1000;
+  const nl = nearLimitMm({ kind: sc.pixelKind, pixelMm: sc.pixelMm });
+  return {
+    H, diag, near: nl != null ? nl / 1000 : null,
+    far: H * BDM_K * HOUSE_EH / 100, limit: H * DC_RULES.farFactor,
+    c40: diag * diagFactor(FOV_STD.thx), c30: diag * diagFactor(FOV_STD.smpte),
+  };
+}
+const tickStep = maxM => (maxM > 40 ? 5 : maxM > 16 ? 2 : 1);
+
 /** 01 한 장 요약 — 옆에서 본 방 하나에 세 질문의 거리를 함께 놓는다. */
-export function overviewSvg() {
-  const led = figLed(), H = led.h / 1000;
-  const near = led.model.pitch * DC_RULES.ledNearK;                  // 사내 기준: 피치(mm) × 3 = m
-  const far = H * BDM_K * HOUSE_EH / 100;                             // 화면 세로 × 5
-  const limit = H * DC_RULES.farFactor;                               // 최대 적정 거리(× 6)
-  const c40 = led.diag / 1000 * diagFactor(FOV_STD.thx), c30 = led.diag / 1000 * diagFactor(FOV_STD.smpte);
-  const maxM = Math.ceil(limit + 1.2), x0 = 64, W = 760, s = (W - x0 - 24) / maxM, X = m => x0 + m * s;
-  const floor = 206, bottom = 0.8, Y = m => floor - m * s;
+export function overviewSvg(b = exampleBasis()) {
+  const D = basisDistances(b), sc = b.screen, H = D.H, seats = b.seats;
+  const near = D.near, far = D.far, limit = D.limit, c40 = D.c40, c30 = D.c30;
+  const reach = Math.max(limit, seats ? seats.far / 1000 : 0, c30, near || 0);
+  const maxM = Math.ceil(reach + 1.2), x0 = 64, W = 760, s = (W - x0 - 24) / maxM, X = m => x0 + m * s;
+  const floor = 206, bottom = 0.8, Y = m => floor - m * s, top = 44;
   const o = [];
   // 편한 시야각 구간(바닥 위로 옅게)
-  o.push(R(X(c40), Y(2.6), (c30 - c40) * s, 2.6 * s, 'tfZoneComfort'));
-  o.push(T((X(c40) + X(c30)) / 2, Y(2.6) + 15, `③ 편한 시야각 ${FOV_STD.smpte} ~ ${FOV_STD.thx}°`, 'tfLbl tfOn', 'middle'));
-  o.push(T((X(c40) + X(c30)) / 2, Y(2.6) + 30, `${f1(c40)} ~ ${f1(c30)} m`, 'tfSub', 'middle'));
-  // 벽 · 바닥 · 화면
-  o.push(L(x0, floor, W - 16, floor, 'tfFloor'), L(x0, floor, x0, Y(3.2), 'tfWall'));
-  o.push(R(x0 - 2, Y(bottom + H), 7, H * s, 'tfScreen', 2));
-  o.push(T(x0 - 10, Y(bottom + H / 2) + 4, '화면', 'tfLbl', 'end'));
-  // 앉은 사람: 가장 가까운 자리 · 가장 먼 자리
-  o.push(sitter(X(near), floor, s), sitter(X(far), floor, s));
+  const zt = Math.max(Y(2.6), 92);
+  o.push(R(X(c40), zt, (c30 - c40) * s, floor - zt, 'tfZoneComfort'));
+  o.push(T((X(c40) + X(c30)) / 2, zt + 15, `③ 편한 시야각 ${FOV_STD.smpte} ~ ${FOV_STD.thx}°`, 'tfLbl tfOn', 'middle'));
+  o.push(T((X(c40) + X(c30)) / 2, zt + 30, `${f1(c40)} ~ ${f1(c30)} m`, 'tfSub', 'middle'));
+  // 벽 · 바닥 · 화면(화면 높이는 실제 비율, 그림 위쪽을 넘으면 줄여 그린다)
+  o.push(L(x0, floor, W - 16, floor, 'tfFloor'), L(x0, floor, x0, Math.max(Y(3.2), 20), 'tfWall'));
+  const sTop = Math.max(Y(bottom + H), 20), sBot = Math.min(Y(bottom), floor - 8);
+  o.push(R(x0 - 2, sTop, 7, Math.max(sBot - sTop, 6), 'tfScreen', 2));
+  o.push(T(x0 - 10, (sTop + sBot) / 2 + 4, '화면', 'tfLbl', 'end'));
+  // 앉은 사람: 입력값이면 실제 맨 앞줄 · 맨 뒷줄, 예시면 기준 거리
+  const people = seats ? [seats.near / 1000, seats.far / 1000] : [near ?? far * 0.5, far];
+  const ps = Math.min(s, 60);
+  people.forEach(m => o.push(sitter(X(m), floor, ps)));
+  if (seats) {
+    o.push(T(X(people[0]) + 6, floor - 6, `맨 앞줄 ${f2(people[0])} m`, 'tfLbl tfSeatTxt'));
+    o.push(T(X(people[1]) + 6, floor - 6, `맨 뒷줄 ${f2(people[1])} m`, 'tfLbl tfSeatTxt'));
+  }
   // 바닥 아래 거리 띠
-  const band = (a, b, cls, label) => {
-    const w = (b - a) * s;
+  const band = (a, bb, cls, label) => {
+    if (!(bb > a)) return;
+    const w = (bb - a) * s;
     o.push(R(X(a), floor + 8, w, 20, cls, 3));
     if (w > 70) o.push(T(X(a) + w / 2, floor + 22, label, 'tfBandTxt', 'middle'));
   };
-  band(0, near, 'tfBandBad', '픽셀이 보임');
-  band(near, far, 'tfBandOk', '픽셀이 보이지 않고 글자가 읽힘');
+  const nb = near != null ? Math.min(near, far) : 0;
+  band(0, nb, 'tfBandBad', '픽셀이 보임');
+  band(nb, far, 'tfBandOk', near != null ? '픽셀이 보이지 않고 글자가 읽힘' : '글자가 읽힘');
   band(far, limit, 'tfBandWarn', '× 5 ~ × 6');
-  band(limit, maxM, 'tfBandOut', '큰 글씨만');
-  // 기준선과 이름표
-  const mark = (m, y, cls, a, b) => {
-    o.push(L(X(m), Y(3.05), X(m), floor + 28, `tfMark ${cls}`));
-    o.push(T(X(m) + 5, y, a, `tfLbl ${cls}`), T(X(m) + 5, y + 15, b, 'tfSub'));
+  band(limit, maxM, 'tfBandOut', '권장하지 않음');
+  // 기준선과 이름표 — 가까이 붙으면 아래 줄로 내린다
+  const lastX = [];
+  const mark = (m, cls, a, bb) => {
+    const x = X(m);
+    let lv = 0; while (lastX[lv] != null && x - lastX[lv] < 190) lv++;
+    lastX[lv] = x; const y = 24 + lv * 38;
+    o.push(L(x, Math.min(top, y - 4), x, floor + 28, `tfMark ${cls}`));
+    o.push(T(x + 5, y, a, `tfLbl ${cls}`), T(x + 5, y + 15, bb, 'tfSub'));
   };
-  mark(near, 24, 'tfOk', `② 가장 가까운 자리 ${f2(near)} m`, `피치 ${led.model.pitch} mm × ${DC_RULES.ledNearK}`);
-  mark(far, 24, 'tfAcc', `① 가장 먼 자리 ${f2(far)} m`, `화면 세로 × ${BDM_K * HOUSE_EH / 100} (사내 권장)`);
-  mark(limit, 62, 'tfWarn', `최대 적정 ${f2(limit)} m`, `화면 세로 × ${DC_RULES.farFactor}`);
+  const nearSub = sc.pixelKind === 'led'
+    ? `피치 ${f2(sc.pixelMm)} mm × ${DC_RULES.ledNearK}` : `픽셀 간격 ${f2(sc.pixelMm)} mm × ${c0(DC_RULES.nearArcMin)}`;
+  const ms = [];
+  if (near != null) ms.push([near, 'tfOk', `② 가장 가까운 자리 ${f2(near)} m`, nearSub]);
+  ms.push([far, 'tfAcc', `① 권장 시청거리 ${f2(far)} m`, `화면 세로 × ${BDM_K * HOUSE_EH / 100} (사내 권장)`]);
+  ms.push([limit, 'tfWarn', `최대 적정 ${f2(limit)} m`, `화면 세로 × ${DC_RULES.farFactor}`]);
+  ms.sort((p, q) => p[0] - q[0]).forEach(m => mark(...m));
   // 거리 눈금
-  for (let m = 0; m <= maxM; m++) {
+  const st = tickStep(maxM);
+  for (let m = 0; m <= maxM; m += st) {
     o.push(L(X(m), floor + 30, X(m), floor + 35, 'tfTick'));
-    o.push(T(X(m), floor + 48, m === maxM ? `${m} m` : String(m), 'tfAxis', 'middle'));
+    o.push(T(X(m), floor + 48, m + st > maxM ? `${m} m` : String(m), 'tfAxis', 'middle'));
   }
   return svg(W, 262, '한 장 요약 그림: 가장 가까운 자리 · 편한 시야각 · 가장 먼 자리', o.join(''));
 }
 
-/** 03 BDM 거리 자 — 화면 세로를 1 로 놓고 기준선 넷을 같은 색으로 놓는다. */
-export function bdmRulerSvg() {
-  const g = BDM_GUIDES.map(b => ({ ...b, k: BDM_K * b.eh / 100 }));
+/** 03 BDM 거리 자 — 화면 세로를 1 로 놓고 기준선 넷을 같은 색으로 놓는다. 입력값이면 실제 거리와 맨 뒷줄도. */
+export function bdmRulerSvg(b = exampleBasis()) {
+  const g = BDM_GUIDES.map(x => ({ ...x, k: BDM_K * x.eh / 100 }));
+  const H = b.screen.h / 1000;
   const maxK = Math.ceil(g[g.length - 1].k + 1), x0 = 78, W = 760, s = (W - x0 - 30) / maxK, X = k => x0 + k * s;
-  const y = 96, o = [];
-  // 화면 세로 1 칸(왼쪽)
-  o.push(R(18, y - 46, 10, 46, 'tfScreen', 2), T(34, y - 30, '화면', 'tfSub'), T(34, y - 16, '세로 1', 'tfSub'));
-  // 구간: 그 거리에서 읽히는 가장 작은 글자
+  const y = 104, o = [];
+  o.push(R(18, y - 46, 10, 46, 'tfScreen', 2), T(34, y - 36, '화면', 'tfSub'), T(34, y - 23, '세로', 'tfSub'), T(34, y - 10, `${f2(H)} m`, 'tfSub'));
   let prev = 0;
-  g.forEach(b => {
-    o.push(R(X(prev), y - 18, (b.k - prev) * s, 18, `tfSeg ${b.id}`, 2));
-    o.push(T((X(prev) + X(b.k)) / 2, y - 5, `글자 ≥ ${b.eh}%`, 'tfSegTxt', 'middle'));
-    prev = b.k;
+  g.forEach(x => {
+    o.push(R(X(prev), y - 18, (x.k - prev) * s, 18, `tfSeg ${x.id}`, 2));
+    o.push(T((X(prev) + X(x.k)) / 2, y - 5, `글자 ≥ ${x.eh}%`, 'tfSegTxt', 'middle'));
+    prev = x.k;
   });
   o.push(R(X(prev), y - 18, (maxK - prev) * s, 18, 'tfSeg tfSegOff', 2));
   o.push(T((X(prev) + X(maxK)) / 2, y - 5, '더 큰 글씨', 'tfSegTxt', 'middle'));
-  // 눈금 · 기준선
   o.push(L(X(0), y, X(maxK), y, 'tfFloor'));
   for (let k = 0; k <= maxK; k++) {
     o.push(L(X(k), y, X(k), y + 6, 'tfTick'));
     o.push(T(X(k), y + 20, k === 0 ? '화면' : `× ${k}`, 'tfAxis', 'middle'));
   }
-  g.forEach((b, i) => {
+  g.forEach((x, i) => {
     const ly = y + 44 + (i % 2) * 34;
-    o.push(L(X(b.k), y - 26, X(b.k), ly - 12, `tfMark ${b.id}${b.key ? ' tfKey' : ''}`));
-    o.push(`<circle class="tfDot ${b.id}" cx="${n(X(b.k))}" cy="${y - 26}" r="${b.key ? 6 : 4.5}"/>`);
-    o.push(T(X(b.k), ly, `× ${b.k} · ${b.name}`, `tfLbl ${b.id}`, 'middle'), T(X(b.k), ly + 14, `BDM ${b.eh}%`, 'tfSub', 'middle'));
+    o.push(L(X(x.k), y - 26, X(x.k), ly - 12, `tfMark ${x.id}${x.key ? ' tfKey' : ''}`));
+    o.push(`<circle class="tfDot ${x.id}" cx="${n(X(x.k))}" cy="${y - 26}" r="${x.key ? 6 : 4.5}"/>`);
+    o.push(T(X(x.k), ly, `× ${x.k} · ${x.name}`, `tfLbl ${x.id}`, 'middle'), T(X(x.k), ly + 14, `BDM ${x.eh}% · ${f2(x.k * H)} m`, 'tfSub', 'middle'));
   });
-  return svg(W, 196, 'BDM 거리 자: 화면 세로의 4 · 5 · 6 · 8배', o.join(''));
+  if (b.seats) {                                    // 맨 뒷줄이 자 위 어디인가
+    const k = b.seats.far / b.screen.h, kx = Math.min(k, maxK), out = k > maxK;
+    o.push(`<path class="tfSeat" d="M${n(X(kx))} ${y - 30} l-7 -12 h14 z"/>`);
+    o.push(T(X(kx), y - 48, `맨 뒷줄 × ${f1(k)} · ${f2(b.seats.far / 1000)} m${out ? ' (자 밖)' : ''}`, 'tfLbl tfSeatTxt', kx > maxK * 0.8 ? 'end' : 'middle'));
+  }
+  return svg(W, 204, 'BDM 거리 자: 화면 세로의 4 · 5 · 6 · 8배', o.join(''));
 }
 
-/** 03 글자 높이 비교 — 16:9 화면에 %EH 글자를 실제 비율로 놓는다. */
-export function ehSampleSvg() {
-  const W = 760, sw = 480, sh = 270, sx = 230, sy = 16, o = [];
+/** 03 글자 높이 비교 — 화면에 %EH 글자를 실제 비율로 놓는다. 화면비는 그림 기준을 따른다. */
+export function ehSampleSvg(b = exampleBasis()) {
+  const asp = b.screen.w / b.screen.h, sh = 270, wide = asp > 480 / 270;
+  const sw = wide ? 480 : Math.max(120, sh * asp), W = 760, sx = 230, sy = 16, o = [];
+  o.push(`<clipPath id="tfEhClip"><rect x="${sx}" y="${sy}" width="${n(sw)}" height="${sh}" rx="6"/></clipPath>`);
   o.push(R(sx, sy, sw, sh, 'tfScreenFace', 6));
-  const rows = [...BDM_GUIDES].sort((a, b) => a.eh - b.eh);
+  const rows = [...BDM_GUIDES].sort((p, q) => p.eh - q.eh);
   let y = sy + 40;
-  rows.forEach(b => {
-    const h = sh * b.eh / 100;                      // 글자 높이(px) = 화면 세로 × %EH
+  rows.forEach(x => {
+    const h = sh * x.eh / 100;                      // 글자 높이(px) = 화면 세로 × %EH
     const fs = h / 0.72;                            // 대문자 높이 ≈ 글자 크기 × 0.72
     y += h * 2.2 + 14;
-    o.push(`<text class="tfSample" x="${sx + 22}" y="${n(y)}" font-size="${n(fs)}">가나다라마바사 ABCDEFG 0123</text>`);
-    o.push(L(sx - 12, y - h, sx - 4, y - h, `tfMark ${b.id}`), L(sx - 12, y, sx - 4, y, `tfMark ${b.id}`));
-    o.push(T(sx - 20, y - h / 2 - 3, `${b.eh}% · × ${2 * b.eh}`, `tfLbl ${b.id}`, 'end'));
-    o.push(T(sx - 20, y - h / 2 + 11, b.short, 'tfSub', 'end'));
+    o.push(`<text class="tfSample" clip-path="url(#tfEhClip)" x="${sx + 22}" y="${n(y)}" font-size="${n(fs)}">가나다라마바사 ABCDEFG 0123</text>`);
+    o.push(L(sx - 12, y - h, sx - 4, y - h, `tfMark ${x.id}`), L(sx - 12, y, sx - 4, y, `tfMark ${x.id}`));
+    o.push(T(sx - 20, y - h / 2 - 3, `${x.eh}% · × ${2 * x.eh}`, `tfLbl ${x.id}`, 'end'));
+    o.push(T(sx - 20, y - h / 2 + 11, `${x.short} · ${c0(b.screen.h * x.eh / 100)} mm`, 'tfSub', 'end'));
   });
-  o.push(T(sx + sw / 2, sy + sh + 22, '16:9 화면 · 글자 높이는 실제 비율', 'tfSub', 'middle'));
+  const ratio = asp >= 1 ? `${f2(asp)} : 1` : `1 : ${f2(1 / asp)}`;
+  o.push(T(sx + sw / 2, sy + sh + 22, `화면비 ${ratio}${wide && asp > 1.8 ? ' (가로 일부만 그림)' : ''} · 글자 높이는 실제 비율`, 'tfSub', 'middle'));
   return svg(W, sy + sh + 32, '화면 세로에서 글자가 차지하는 비율 2 · 2.5 · 3 · 4%', o.join(''));
 }
 
@@ -163,29 +232,38 @@ export function arcminSvg() {
   return svg(W, 182, '1분각 원리: 두 픽셀이 1분각보다 작게 보이면 구별되지 않는다', o.join(''));
 }
 
-/** 04 피치별 최소 시청거리 — 1분각 계산(× 3.44)과 사내 기준(× 3). */
-export function pitchBarsSvg() {
+/** 04 피치별 최소 시청거리 — 1분각 계산(× 3.44)과 사내 기준(× 3). 입력값이면 내 화면 막대를 강조한다. */
+export function pitchBarsSvg(b = exampleBasis()) {
   const W = 760, x0 = 92, rowH = 30, top = 30, o = [];
-  const rows = FIG_PITCHES.map(p => ({ p, arc: p * ARCMIN_K / 1000, house: p * DC_RULES.ledNearK }));
-  const maxM = Math.ceil(rows[rows.length - 1].arc + 1), s = (W - x0 - 70) / maxM, X = m => x0 + m * s;
+  const sc = b.screen, mineP = b.mine && pos(sc.pixelMm) ? sc.pixelMm : null;
+  const list = FIG_PITCHES.map(p => ({ p, kind: 'led' }));
+  if (mineP != null) {
+    const hit = list.find(r => sc.pixelKind === 'led' && Math.abs(r.p - mineP) < 1e-6);
+    if (hit) hit.mine = true; else list.push({ p: mineP, kind: sc.pixelKind, mine: true });
+  }
+  list.sort((p, q) => p.p - q.p);
+  const rows = list.map(r => ({ ...r, arc: r.p * ARCMIN_K / 1000, house: r.kind === 'led' ? r.p * DC_RULES.ledNearK : null }));
+  const maxM = Math.ceil(Math.max(...rows.map(r => r.arc)) + 1), s = (W - x0 - 120) / maxM, X = m => x0 + m * s;
   const bottom = top + rows.length * rowH;
   for (let m = 0; m <= maxM; m += 2) {
-    o.push(L(X(m), top - 6, X(m), bottom, 'tfGrid'), T(X(m), bottom + 16, m === maxM ? `${m} m` : String(m), 'tfAxis', 'middle'));
+    o.push(L(X(m), top - 6, X(m), bottom, 'tfGrid'), T(X(m), bottom + 16, m + 2 > maxM ? `${m} m` : String(m), 'tfAxis', 'middle'));
   }
   rows.forEach((r, i) => {
     const y = top + i * rowH;
-    o.push(T(x0 - 12, y + 16, `P${r.p}`, 'tfLbl', 'end'));
-    o.push(R(X(0), y + 4, r.arc * s, 16, 'tfBar', 3));
-    o.push(T(X(r.arc) + 6, y + 16, `${f1(r.arc)} m`, 'tfSub'));
-    o.push(L(X(r.house), y + 1, X(r.house), y + 23, 'tfHouse'));
+    const name = r.kind === 'led' ? `P${r.p}` : `LCD ${f2(r.p)}`;
+    o.push(T(x0 - 12, y + 16, name, r.mine ? 'tfLbl tfAcc' : 'tfLbl', 'end'));
+    o.push(R(X(0), y + 4, r.arc * s, 16, r.mine ? 'tfBar tfBarMine' : 'tfBar', 3));
+    o.push(T(X(r.arc) + 6, y + 16, `${f1(r.arc)} m${r.mine ? ' · 내 화면' : ''}`, r.mine ? 'tfLbl tfAcc' : 'tfSub'));
+    if (r.house != null) o.push(L(X(r.house), y + 1, X(r.house), y + 23, 'tfHouse'));
   });
   o.push(R(x0, 4, 14, 10, 'tfBar', 2), T(x0 + 20, 13, `1분각 계산 (피치 × ${f2(ARCMIN_K / 1000)})`, 'tfSub'));
   o.push(L(x0 + 230, 2, x0 + 230, 16, 'tfHouse'), T(x0 + 238, 13, `사내 기준 (피치 × ${DC_RULES.ledNearK}) · 디스플레이 계산기 판정`, 'tfSub'));
   return svg(W, bottom + 26, '피치별 최소 시청거리 막대그래프', o.join(''));
 }
 
-/** 05 시야각 — 위에서 본 화면과 THX 40° · SMPTE 30° 자리. */
-export function fovTopSvg() {
+/** 05 시야각 — 위에서 본 화면과 THX 40° · SMPTE 30° 자리. 입력값이면 거리(m)와 맨 뒷줄도. */
+export function fovTopSvg(b = exampleBasis()) {
+  const D = basisDistances(b);
   const W = 760, cx = 300, sy = 30, sw = 220, o = [];
   const scale = sw / W_PER_DIAG;                   // 대각 1 의 픽셀
   const d40 = diagFactor(FOV_STD.thx) * scale, d30 = diagFactor(FOV_STD.smpte) * scale;
@@ -198,10 +276,20 @@ export function fovTopSvg() {
   const bx = cx + sw * 0.9 + 30;
   o.push(L(bx, sy, bx, sy + d30, 'tfDim'));
   o.push(L(bx - 5, sy + d40, bx + 5, sy + d40, 'tfDim'), L(bx - 5, sy + d30, bx + 5, sy + d30, 'tfDim'));
-  o.push(T(bx + 12, sy + d40 + 4, `대각 × ${f2(diagFactor(FOV_STD.thx))} : 몰입감이 가장 큼`, 'tfLbl'));
-  o.push(T(bx + 12, sy + d30 + 4, `대각 × ${f2(diagFactor(FOV_STD.smpte))} : 편안함`, 'tfLbl'));
+  o.push(T(bx + 12, sy + d40 + 4, `대각 × ${f2(diagFactor(FOV_STD.thx))} = ${f2(D.c40)} m : 몰입감이 가장 큼`, 'tfLbl'));
+  o.push(T(bx + 12, sy + d30 + 4, `대각 × ${f2(diagFactor(FOV_STD.smpte))} = ${f2(D.c30)} m : 편안함`, 'tfLbl'));
   o.push(T(bx + 12, sy + (d40 + d30) / 2 + 4, '이 사이가 주로 앉기 좋은 자리', 'tfSub'));
-  return svg(W, n(sy + d30 + 40), '시야각: 화면이 30° 와 40° 로 보이는 거리', o.join(''));
+  let h = sy + d30 + 40;
+  if (b.seats) {                                    // 맨 뒷줄 — 그림 아래로 많이 벗어나면 아래 끝에 화살표로
+    const fm = b.seats.far / 1000, fp = fm / D.diag * scale, maxP = d30 * 1.45, inside = fp <= maxP;
+    const yy = sy + Math.min(fp, maxP), ang = 2 * Math.atan(b.screen.w / 2 / b.seats.far) * 180 / Math.PI;
+    o.push(L(cx - sw * 0.9, yy, cx + sw * 0.9, yy, 'tfMark tfSeatLine'));
+    o.push(`<path class="tfSeat" d="M${cx} ${n(yy - (inside ? 0 : 0))} m-7 ${inside ? -6 : -12} h14 l-7 12 z"/>`);
+    o.push(T(bx + 12, yy + 4, `맨 뒷줄 ${f2(fm)} m : 화면이 ${f1(ang)}° 로 보임`, 'tfLbl tfSeatTxt'));
+    if (!inside) o.push(T(bx + 12, yy + 20, `실제로는 대각의 ${f1(fm / D.diag)}배로 더 멉니다`, 'tfSub'));
+    h = Math.max(h, yy + 34);
+  }
+  return svg(W, n(h), '시야각: 화면이 30° 와 40° 로 보이는 거리', o.join(''));
 }
 
 /** 06 글자가 보이는 각도 — 거리가 글자 높이의 200배이면 약 17분각. */
@@ -219,25 +307,31 @@ export function textAngleSvg() {
   return svg(W, ey + 80, `글자가 보이는 각도: 거리가 글자 높이의 ${BDM_K}배이면 약 ${f1(arcMin)}분각`, o.join(''));
 }
 
-/** 07 캐비닛 격자 — 캐비닛 1장 해상도 × 장수 = 전체 해상도. */
-export function cabinetGridSvg() {
-  const led = figLed(), m = led.model, W = 880, o = [];
-  const cw = 112, ch = cw * m.cabH / m.cabW, gx = 40, gy = 34;
-  for (let r = 0; r < FIG_LED.rows; r++) for (let c = 0; c < FIG_LED.cols; c++) {
+/** 07 캐비닛 격자 — 캐비닛 1장 해상도 × 장수 = 전체 해상도. 입력값이면 LED 설계에서 구성한 장수 · 피치. */
+export function cabinetGridSvg(b = exampleBasis()) {
+  const L0 = b.led, W = 880, o = [];
+  const cabW = L0.w / L0.cols, cabH = L0.h / L0.rows;
+  const rw = Math.round(cabW / L0.pitch), rh = Math.round(cabH / L0.pitch);
+  const resW = rw * L0.cols, resH = rh * L0.rows, diag = Math.hypot(L0.w, L0.h);
+  const gx = 40, gy = 34, maxW = 448, maxH = 300;
+  let cw = Math.min(112, maxW / L0.cols), ch = cw * cabH / cabW;
+  if (ch * L0.rows > maxH) { ch = maxH / L0.rows; cw = ch * cabW / cabH; }
+  const txt = cw >= 80 && ch >= 30;
+  for (let r = 0; r < L0.rows; r++) for (let c = 0; c < L0.cols; c++) {
     o.push(R(gx + c * cw, gy + r * ch, cw, ch, 'tfCab'));
-    o.push(T(gx + c * cw + cw / 2, gy + r * ch + ch / 2 + 4, `${m.resW} × ${m.resH}`, 'tfCabTxt', 'middle'));
+    if (txt) o.push(T(gx + c * cw + cw / 2, gy + r * ch + ch / 2 + 4, `${rw} × ${rh}`, 'tfCabTxt', 'middle'));
   }
-  const gw = cw * FIG_LED.cols, gh = ch * FIG_LED.rows;
+  const gw = cw * L0.cols, gh = ch * L0.rows;
   o.push(R(gx, gy, gw, gh, 'tfCabOut'));
-  o.push(L(gx, gy - 14, gx + gw, gy - 14, 'tfDim'), T(gx + gw / 2, gy - 20, `${FIG_LED.cols}장 · ${c1(led.w)} mm`, 'tfSub', 'middle'));
-  o.push(L(gx + gw + 14, gy, gx + gw + 14, gy + gh, 'tfDim'), T(gx + gw + 20, gy + gh / 2 + 4, `${FIG_LED.rows}장 · ${c1(led.h)} mm`, 'tfSub'));
-  const ix = gx + gw + 128;
-  const line = (y, a, b, cls = 'tfLbl') => { o.push(T(ix, y, a, 'tfSub'), T(ix, y + 18, b, cls)); };
-  line(gy + 8, `캐비닛 1장 (${m.id} · P${m.pitch})`, `${c1(m.cabW)} × ${c1(m.cabH)} mm → ${m.resW} × ${m.resH} px`);
-  line(gy + 60, '캐비닛 크기 ÷ 피치', `${c1(m.cabW)} ÷ ${m.pitch} = ${c0(m.cabW / m.pitch)} px`);
-  line(gy + 112, `전체 = 1장 × ${FIG_LED.cols} × ${FIG_LED.rows}`, `${c0(led.resW)} × ${c0(led.resH)} px`, 'tfLbl tfAcc');
-  line(gy + 164, '대각 = √(가로² + 세로²) ÷ 25.4', `${f1(led.inch)}인치 (${c0(led.diag)} mm)`);
-  return svg(W, gy + gh + 22, `캐비닛 격자: ${m.id} ${FIG_LED.cols} × ${FIG_LED.rows}`, o.join(''));
+  o.push(L(gx, gy - 14, gx + gw, gy - 14, 'tfDim'), T(gx + gw / 2, gy - 20, `${L0.cols}장 · ${c1(L0.w)} mm`, 'tfSub', 'middle'));
+  o.push(L(gx + gw + 14, gy, gx + gw + 14, gy + gh, 'tfDim'), T(gx + gw + 20, gy + gh / 2 + 4, `${L0.rows}장 · ${c1(L0.h)} mm`, 'tfSub'));
+  const ix = Math.max(gx + gw + 128, 600);
+  const line = (y, a, bb, cls = 'tfLbl') => { o.push(T(ix, y, a, 'tfSub'), T(ix, y + 18, bb, cls)); };
+  line(gy + 8, `캐비닛 1장 (${L0.name} · P${L0.pitch})`, `${c1(cabW)} × ${c1(cabH)} mm → ${c0(rw)} × ${c0(rh)} px`);
+  line(gy + 60, '캐비닛 크기 ÷ 피치', `${c1(cabW)} ÷ ${L0.pitch} = ${c0(rw)} px`);
+  line(gy + 112, `전체 = 1장 × ${L0.cols} × ${L0.rows}`, `${c0(resW)} × ${c0(resH)} px`, 'tfLbl tfAcc');
+  line(gy + 164, '대각 = √(가로² + 세로²) ÷ 25.4', `${f1(diag / 25.4)}인치 (${c0(diag)} mm)`);
+  return svg(W, Math.max(gy + gh + 22, gy + 200), `캐비닛 격자: ${L0.name} ${L0.cols} × ${L0.rows}`, o.join(''));
 }
 
 /** data-fig 이름 → 그림 함수 */

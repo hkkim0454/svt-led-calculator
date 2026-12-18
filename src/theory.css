@@ -99,9 +99,19 @@ rect.bdm2,circle.bdm2{fill:var(--ok)} rect.bdm25,circle.bdm25{fill:var(--accent)
 rect.bdm3,circle.bdm3{fill:var(--warn)} rect.bdm4,circle.bdm4{fill:var(--muted)}
 text.tfOk,text.bdm2{fill:var(--ok)} text.tfAcc,text.bdm25{fill:var(--accent)}
 text.tfWarn,text.bdm3{fill:var(--warn)} text.bdm4{fill:var(--muted)}
+.thBasis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-inner);
+  background:var(--panel-solid);border:1px solid var(--line);font-size:13px;color:var(--ink)}
+.thBasis > b{font-size:12px;color:var(--muted)}
+.thBasisBtns{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-pill);overflow:hidden}
+.thBasisBtns button{border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:12px;padding:5px 12px;cursor:pointer}
+.thBasisBtns button.on{background:var(--accent);color:var(--panel-solid);font-weight:700}
+.thBasisBtns button:disabled{opacity:.45;cursor:not-allowed}
+.thBasisTxt{flex:1 1 280px;color:var(--ink-2)}
+.tfSeat{fill:var(--ink)} .tfSeatTxt{fill:var(--ink)} .tfSeatLine{stroke:var(--ink);stroke-width:1.5}
+.tfBarMine{fill:var(--accent);fill-opacity:1;stroke:var(--ink);stroke-width:1}
 @media (max-width:900px){
   .thTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .thFlow{grid-template-columns:1fr} .thFlow li:not(:last-child)::after{content:none}
 }
-@media print{ .thFig,.thTile,.thFlow li{break-inside:avoid} }
+@media print{ .thFig,.thTile,.thFlow li{break-inside:avoid} .thBasisBtns{display:none} }
 @media (prefers-reduced-motion:reduce){ .thPage *{transition:none!important;animation:none!important} }
