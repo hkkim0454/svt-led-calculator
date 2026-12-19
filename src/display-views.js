@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=536';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=537';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -26,7 +26,7 @@ const open = (w, h, label, extra = '') =>
  * @param {number} ex 눈의 가로 위치(px)  @param {number} eyeY 눈의 세로 위치(px)  @param {number} floorY 바닥(px)
  * @param {number} s px/mm  @param {string} [tone] 'far' 면 맨 뒷줄(옅게)
  */
-function seated(ex, eyeY, floorY, s, tone = '') {
+export function seated(ex, eyeY, floorY, s, tone = '') {
   const E = Math.max(700, (floorY - eyeY) / s), seat = Math.min(450, E - 560), lap = seat + 165;
   const X = mm => n(ex + mm * s), Y = mm => n(floorY - mm * s);
   const chair = `M${X(-320)} ${Y(seat)}H${X(270)}M${X(255)} ${Y(seat)}L${X(320)} ${Y(seat + 470)}`

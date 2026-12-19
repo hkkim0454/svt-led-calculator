@@ -129,3 +129,16 @@ test('⑪ 기술 근거 화면 — 그림 기준 띠 · 전환 단추, 저장값
   const writes = [...js.matchAll(/localStorage\.setItem\(([^,]+),/g)].map(m => m[1].trim());
   assert.deepEqual(writes, ['BASIS_KEY'], '쓰는 것은 그림 기준 선택 하나뿐');
 });
+
+test('⑫ 01 요약의 앉은 사람 — 디스플레이 계산기 측면 보기와 같은 그림(seated), 맨 뒷줄은 옅게 먼저 (DEC-242)', () => {
+  for (const b of [exampleBasis(), MINE]) {
+    const s = FIGURES.overview(b);
+    assert.equal([...s.matchAll(/<g class="dvSitter( far)?">/g)].length, 2);
+    assert.ok(s.indexOf('<g class="dvSitter far">') < s.indexOf('<g class="dvSitter">'));
+    for (const c of ['dvChair', 'dvPerson', 'dvArm', 'dvHead']) assert.equal([...s.matchAll(new RegExp(`class="${c}"`, 'g'))].length, 2, c);
+    assert.doesNotMatch(s, /tfPerson|NaN|undefined/);
+  }
+  assert.match(src, /import \{ seated \} from '\.\/display-views\.js/);
+  assert.match(readFileSync(new URL('../src/display-views.js', import.meta.url), 'utf8'), /export function seated\(/);
+  for (const c of ['dvPerson', 'dvHead', 'dvArm', 'dvChair']) assert.ok(css.includes(`.thFig .${c}{`), c);
+});

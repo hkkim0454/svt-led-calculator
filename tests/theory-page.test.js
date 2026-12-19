@@ -23,8 +23,8 @@ function tableRows(id) {
     [...r[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(c => c[1].replace(/<[^>]+>/g, '').trim()));
 }
 
-test('① 세 페이지 모두 맨 위 탭이 [LED 설계] [디스플레이 계산기] [기술 근거] 순서이고, 화면 버전이 같다', () => {
-  const pages = { 'index.html': 'LED 설계', 'display.html': '디스플레이 계산기', 'theory.html': '기술 근거' };
+test('① 세 페이지 모두 맨 위 탭이 [LED 설계] [디스플레이 계산기] [기술 자료] 순서이고(DEC-242: 옛 이름 기술 근거), 화면 버전이 같다', () => {
+  const pages = { 'index.html': 'LED 설계', 'display.html': '디스플레이 계산기', 'theory.html': '기술 자료' };
   const ver = read('../src/index.html').match(/화면 버전 v(\d+)/)[1];
   for (const [file, current] of Object.entries(pages)) {
     const src = read('../src/' + file);
@@ -32,7 +32,7 @@ test('① 세 페이지 모두 맨 위 탭이 [LED 설계] [디스플레이 계�
     assert.ok(nav, file);
     const links = [...nav[1].matchAll(/<a href="\.\/([a-z]+\.html)"([^>]*)>([^<]+)<\/a>/g)];
     assert.deepEqual(links.map(l => [l[1], l[3]]),
-      [['index.html', 'LED 설계'], ['display.html', '디스플레이 계산기'], ['theory.html', '기술 근거']], file);
+      [['index.html', 'LED 설계'], ['display.html', '디스플레이 계산기'], ['theory.html', '기술 자료']], file);
     const on = links.filter(l => /class="on" aria-current="page"/.test(l[2]));
     assert.equal(on.length, 1, file);
     assert.equal(on[0][3], current, file);
