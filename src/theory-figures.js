@@ -5,8 +5,9 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=536';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=536';
+import { MODELS } from './models.js?v=537';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=537';
+import { seated } from './display-views.js?v=537';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -36,13 +37,6 @@ const L = (x1, y1, x2, y2, cls) => `<line class="${cls}" x1="${n(x1)}" y1="${n(y
 const R = (x, y, w, h, cls, rx = 0) => `<rect class="${cls}" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}"${rx ? ` rx="${rx}"` : ''}/>`;
 const svg = (w, h, label, body) =>
   `<svg class="tfSvg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
-/** 앉은 사람(옆모습) — 발끝 x, 바닥 y, 1 m 당 픽셀 s */
-const sitter = (x, floor, s) => {
-  const eye = floor - 1.2 * s, seat = floor - 0.45 * s;
-  return `<g class="tfPerson"><circle cx="${n(x)}" cy="${n(eye)}" r="${n(0.11 * s)}"/>`
-    + `<path d="M${n(x)} ${n(eye + 0.12 * s)}L${n(x)} ${n(seat)}L${n(x - 0.42 * s)} ${n(seat)}L${n(x - 0.42 * s)} ${n(floor)}"/></g>`;
-};
-
 /** 예시 LED 의 크기 · 해상도 · 대각(모델 자료에서) */
 export function figLed() {
   const m = MODELS.find(x => x.id === FIG_LED.model);
@@ -97,6 +91,8 @@ export function basisDistances(b = exampleBasis()) {
     c40: diag * diagFactor(FOV_STD.thx), c30: diag * diagFactor(FOV_STD.smpte),
   };
 }
+/** 그림 속 앉은 사람의 눈높이(m) — 디스플레이 계산기의 기본 앉은 눈높이와 같다 */
+const SEATED_EYE_M = 1.2;
 const tickStep = maxM => (maxM > 40 ? 5 : maxM > 16 ? 2 : 1);
 
 /** 01 한 장 요약 — 옆에서 본 방 하나에 세 질문의 거리를 함께 놓는다. */
@@ -119,11 +115,12 @@ export function overviewSvg(b = exampleBasis()) {
   o.push(T(x0 - 10, (sTop + sBot) / 2 + 4, '화면', 'tfLbl', 'end'));
   // 앉은 사람: 입력값이면 실제 맨 앞줄 · 맨 뒷줄, 예시면 기준 거리
   const people = seats ? [seats.near / 1000, seats.far / 1000] : [near ?? far * 0.5, far];
-  const ps = Math.min(s, 60);
-  people.forEach(m => o.push(sitter(X(m), floor, ps)));
+  const ps = Math.min(s, 60);                       // 사람 크기(px/m) — 방이 작아도 너무 크게 그리지 않는다
+  // 맨 뒷줄을 먼저(옅게) 그려 맨 앞줄이 위에 오게 한다 — 디스플레이 계산기 측면 보기와 같다
+  [[people[1], 'far'], [people[0], '']].forEach(([m, tone]) => o.push(seated(X(m), floor - SEATED_EYE_M * ps, floor, ps / 1000, tone)));
   if (seats) {
-    o.push(T(X(people[0]) + 6, floor - 6, `맨 앞줄 ${f2(people[0])} m`, 'tfLbl tfSeatTxt'));
-    o.push(T(X(people[1]) + 6, floor - 6, `맨 뒷줄 ${f2(people[1])} m`, 'tfLbl tfSeatTxt'));
+    o.push(T(X(people[0]) + 0.36 * ps + 4, floor - 6, `맨 앞줄 ${f2(people[0])} m`, 'tfLbl tfSeatTxt'));
+    o.push(T(X(people[1]) + 0.36 * ps + 4, floor - 6, `맨 뒷줄 ${f2(people[1])} m`, 'tfLbl tfSeatTxt'));
   }
   // 바닥 아래 거리 띠
   const band = (a, bb, cls, label) => {
