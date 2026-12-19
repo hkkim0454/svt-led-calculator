@@ -80,6 +80,13 @@
 .dvZone[data-b^="y"]{fill:var(--warn)}.dvZone[data-b="y1"]{fill-opacity:.24}.dvZone[data-b="y2"]{fill-opacity:.36}
 .dvZone[data-b^="o"]{fill:var(--bdm3)}.dvZone[data-b="o1"]{fill-opacity:.46}.dvZone[data-b="o2"]{fill-opacity:.56}
 .dvZone[data-b^="r"]{fill:var(--danger);fill-opacity:.56}
+/* 같은 단계 안을 잇는 그라데이션 멈춤점(DEC-252) — 위 칸 색 · 진하기와 같은 값 */
+.dvStop[data-b]{stop-color:var(--bdm2)}
+.dvStop[data-b="g1"]{stop-opacity:.8}.dvStop[data-b="g2"]{stop-opacity:.72}.dvStop[data-b="g3"]{stop-opacity:.64}.dvStop[data-b="g4"]{stop-opacity:.56}
+.dvStop[data-b="g5"]{stop-opacity:.48}.dvStop[data-b="g6"]{stop-opacity:.4}.dvStop[data-b="g7"]{stop-opacity:.32}.dvStop[data-b="g8"]{stop-opacity:.24}
+.dvStop[data-b^="y"]{stop-color:var(--warn)}.dvStop[data-b="y1"]{stop-opacity:.24}.dvStop[data-b="y2"]{stop-opacity:.36}
+.dvStop[data-b^="o"]{stop-color:var(--bdm3)}.dvStop[data-b="o1"]{stop-opacity:.46}.dvStop[data-b="o2"]{stop-opacity:.56}
+.dvStop[data-b^="r"]{stop-color:var(--danger);stop-opacity:.56}
 .dvHatch{pointer-events:none}
 .dvHatchWash{fill:var(--panel-solid);fill-opacity:.5}
 .dvHatchLine{fill:var(--panel-solid);fill-opacity:.9}
