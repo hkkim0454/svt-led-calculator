@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=553';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=554';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -246,7 +246,8 @@ export function planViewSvg(p = {}) {
   // 회의실 배치 — 테이블과 의자를 바닥 위에 옅게 그린다(교육장은 지금처럼 줄만, DEC-248)
   if (layoutOf(p) !== 'class') {
     const lay = seatLayout(p);
-    for (const t of lay.tables) o.push(`<polygon class="dvTable" points="${tableCorners(t).map(([x, z]) => `${n(X(x))},${n(Y(z))}`).join(' ')}"/>`);
+    for (const t of lay.tables) o.push(t.round ? `<circle class="dvTable" cx="${n(X(t.x))}" cy="${n(Y(t.z))}" r="${n(t.l / 2 * s)}"/>`
+      : `<polygon class="dvTable" points="${tableCorners(t).map(([x, z]) => `${n(X(x))},${n(Y(z))}`).join(' ')}"/>`);
     for (const c of lay.chairs) o.push(`<circle class="dvPlanCh" cx="${n(X(c.x))}" cy="${n(Y(c.z))}" r="${n(Math.max(3, 230 * s))}"/>`);
   }
   // 맨 앞줄 · 맨 뒷줄
@@ -372,7 +373,10 @@ const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a
 export const SEAT_LAYOUTS = Object.freeze(['meeting', 'meetingV', 'class']);
 /** 회의실 그림 값(mm) — 테이블을 따라 앉는 간격 · 끝자리와 테이블 사이 · V자 테이블 폭 · V자 맨 뒤 자리의 가로 위치 · V자 최대 각도. 판정에는 쓰지 않는다. */
 export const MEETING3D = Object.freeze({ pitch: 650, endGap: 600, vTableW: 600, vApexX: 1100, vMaxDeg: 35 });
-export const layoutOf = p => (SEAT_LAYOUTS.includes(p?.layout) ? p.layout : 'class');
+/** 'LED 설계와 같게'(DEC-259) — 가져온 좌석(p.ledSeats)이 있을 때만 쓴다. 없으면 일자형 회의실로 그린다. */
+export const LED_LAYOUT = 'led';
+export const layoutOf = p => (p?.layout === LED_LAYOUT ? (p.ledSeats?.chairs?.length ? LED_LAYOUT : 'meeting')
+  : SEAT_LAYOUTS.includes(p?.layout) ? p.layout : 'class');
 
 /**
  * 좌석 배치 — 의자와 테이블(mm). 좌표는 seatViewSpec 과 같다(x: 화면 가운데 0 · z: 화면에서의 거리).
@@ -383,6 +387,7 @@ export const layoutOf = p => (SEAT_LAYOUTS.includes(p?.layout) ? p.layout : 'cla
  */
 export function seatLayout(p = {}) {
   const kind = layoutOf(p);
+  if (kind === LED_LAYOUT) return { chairs: p.ledSeats.chairs, tables: p.ledSeats.tables || [] };   // LED 설계의 배치 그대로(DEC-259)
   if (kind === 'class') {
     const { xs, zs } = seatGrid(p), chairs = [];
     for (const z of zs) for (const x of xs) chairs.push({ x, z, face: 0 });
@@ -560,7 +565,8 @@ export function miniPlanSvg(spec) {
   o.push(`<rect class="dvMiniRoom" x="${n1(-W / 2)}" y="0" width="${n1(W)}" height="${n1(D)}"/>`);
   const me = spec.seat;
   o.push(`<polygon class="dvMiniCone" points="${n1(me.x)},${n1(me.d)} ${n1(-sw / 2)},0 ${n1(sw / 2)},0"/>`);
-  for (const t of spec.tables || []) o.push(`<polygon class="dvMiniTable" points="${tableCorners(t).map(([x, z]) => `${n1(x)},${n1(z)}`).join(' ')}"/>`);
+  for (const t of spec.tables || []) o.push(t.round ? `<circle class="dvMiniTable" cx="${n1(t.x)}" cy="${n1(t.z)}" r="${n1(t.l / 2)}"/>`
+    : `<polygon class="dvMiniTable" points="${tableCorners(t).map(([x, z]) => `${n1(x)},${n1(z)}`).join(' ')}"/>`);
   for (const c of spec.chairs) if (!c.own) o.push(`<rect class="dvMiniCh" x="${n1(c.x - 230)}" y="${n1(c.z - 230)}" width="460" height="460" rx="60"/>`);
   o.push(`<rect class="dvMiniScr" x="${n1(-sw / 2)}" y="${n1(-pad * 0.45)}" width="${n1(sw)}" height="${n1(pad * 0.45)}"/>`);
   // 바라보는 방향 — 3D 를 돌릴 때마다 lookWedge() 로 채운다. 방 밖으로 나간 부분은 잘라 낸다 (DEC-235)

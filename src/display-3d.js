@@ -359,7 +359,8 @@ export function createSeatView(host) {
     // 회의실 테이블 — 상판과 받침(DEC-248). 긴 쪽 방향(ux, uz)으로 돌려 놓는다
     for (const t of spec.tables || []) {
       const mat = new THREE.MeshLambertMaterial({ color: COLOR.table }), yaw = Math.atan2(t.ux, t.uz);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(M(t.w), 0.04, M(t.l)), mat);
+      // 원형 테이블(LED 설계에서 가져온 배치, DEC-259)은 원판으로 그린다
+      const top = new THREE.Mesh(t.round ? new THREE.CylinderGeometry(M(t.l) / 2, M(t.l) / 2, 0.04, 40) : new THREE.BoxGeometry(M(t.w), 0.04, M(t.l)), mat);
       top.position.set(M(t.x), 0.72, M(t.z)); top.rotation.y = yaw;
       const base = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.12, M(t.w) * 0.3), 0.7, Math.max(0.12, M(t.l) - 0.9)), new THREE.MeshLambertMaterial({ color: COLOR.tableBase }));
       base.position.set(M(t.x), 0.35, M(t.z)); base.rotation.y = yaw;
