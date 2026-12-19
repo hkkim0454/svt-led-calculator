@@ -1,6 +1,7 @@
 // theory-page.test.js — '기술 근거' 탭(theory.html · theory.js) 계약. (DEC-224)
 //   ① 세 페이지의 맨 위 탭 · 화면 버전 ② 코드 값이 계산 모듈 상수와 같음 ③ 표의 숫자를 공식으로 다시 계산
 //   ④ 삼성 실측 대조 ⑤ 가격 · 고객 정보 없음 ⑥ 단계 바로가기와 카드 짝 ⑦ 폭(LED 설계와 같음, DEC-247)
+//   ⑧ Extron 비디오월 가이드 비교 근거(DEC-268)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -190,4 +191,28 @@ test('⑦ 폭은 LED 설계 화면과 같다 — 본문 · 단계 바로가기�
   // 같은 .wrap 안에 둔다 — LED 설계(index.html)와 같은 바깥 틀
   const html = readFileSync(new URL('../src/theory.html', import.meta.url), 'utf8');
   assert.match(html, /<div class="wrap">/);
+});
+
+test('⑧ Extron 비디오월 가이드 비교(DEC-268) — 숫자를 공식으로 다시 계산하면 같고, 판정 규칙은 그대로이며, 출처 링크가 있다', () => {
+  const { text, rows } = theoryValues();
+  const arcmin = Math.PI / 180 / 60, k = 1 / Math.tan(arcmin);
+  // 04: 3 m 에서 1분각 피치 0.87 mm (가이드는 0.9 mm 로 반올림) · 이 도구 LED 기준은 피치 × 3 그대로
+  assert.equal(DC.ledNearK, 3);
+  assert.equal(DC.nearArcMin, 3438);
+  const near = Object.fromEntries(rows.thExtronNear.map(r => [r[0], r.slice(1)]));
+  assert.equal(near['3 m 에서 허용되는 피치'][0], `${(3000 / k).toFixed(2)} mm 이하`);
+  assert.equal(near['3 m 에서 허용되는 피치'][0], '0.87 mm 이하');
+  assert.equal(near['3 m 에서 허용되는 피치'][1], '1.00 mm 이하');
+  assert.match(near.LED[0], /× 3\.44$/);
+  assert.equal(text.exNearGap, '13');
+  // 06: 10분 → × 344, 15 ~ 20분 → × 229 ~ 172, 1 in / 15 ft → 19.1분 · × 180, BDM 200 → 17.2분
+  const flat = rows.thExtronText.map(r => r.join(' | ')).join('\n');
+  for (const t of ['10분 | 글자 높이 × 344', '15 ~ 20분 | 글자 높이 × 229 ~ 172', '19.1분 | 글자 높이 × 180', '17.2분 | 글자 높이 × 200']) assert.ok(flat.includes(t), t);
+  assert.equal(Math.round(Math.atan(25.4 / 4572) / arcmin * 10) / 10, 19.1);
+  assert.equal(text.exBdmArc, '17.2');
+  // 화면: 표 자리 · 그림 자리 · 출처
+  for (const id of ['thExtronNear', 'thExtronText']) assert.match(html, new RegExp(`<tbody id="${id}"></tbody>`));
+  assert.match(html, /data-fig="legibilityScale"/);
+  assert.match(html, /href="https:\/\/www\.extron\.com\/article\/videowallsysdg"/);
+  assert.match(html, /Videowall Systems Design Guide<\/i> 3판\(2022, Rev E\)/);
 });

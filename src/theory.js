@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=561';
-import { MODELS } from './models.js?v=561';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=561';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=561';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=561';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=561';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=561';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=561';
-import { FIGURES, basisFrom, basisSources } from './theory-figures.js?v=561';
+} from './engine.js?v=562';
+import { MODELS } from './models.js?v=562';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=562';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=562';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=562';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=562';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=562';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=562';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, arcMinOf, ratioAt } from './theory-figures.js?v=562';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -84,6 +84,11 @@ export function theoryValues() {
     mpCabH: String(mp.cabH),
     mpPitch: String(mp.pitch),
     mpMaxW: n0(mp.maxPower),
+    // 04 · 06: Extron 비디오월 가이드와 비교(DEC-268) — 비교 근거일 뿐 판정 규칙은 바꾸지 않는다
+    exNearGap: String(Math.round((1 - DC_RULES.ledNearK * 1000 / ARCMIN_K) * 100)),
+    exBdmArc: (Math.round(arcMinOf(1, BDM_K) * 10) / 10).toFixed(1),
+    exTextMin: String(EXTRON_VW.textMin),
+    exTextMax: String(EXTRON_VW.textMax),
   };
 
   const rows = {
@@ -106,6 +111,23 @@ export function theoryValues() {
     thBdmGuides: BDM_GUIDES.map(g => [
       g.name + (g.key ? ' · 판정 기준과 같은 선' : ''), `${g.eh}%`, `화면 세로 × ${2 * g.eh}`,
     ]),
+    // 04: 가장 가까운 자리 — Extron(1분각)과 이 도구(DEC-227)
+    thExtronNear: [
+      ['근거', '픽셀 간격이 1분각보다 작게 보이면 픽셀이 보이지 않습니다', '같은 1분각 원리'],
+      ['LCD · 사이니지', `거리 = 픽셀 간격 × ${n0(ARCMIN_K)}`, `같습니다 (× ${n0(DC_RULES.nearArcMin)})`],
+      ['LED', `거리(m) = 피치(mm) × ${(ARCMIN_K / 1000).toFixed(2)}`, `거리(m) = 피치(mm) × ${DC_RULES.ledNearK} (오너 기준, DEC-227)`],
+      ['3 m 에서 허용되는 피치', `${(3000 / ARCMIN_K).toFixed(2)} mm 이하`, `${(3 / DC_RULES.ledNearK).toFixed(2)} mm 이하`],
+    ],
+    // 06: 글자 가독성 — Extron 기준과 BDM
+    thExtronText: (() => {
+      const E = EXTRON_VW, r = am => n0(ratioAt(am)), a = am => `${(Math.round(am * 10) / 10).toFixed(1)}분`;
+      return [
+        ['Extron: 장시간 보기에 부족', `${E.textTooSmall}분`, `글자 높이 × ${r(E.textTooSmall)}`],
+        ['Extron 권장 범위 (가장 먼 시청자)', `${E.textMin} ~ ${E.textMax}분`, `글자 높이 × ${r(E.textMin)} ~ ${r(E.textMax)}`],
+        ['Extron 어림 규칙: 최대 시청 거리 15 ft(4.57 m)마다 글자 1 in(25.4 mm)', a(arcMinOf(E.ruleTextMm, E.ruleDistMm)), `글자 높이 × ${n0(E.ruleDistMm / E.ruleTextMm)}`],
+        ['BDM (이 도구의 먼 자리 기준)', a(arcMinOf(1, BDM_K)), `글자 높이 × ${BDM_K}`],
+      ];
+    })(),
     // 8-14: 삼성 실측과 이 도구의 계산 대조
     thVerify: [
       ['캐비닛 수', `${ref.total}장`, `${cfg.total}장`],

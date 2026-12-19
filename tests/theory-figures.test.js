@@ -11,8 +11,8 @@ const html = readFileSync(new URL('../src/theory.html', import.meta.url), 'utf8'
 const css = readFileSync(new URL('../src/theory.css', import.meta.url), 'utf8');
 const src = readFileSync(new URL('../src/theory-figures.js', import.meta.url), 'utf8');
 
-test('① 그림 여덟 장이 모두 그려지고, 숫자 자리에 NaN · undefined 가 없다', () => {
-  assert.equal(Object.keys(FIGURES).length, 8);
+test('① 그림 아홉 장이 모두 그려지고, 숫자 자리에 NaN · undefined 가 없다', () => {
+  assert.equal(Object.keys(FIGURES).length, 9);
   for (const [k, draw] of Object.entries(FIGURES)) {
     const s = draw();
     assert.match(s, /^<svg class="tfSvg" viewBox="0 0 \d+(\.\d)? \d+(\.\d)?"/, k);
@@ -65,6 +65,8 @@ test('⑥ 시야각: 대각 × 1.20(THX 40°) · × 1.63(SMPTE 30°), 표의 dat
 test('⑦ 글자 각도 17.2분 · 1분각 상수 3,438 · 캐비닛 격자 2,560 × 1,440 · 145.7인치', () => {
   assert.equal(Math.round(ARCMIN_K), 3438);
   assert.ok(FIGURES.textAngle().includes('약 17.2분각'));
+  const lg = FIGURES.legibilityScale();                                  // DEC-268: Extron 비교 눈금
+  for (const t of ['Extron 권장 15 ~ 20분', 'BDM 17.2분 (× 200)', 'Extron 어림 규칙 19.1분', '× 344', '× 229', '× 172']) assert.ok(lg.includes(t), t);
   assert.ok(FIGURES.arcmin().includes('3,438'));
   const g = FIGURES.cabinetGrid(), led = figLed();
   assert.equal(led.resW, 2560); assert.equal(led.resH, 1440);
