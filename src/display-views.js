@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=556';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=557';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -370,7 +370,7 @@ export function seatGrid(p = {}) {
 const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), list[0]);
 
 /** 좌석 배치 — meeting: 회의실 일자형(긴 테이블 양옆 + 끝자리) · meetingV: 회의실 V자형 · class: 교육장(화면을 보는 줄) (DEC-248) */
-export const SEAT_LAYOUTS = Object.freeze(['meeting', 'meetingV', 'class']);
+export const SEAT_LAYOUTS = Object.freeze(['meeting', 'meetingV', 'meetingU', 'class']);
 /** 회의실 그림 값(mm) — 테이블을 따라 앉는 간격 · 끝자리와 테이블 사이 · V자 테이블 폭 · V자 맨 뒤 자리의 가로 위치 · V자 최대 각도. 판정에는 쓰지 않는다. */
 export const MEETING3D = Object.freeze({ pitch: 650, endGap: 600, vTableW: 600, vApexX: 1100, vMaxDeg: 35 });
 /** 'LED 설계와 같게'(DEC-259) — 가져온 좌석(p.ledSeats)이 있을 때만 쓴다. 없으면 일자형 회의실로 그린다. */
@@ -408,6 +408,19 @@ export function seatLayout(p = {}) {
     if (head) chairs.push({ x: 0, z: back, face: 0 });
     const z0 = Math.max(150, near - P / 2), z1 = head ? back - MEETING3D.endGap : zs[zs.length - 1] + P / 2;
     tables.push({ x: 0, z: (z0 + z1) / 2, w: tw, l: z1 - z0, ux: 0, uz: 1 });
+    return { chairs, tables };
+  }
+  if (kind === 'meetingU') {
+    // U자형(DEC-262) — 화면 쪽으로 열린 ㄷ 모양. 뒤쪽 가로 상판 하나와 좌우 세로 상판 둘, 모두 바깥쪽에 앉아 상판을 본다
+    const tw = MEETING3D.vTableW, g = MEETING_TABLE.seatGap;
+    const sx = Math.max(g + tw + 300, X);                       // 좌우 의자 줄의 가로 위치
+    const zIn = back - g - tw;                                  // 뒤쪽 상판의 화면 쪽 모서리
+    for (let z = near; z <= zIn - P / 2 + 1; z += P) { chairs.push({ x: -sx, z, face: Math.PI / 2 }); chairs.push({ x: sx, z, face: -Math.PI / 2 }); }
+    const outer = 2 * (sx - g), nb = Math.max(1, Math.floor((outer - 400) / P + 1e-6) + 1);   // 뒤쪽 상판에 앉는 수
+    for (let i = 0; i < nb; i++) chairs.push({ x: (i - (nb - 1) / 2) * P, z: back, face: 0 });
+    tables.push({ x: 0, z: back - g - tw / 2, w: tw, l: outer, ux: 1, uz: 0 });
+    const z0 = Math.max(150, near - P / 2);
+    if (zIn - z0 > 300) for (const sgn of [-1, 1]) tables.push({ x: sgn * (sx - g - tw / 2), z: (z0 + zIn) / 2, w: tw, l: zIn - z0, ux: 0, uz: 1 });
     return { chairs, tables };
   }
   // V자형 — 테이블 두 줄이 화면 쪽으로 벌어지고, 바깥쪽에 앉아 안쪽(화면 쪽)을 본다

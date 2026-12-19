@@ -14,7 +14,7 @@ const V = { ...B, layout: 'meetingV', seatSpan: layoutSeatSpan('meetingV', B.roo
 const C = { ...B, layout: 'class', seatSpan: layoutSeatSpan('class', B.roomW) };
 
 test('① 좌석 폭 자동값 — 일자형만 테이블 기준(최대 2.7 m), V자형 · 교육장은 방 가로 기준 그대로', () => {
-  assert.deepEqual(SEAT_LAYOUTS, ['meeting', 'meetingV', 'class']);
+  assert.deepEqual(SEAT_LAYOUTS, ['meeting', 'meetingV', 'meetingU', 'class']);   // U자형 추가(DEC-262)
   assert.equal(layoutSeatSpan('meeting', 6000), MEETING_TABLE.w + 2 * MEETING_TABLE.seatGap);
   assert.equal(layoutSeatSpan('meeting', 6000), 2700);
   assert.equal(layoutSeatSpan('meeting', 3000), defaultSeatSpan(3000), '좁은 방은 벽 여유 규칙이 이긴다');

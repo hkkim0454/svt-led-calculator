@@ -80,6 +80,8 @@ export function defaultSeatSpan(roomW) {
 
 /** 회의실 일자형 테이블의 그림 기준(mm) — 테이블 폭 1.8 m, 의자 가운데는 테이블 가장자리에서 0.45 m (DEC-248) */
 export const MEETING_TABLE = Object.freeze({ w: 1800, seatGap: 450 });
+/** 회의실 U자형(DEC-262) — 상판 바깥 폭의 상한(mm). LED 설계 탭의 U자 상판 기본 상한(4.5 m)과 같은 값이다. */
+export const MEETING_U = Object.freeze({ maxW: 4500 });
 
 /**
  * 좌석 배치에 따른 좌석 폭 자동값(mm). 회의실 일자형은 긴 테이블 양옆에 앉으므로 '테이블 폭 + 양쪽 의자'(2.7 m)를 넘지 않는다.
@@ -87,6 +89,7 @@ export const MEETING_TABLE = Object.freeze({ w: 1800, seatGap: 450 });
  */
 export function layoutSeatSpan(layout, roomW) {
   const base = defaultSeatSpan(roomW);
+  if (layout === 'meetingU') return Math.min(base, MEETING_U.maxW + 2 * MEETING_TABLE.seatGap);   // U자 상판 바깥 폭 상한 + 양쪽 의자(DEC-262)
   return layout === 'meeting' ? Math.min(base, MEETING_TABLE.w + 2 * MEETING_TABLE.seatGap) : base;
 }
 

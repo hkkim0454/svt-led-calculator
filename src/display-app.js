@@ -3,10 +3,10 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=556';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=556';
-import { createSeatView } from './display-3d.js?v=556';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=556';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=557';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=557';
+import { createSeatView } from './display-3d.js?v=557';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=557';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -87,6 +87,8 @@ function render() {
   $('#dcSeatSpan').placeholder = `자동 ${m2(autoSpan)}`;
   $('#dcSeatSpanHint').textContent = layout === 'meeting'
     ? `좌석 폭을 비우면 테이블 ${m2(MEETING_TABLE.w)}m 양옆에 앉는 폭(최대 ${m2(MEETING_TABLE.w + 2 * MEETING_TABLE.seatGap)}m)으로 계산합니다. 방이 좁으면 양쪽 벽 여유 0.5m 씩을 뺀 값을 씁니다.`
+    : layout === 'meetingU'
+    ? `좌석 폭을 비우면 방 가로에서 양쪽 벽 여유 0.5m 씩을 뺀 값(최대 ${m2(MEETING_U.maxW + 2 * MEETING_TABLE.seatGap)}m)으로 계산합니다. LED 설계의 U자형과 똑같은 그림은 'LED 설계에서 공간 가져오기'로 볼 수 있습니다.`
     : '좌석 폭을 비우면 방 가로에서 양쪽 벽 여유 0.5m 씩을 뺀 값으로 계산합니다.';
   const scr = currentScreen();
   const near = num($('#dcNear').value) * 1000, far = num($('#dcFar').value) * 1000;
