@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE } from './display-calc.js?v=546';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE } from './display-calc.js?v=547';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -45,6 +45,31 @@ export function seated(ex, eyeY, floorY, s, tone = '') {
  * 측면 보기 — 방을 옆에서 자른 모습. 화면 높이 · 눈높이 · 시선 · 올려다보는 각도.
  * @param {object} p { roomD, ceiling, screenH, bottom, near, far, eye, nearLimit } mm — nearLimit 은 가장 가까운 자리 한계(DEC-227)
  */
+/**
+ * 바닥 읽힘 색을 부드럽게 잇는 그라데이션(DEC-252) — 같은 단계 색(g · y · o · r) 안에서는 0.5 배 칸마다 진하기를
+ *   끊어 칠하지 않고, 칸 가운데마다 그 칸의 진하기를 멈춤점(stop)으로 두어 한 장으로 잇는다. 색이 바뀌는 곳
+ *   (× 4 · × 5 · × 6)만 경계가 남는다. 색 · 진하기 값은 display.css 의 .dvStop[data-b] 가 정한다.
+ * @param {string} prefix  그림마다 다른 id 앞부분(측면 · 상단 보기가 한 페이지에 함께 있다)
+ * @param {(d:number)=>number} toPx  거리(mm) → 그림 좌표
+ * @returns {{ defs:string, fill:(grade:string)=>string }}
+ */
+function bdmGradients(prefix, { screenH, roomD }, horizontal, toPx) {
+  const groups = [];
+  for (const b of bdmBands({ screenH, roomD })) {
+    const g = groups[groups.length - 1];
+    if (g && g.grade === b.grade) { g.d1 = b.d1; g.bands.push(b); } else groups.push({ grade: b.grade, d0: b.d0, d1: b.d1, bands: [b] });
+  }
+  let defs = '';
+  for (const g of groups) {
+    const a = n(toPx(g.d0)), z = n(toPx(g.d1)), span = g.d1 - g.d0;
+    const at = horizontal ? `x1="${a}" x2="${z}" y1="0" y2="0"` : `x1="0" x2="0" y1="${a}" y2="${z}"`;
+    defs += `<linearGradient id="${prefix}-${g.grade}" gradientUnits="userSpaceOnUse" ${at}>`
+      + g.bands.map(b => `<stop offset="${Math.round(((b.d0 + b.d1) / 2 - g.d0) / span * 1000) / 1000}" class="dvStop" data-b="${b.grade}${b.level}"/>`).join('')
+      + '</linearGradient>';
+  }
+  return { defs, fill: grade => ` style="fill:url(#${prefix}-${grade});fill-opacity:1"` };
+}
+
 export function sideViewSvg(p = {}) {
   const { roomD, ceiling, screenH, bottom, near, far, eye, nearLimit } = p;
   const VW = 420, VMAX = 250, L = 62, Rm = 46, Tm = 26, B = 44;   // 왼쪽은 화면 치수(하단 높이 · 화면 세로) 자리(DEC-251)
@@ -59,9 +84,11 @@ export function sideViewSvg(p = {}) {
   //   권장 범위 밖은 한 가지 색(out). 단계 경계는 상단 보기와 같은 bdmBands 다.
   const b0 = Math.min(rg.recNear, roomD), b1 = Math.min(rg.recFar, roomD);
   const zone = (d0, d1, cls, extra = '') => { if (d1 > d0 + 1e-6) o.push(rect(X(d0), Y(ceiling), (d1 - d0) * s, ceiling * s, cls, extra)); };
+  const gr = bdmGradients('dvGs', { screenH, roomD }, true, X);   // 같은 단계 안은 부드럽게(DEC-252)
+  o.push(`<defs>${gr.defs}</defs>`);
   for (const b of bdmBands({ screenH, roomD })) {
     zone(b.d0, Math.min(b.d1, b0), 'dvZone out');
-    zone(Math.max(b.d0, b0), Math.min(b.d1, b1), 'dvZone view', ` data-b="${b.grade}${b.level}"`);
+    zone(Math.max(b.d0, b0), Math.min(b.d1, b1), 'dvZone view', ` data-b="${b.grade}${b.level}"${gr.fill(b.grade)}`);
     zone(Math.max(b.d0, b1), b.d1, 'dvZone out');
   }
   o.push(rect(X(0), Y(ceiling), roomD * s, ceiling * s, 'dvRoom'));
@@ -180,11 +207,12 @@ export function planViewSvg(p = {}) {
   // 바닥(DEC-234) — 권장 범위 안의 칸은 왼쪽 띠와 같은 읽힘 단계 색으로 칠하고(data-b), 그 가운데
   //   45 ~ 60° 의 '볼 수 있는 자리'는 빗금을 덧댄다. 단계는 자리 판정과 같이 칸 가운데 거리로 정한다.
   //   권장 범위 밖은 지금처럼 한 가지 색이다. 빗금 무늬는 이 그림 안에 정의한다(색은 display.css).
+  const gr = bdmGradients('dvGp', { screenH, roomD }, false, Y);   // 같은 단계 안은 부드럽게(DEC-252)
   o.push('<defs><pattern id="dvHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-    + '<rect class="dvHatchWash" width="6" height="6"/><rect class="dvHatchLine" width="1.6" height="6"/></pattern></defs>');
+    + '<rect class="dvHatchWash" width="6" height="6"/><rect class="dvHatchLine" width="1.6" height="6"/></pattern>' + gr.defs + '</defs>');
   o.push(rect(X(-half), Y(0), roomW * s, roomD * s, 'dvFloorBack'));
   for (const r of rows) {
-    const b = bdmBandGrade((r.d0 + cell / 2) / screenH), step = ` data-b="${b.grade}${b.level}"`;
+    const b = bdmBandGrade((r.d0 + cell / 2) / screenH), step = ` data-b="${b.grade}${b.level}"${gr.fill(b.grade)}`;
     for (const u of r.runs) {
       const box = [X(u.x0), Y(r.d0), (u.x1 - u.x0) * s, (r.d1 - r.d0) * s];
       o.push(rect(...box, `dvZone ${u.zone}`, u.zone === 'out' ? '' : step));

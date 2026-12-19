@@ -10,7 +10,7 @@ import { planViewSvg, sideViewSvg } from '../src/display-views.js';
 const src = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
 const s65 = screenFromInches(65);
 const ROOM = { roomW: 6000, roomD: 5000, screenW: s65.w, screenH: s65.h, near: 1800, far: 4500, seatSpan: 5000, nearLimit: 1300 };
-const zones = svg => [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" class="dvZone (\w+)"( data-b="(\w+)")?\/>/g)]
+const zones = svg => [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" class="dvZone (\w+)"( data-b="(\w+)"(?: style="[^"]*")?)?\/>/g)]   // style = 단계 그라데이션(DEC-252)
   .map(m => ({ x: m[1], y: m[2], w: m[3], h: m[4], zone: m[5], step: m[7] || '' }));
 
 test('① 칸의 색 단계 — 권장 범위 안의 칸은 칸 가운데 거리의 읽힘 단계(왼쪽 띠와 같은 규칙)를 받고, 범위 밖은 받지 않는다', () => {
@@ -82,7 +82,7 @@ test('④ 색 — 새 색을 만들지 않고 띠와 같은 색 이름표를 쓴
 test('⑤ 측면 보기 색 띠(DEC-246) — 상단 보기와 같은 bdmBands 경계 · 권장 범위 안만 단계 색, 밖은 out, 방 깊이를 빈틈없이 덮는다', () => {
   const p = { roomD: 8000, ceiling: 2700, screenH: s65.h, bottom: 1000, near: 1800, far: 6000, eye: 1200, nearLimit: 1300 };
   const side = sideViewSvg(p);
-  const zs = [...side.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" class="dvZone (view|out)"(?: data-b="([a-z]\d)")?\/>/g)]
+  const zs = [...side.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" class="dvZone (view|out)"(?: data-b="([a-z]\d)"(?: style="[^"]*")?)?\/>/g)]
     .map(m => ({ x: +m[1], w: +m[2], cls: m[3], b: m[4] }));
   assert.ok(zs.length >= 6);
   for (const z of zs) assert.equal(z.cls === 'view', !!z.b);
@@ -98,4 +98,30 @@ test('⑥ 03 제목 — LED 설계 화면은 "모델(가로×세로) N인치 W �
   const src = await readFile(new URL('../src/display-app.js', import.meta.url), 'utf8');
   assert.match(src, /`\$\{a\.name\}\(\$\{fmt\(a\.cols\)\}×\$\{fmt\(a\.rows\)\}\) \$\{fmt\(diagonalInches\(w, h\)\)\}인치 \$\{fmt\(w\)\} × \$\{fmt\(h\)\} mm`/);
   assert.match(src, /`LED \$\{fmt\(diagonalInches\(w, h\)\)\}인치 \$\{fmt\(w\)\} × \$\{fmt\(h\)\} mm`/);
+});
+
+test('⑦ 단계 그라데이션(DEC-252) — 같은 단계 색 안은 한 장의 그라데이션으로 잇고(칸 가운데마다 멈춤점), 색이 바뀌는 곳만 경계가 남는다', () => {
+  const plan = planViewSvg(ROOM);
+  const side = sideViewSvg({ roomD: 8000, ceiling: 2700, screenH: s65.h, bottom: 1000, near: 1800, far: 6000, eye: 1200, nearLimit: 1300 });
+  for (const [svg, pre] of [[plan, 'dvGp'], [side, 'dvGs']]) {
+    const grads = [...svg.matchAll(/<linearGradient id="(\w+)-([a-z])" gradientUnits="userSpaceOnUse"[^>]*>(.*?)<\/linearGradient>/g)];
+    assert.ok(grads.length >= 3, pre);
+    for (const g of grads) {
+      assert.equal(g[1], pre);
+      const stops = [...g[3].matchAll(/<stop offset="([\d.]+)" class="dvStop" data-b="([a-z])(\d)"\/>/g)];
+      assert.ok(stops.length >= 1);
+      for (const st of stops) assert.equal(st[2], g[2], '멈춤점은 그 단계 색만');
+      for (let i = 1; i < stops.length; i++) assert.ok(+stops[i][1] > +stops[i - 1][1], '멈춤점은 앞에서 뒤로');
+    }
+    // 단계 칸은 모두 자기 단계 그라데이션으로 칠하고, CSS 칸 진하기(fill-opacity)는 쓰지 않는다
+    const cells = [...svg.matchAll(/class="dvZone (?:comfort|view)" data-b="([a-z])\d" style="fill:url\(#(\w+)-([a-z])\);fill-opacity:1"/g)];
+    assert.ok(cells.length > 0, pre);
+    for (const c of cells) { assert.equal(c[2], pre); assert.equal(c[3], c[1]); }
+  }
+  // 멈춤점 색 · 진하기는 칸 색과 같은 값(CSS)
+  const css = src('display.css');
+  const fillOp = Object.fromEntries([...css.matchAll(/\.dvZone\[data-b="(\w+)"\]\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], m[2]]));
+  const stopOp = Object.fromEntries([...css.matchAll(/\.dvStop\[data-b="(\w+)"\]\{stop-opacity:([\d.]+)\}/g)].map(m => [m[1], m[2]]));
+  assert.deepEqual(stopOp, fillOp);
+  for (const v of ['--bdm2', '--warn', '--bdm3', '--danger']) assert.match(css, new RegExp(`\\.dvStop\\[data-b[^{]*\\]\\{stop-color:var\\(${v}\\)`));
 });
