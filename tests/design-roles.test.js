@@ -78,5 +78,5 @@ test('⑤ 디스플레이 계산기 탭은 LED 설계 탭과 같은 디자인 �
   for (const sel of ['.grpTitle{', '.readGrid{', '.metric{', '.vpAutoPill{', '.secHead{', '.footnote{']) assert.ok(!css.includes('\n' + sel), `display.css 가 ${sel} 를 다시 정의한다`);
   // 대표 숫자 한 칸은 LED 설계의 04 산출 스펙처럼 강조 칸이다
   assert.match(app, /metric\('화면 크기', [^\n]*, 'm', true\)/);
-  assert.match(app, /score\.textContent = `\$\{res\.checks\.length\}가지 중 \$\{res\.passed\}가지 충족`;/);
+  assert.match(app, /score\.textContent = `\$\{res\.total\}가지 중 \$\{res\.passed\}가지 충족`;/);
 });

@@ -54,6 +54,8 @@ export function lcdPixelMm({ diagMm, resW, resH, screenH } = {}) {
  * @param {{kind:'led'|'lcd', pixelMm:number}} p  pixelMm = LED 피치 또는 LCD 픽셀 간격(화면 세로 ÷ 세로 해상도)
  * @returns {number|null}
  */
+/** 가까운 자리 한계를 모를 때(LED 피치 없음) 도면에 넘기는 값(mm) — '너무 가까움' 구역이 생기지 않는다. 판정에는 쓰지 않는다(DEC-266) */
+export const NEAR_UNKNOWN_MM = 1;
 export function nearLimitMm({ kind, pixelMm } = {}) {
   if (!pos(pixelMm)) return null;
   const mm = kind === 'led' ? pixelMm * VIEW_RULES.ledNearK * 1000 : pixelMm * VIEW_RULES.nearArcMin;
@@ -112,12 +114,14 @@ export function viewChecks(p = {}) {
   if (near > far) return { ok: false, error: '가까운 자리가 먼 자리보다 멀게 입력되어 있습니다.' };
   if (!pos(ceiling)) return { ok: false, error: '천장 높이를 입력해 주세요.' };
   const led = p.pixelKind === 'led', px = Number(p.pixelMm);
-  if (!pos(px)) return { ok: false, error: led ? 'LED 피치를 입력해 주세요.' : '화면 해상도를 확인해 주세요.' };
+  // LED 피치를 모르면(크기만 직접 넣은 경우) 오류가 아니라 '가장 가까운 자리' 한 항목만 판정하지 않는다(DEC-266) — 없는 값을 지어내지 않는다
+  const noPitch = led && !pos(px);
+  if (!pos(px) && !noPitch) return { ok: false, error: '화면 해상도를 확인해 주세요.' };
   const R = VIEW_RULES;
   const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
   const span = Math.max(0, Number(seatSpan) || 0);
   const top = b + screenH;
-  const farLimit = screenH * R.farFactor, nearLimit = nearLimitMm({ kind: led ? 'led' : 'lcd', pixelMm: px });
+  const farLimit = screenH * R.farFactor, nearLimit = noPitch ? null : nearLimitMm({ kind: led ? 'led' : 'lcd', pixelMm: px });
   const nearBasis = led ? `피치 ${mmTxt(px)}mm × ${R.ledNearK}`
     : `${p.resLabel ? `${p.resLabel} ` : ''}픽셀 간격 ${mmTxt(px)}mm × ${R.nearArcMin.toLocaleString('ko-KR')}(1분각)`;
   const widthAngle = 2 * Math.atan(screenW / 2 / near) * DEG;
@@ -126,7 +130,9 @@ export function viewChecks(p = {}) {
   const checks = [
     { id: 'far', label: '가장 먼 자리에서 읽히는지', pass: far <= farLimit,
       detail: `${m2(far)}m ${far <= farLimit ? '≤' : '>'} 화면 높이 ${m2(screenH)}m × ${R.farFactor}배(${m2(farLimit)}m)` },
-    { id: 'near', label: '가장 가까운 자리에서 픽셀이 보이지 않는지', pass: near >= nearLimit,
+    noPitch ? { id: 'near', label: '가장 가까운 자리에서 픽셀이 보이지 않는지', pass: null, skipped: true,
+      detail: "LED 피치 정보가 없어 판정하지 않습니다. 'LED 설계에서 구성한 화면 적용'을 누르면 피치가 함께 들어옵니다" }
+    : { id: 'near', label: '가장 가까운 자리에서 픽셀이 보이지 않는지', pass: near >= nearLimit,
       detail: `${m2(near)}m ${near >= nearLimit ? '≥' : '<'} ${nearBasis} (${m2(nearLimit)}m)` },
     { id: 'width', label: '맨 앞자리에서 한눈에 들어오는지', pass: widthAngle <= R.maxWidthAngle,
       detail: `맨 앞자리에서 화면 가로 ${deg(widthAngle)}° (${R.maxWidthAngle}° 이하)` },
@@ -140,7 +146,7 @@ export function viewChecks(p = {}) {
         : `화면 위끝 ${m2(top)}m 이(가) 천장 ${m2(ceiling)}m 보다 높습니다` },
   ];
   return {
-    ok: true, checks, passed: checks.filter(c => c.pass).length,
+    ok: true, checks, passed: checks.filter(c => c.pass).length, total: checks.filter(c => !c.skipped).length,
     values: { top, farLimit, nearLimit, widthAngle, lookUp, sideAngle },
   };
 }

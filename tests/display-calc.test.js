@@ -84,7 +84,9 @@ test('④ 잘못된 입력은 판정하지 않고 이유를 알린다', () => {
   assert.match(viewChecks({ ...base, near: 0 }).error, /시청 범위/);
   assert.match(viewChecks({ ...base, near: 5000, far: 4000 }).error, /가까운 자리가 먼 자리보다/);
   assert.match(viewChecks({ ...base, ceiling: 0 }).error, /천장 높이/);
-  assert.match(viewChecks({ ...base, pixelKind: 'led', pixelMm: 0 }).error, /LED 피치를 입력해 주세요/);
+  // LED 피치를 모르면 오류가 아니라 그 항목만 판정하지 않는다(DEC-266 — 피치 칸을 없애고 LED 설계에서만 가져온다)
+  { const r = viewChecks({ ...base, pixelKind: 'led', pixelMm: 0 }); assert.equal(r.ok, true); assert.equal(r.total, 5);
+    assert.equal(r.checks.find(c => c.id === 'near').skipped, true); assert.equal(r.values.nearLimit, null); }
   assert.match(viewChecks({ ...base, pixelMm: null }).error, /화면 해상도를 확인해 주세요/);
   assert.equal(viewChecks().ok, false);
 });
@@ -208,7 +210,7 @@ test('⑨ 가장 가까운 자리 = 픽셀이 보이지 않는 거리 — LED �
 test('⑩ 화면 — TV 해상도 · LED 피치 칸이 판정에 들어가고, 가져온 LED 의 피치도 칸에 넣는다 (DEC-227)', () => {
   const html = read('../src/display.html'), app = read('../src/display-app.js');
   assert.match(html, /<select id="dcRes"><option value="FHD">FHD \(세로 1080\)<\/option><option value="4K" selected>4K \(세로 2160\)<\/option><option value="8K">8K \(세로 4320\)<\/option><\/select>/);
-  assert.match(html, /<input type="number" id="dcLedPitch" value="1\.26"/);
+  assert.match(html, /<label class="field" hidden><span class="lab">피치 \(mm\)<\/span><input type="number" id="dcLedPitch" value=""/);   // 칸은 숨긴다(DEC-266)
   assert.ok(html.indexOf('id="dcRes"') > html.indexOf('id="dcKindInch"') && html.indexOf('id="dcRes"') < html.indexOf('id="dcKindLed"'));
   assert.ok(html.indexOf('id="dcLedPitch"') > html.indexOf('id="dcKindLed"'));
   assert.match(app, /'dcRes'/); assert.match(app, /'dcLedPitch'/);

@@ -23,6 +23,9 @@
 .dcPill{flex:none;padding:5px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:800;line-height:1;white-space:nowrap}
 .dcCheck.ok .dcPill{background:var(--vp-ok);color:#fff}
 .dcCheck.warn .dcPill{background:var(--vp-cond);color:#fff}
+/* 판정하지 않는 항목(LED 피치 정보 없음, DEC-266) — 충족도 미달도 아닌 중립 표시 */
+.dcCheck.skip .dcPill{background:var(--muted);color:#fff}
+.dcCheck.skip .dcCheckTxt b{color:var(--muted)}
 .dcCheckTxt{min-width:0}
 .dcCheckTxt b{display:block;font-size:14px;font-weight:800;color:var(--ink);line-height:1.35}
 .dcCheckTxt span{display:block;margin-top:3px;font-size:12px;color:var(--ink-2);line-height:1.5;overflow-wrap:anywhere}
