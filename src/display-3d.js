@@ -12,7 +12,7 @@ const FOV = 50;                                  // 세로 화각(°). 16:9 창�
 const LOOK = { yaw: 90, pitch: 55, step: 0.25 }; // 둘러보기 한계(°)와 끌기 감도(°/px)
 // 장면 색 — 3D 그림 전용(도면 색은 display.css).
 const COLOR = { bg: 0xe9ecef, floor: 0xcfc9bf, wall: 0xe4e7eb, front: 0xd9dde2, ceil: 0xd8dbe0,
-  frame: 0x15181d, chair: 0x8fb3a0, viewer: 0x6f7782, hair: 0x3c3a39 };
+  frame: 0x15181d, chair: 0x8fb3a0, viewer: 0x6f7782, hair: 0x3c3a39, table: 0xb9a58a, tableBase: 0x5a5f66 };
 // 이름표 색 — BDM 기준선의 밝은 화면 색과 같다(display.css 의 --bdm2 · --bdm25 · --bdm3 · --bdm4)
 const LABEL = { bdm2: '#0B7A43', bdm25: '#1F5FC4', bdm3: '#D2470C', bdm4: '#7A808A' };
 // 어두운 바탕용 이름표 색 — display.css 의 어두운 화면 값과 같다
@@ -179,10 +179,14 @@ function viewerMeshes(viewers, v, ghost = false) {
       o.position.set(M(p.x) + side * 0.1, seat / 2 + 0.02, M(p.z) - 0.37);
     } });
   }
-  const o = new THREE.Object3D();
+  const o = new THREE.Object3D(), turn = new THREE.Matrix4(), ORIGIN = { x: 0, z: 0 };
   for (const { geo, mat, place } of parts) {
     const mesh = new THREE.InstancedMesh(geo, mat, viewers.length);
-    viewers.forEach((p, i) => { o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); place(o, p); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+    // 부위를 원점에서 만든 뒤, 사람마다 앉은 방향(face)으로 돌려 자리로 옮긴다 — face 0 은 화면 쪽(DEC-248)
+    viewers.forEach((p, i) => {
+      o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); place(o, ORIGIN); o.updateMatrix();
+      turn.makeRotationY(-(p.face || 0)).setPosition(M(p.x), 0, M(p.z)); mesh.setMatrixAt(i, turn.multiply(o.matrix));
+    });
     g.add(mesh);
   }
   return g;
@@ -291,10 +295,21 @@ export function createSeatView(host) {
       const backM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.42, 0.04), mat, chairs.length);
       const o = new THREE.Object3D();
       chairs.forEach((c, i) => {
+        const f = c.face || 0;                               // 앉은 방향 — 등받이는 그 반대쪽(DEC-248)
+        o.rotation.set(0, -f, 0);
         o.position.set(M(c.x), 0.45, M(c.z)); o.updateMatrix(); seatM.setMatrixAt(i, o.matrix);
-        o.position.set(M(c.x), 0.68, M(c.z) + 0.21); o.updateMatrix(); backM.setMatrixAt(i, o.matrix);
+        o.position.set(M(c.x) - 0.21 * Math.sin(f), 0.68, M(c.z) + 0.21 * Math.cos(f)); o.updateMatrix(); backM.setMatrixAt(i, o.matrix);
       });
       world.add(seatM, backM);
+    }
+    // 회의실 테이블 — 상판과 받침(DEC-248). 긴 쪽 방향(ux, uz)으로 돌려 놓는다
+    for (const t of spec.tables || []) {
+      const mat = new THREE.MeshLambertMaterial({ color: COLOR.table }), yaw = Math.atan2(t.ux, t.uz);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(M(t.w), 0.04, M(t.l)), mat);
+      top.position.set(M(t.x), 0.72, M(t.z)); top.rotation.y = yaw;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.12, M(t.w) * 0.3), 0.7, Math.max(0.12, M(t.l) - 0.9)), new THREE.MeshLambertMaterial({ color: COLOR.tableBase }));
+      base.position.set(M(t.x), 0.35, M(t.z)); base.rotation.y = yaw;
+      world.add(top, base);
     }
     if (people !== 'hide' && spec.viewers?.length) {
       // 반투명일 때는 카메라에서 가까운 사람부터 그린다 — 깊이 검사로 뒤사람이 겹쳐 쌓이지 않는다

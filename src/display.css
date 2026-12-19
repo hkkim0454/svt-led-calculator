@@ -175,6 +175,10 @@
 .dvMiniRoom{fill:none;stroke:var(--muted);stroke-width:1.2;vector-effect:non-scaling-stroke}
 .dvMiniScr{fill:var(--ink)}
 .dvMiniCh{fill:var(--muted);opacity:.45}
+.dvMiniTable{fill:var(--ink);opacity:.16}
+/* 상단 보기의 회의실 테이블 · 의자(DEC-248) */
+.dvTable{fill:var(--ink);opacity:.13;stroke:var(--ink);stroke-opacity:.5;stroke-width:1}
+.dvPlanCh{fill:var(--muted);opacity:.5}
 .dvMiniCone{fill:var(--accent);opacity:.18;stroke:var(--accent);stroke-width:1;vector-effect:non-scaling-stroke}
 .dvMiniLook{fill:var(--ink);fill-opacity:.2;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.2;vector-effect:non-scaling-stroke}
 .dvMiniMe{fill:var(--accent);stroke:var(--panel-solid);stroke-width:1.5;vector-effect:non-scaling-stroke}

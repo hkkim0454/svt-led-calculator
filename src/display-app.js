@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=542';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=542';
-import { createSeatView } from './display-3d.js?v=542';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=543';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=543';
+import { createSeatView } from './display-3d.js?v=543';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -18,7 +18,7 @@ const STATE_KEY = 'svtled_display_v1';     // 이 탭의 입력값(새로 고쳐
 const LED_LAST_KEY = 'svtled_last_v1';     // LED 설계의 마지막 상태 — **읽기만** 한다
 const LED_SCREEN_KEY = 'svtled_last_screen_v1';   // LED 설계가 적어 둔 '지금 구성한 화면' 요약 — **읽기만** 한다(DEC-211)
 const SUMMARY_KEY = 'svtled_display_summary_v1';   // 기술 근거 탭이 그림에 쓰는 '지금 화면 · 좌석' 요약(DEC-241) — 이 탭이 쓰고 기술 근거는 읽기만 한다
-const FIELDS = ['dcRoomW', 'dcRoomD', 'dcCeiling', 'dcNear', 'dcFar', 'dcEye', 'dcSeatSpan', 'dcKind', 'dcModel',
+const FIELDS = ['dcRoomW', 'dcRoomD', 'dcCeiling', 'dcNear', 'dcFar', 'dcEye', 'dcSeatSpan', 'dcLayout', 'dcKind', 'dcModel',
   'dcInches', 'dcAspect', 'dcRes', 'dcLedW', 'dcLedH', 'dcLedPitch', 'dcBottom'];
 
 const STANDALONE = SIGNAGE_MODELS.filter(m => m.category === 'standalone_signage'
@@ -78,8 +78,13 @@ function render() {
   }
   const roomW = num($('#dcRoomW').value) * 1000;
   const spanIn = $('#dcSeatSpan').value.trim();
-  const seatSpan = spanIn === '' ? defaultSeatSpan(roomW) : num(spanIn) * 1000;
-  $('#dcSeatSpan').placeholder = `자동 ${m2(defaultSeatSpan(roomW))}`;
+  // 좌석 배치(DEC-248) — 회의실 일자형은 테이블 양옆에 앉으므로, 좌석 폭을 비웠을 때의 자동값이 테이블 기준이다
+  const layout = $('#dcLayout').value, autoSpan = layoutSeatSpan(layout, roomW);
+  const seatSpan = spanIn === '' ? autoSpan : num(spanIn) * 1000;
+  $('#dcSeatSpan').placeholder = `자동 ${m2(autoSpan)}`;
+  $('#dcSeatSpanHint').textContent = layout === 'meeting'
+    ? `좌석 폭을 비우면 테이블 ${m2(MEETING_TABLE.w)}m 양옆에 앉는 폭(최대 ${m2(MEETING_TABLE.w + 2 * MEETING_TABLE.seatGap)}m)으로 계산합니다. 방이 좁으면 양쪽 벽 여유 0.5m 씩을 뺀 값을 씁니다.`
+    : '좌석 폭을 비우면 방 가로에서 양쪽 벽 여유 0.5m 씩을 뺀 값으로 계산합니다.';
   const scr = currentScreen();
   const near = num($('#dcNear').value) * 1000, far = num($('#dcFar').value) * 1000;
   const bottom = num($('#dcBottom').value);
@@ -97,7 +102,7 @@ function render() {
     return;
   }
   const nearLimit = res.values.nearLimit;
-  renderViews({ scr, roomW, near, far, bottom, seatSpan, nearLimit, ceiling: num($('#dcCeiling').value) * 1000, eye: num($('#dcEye').value) * 1000 });
+  renderViews({ scr, roomW, near, far, bottom, seatSpan, layout, nearLimit, ceiling: num($('#dcCeiling').value) * 1000, eye: num($('#dcEye').value) * 1000 });
   try {
     localStorage.setItem(SUMMARY_KEY, JSON.stringify({
       screen: { w: scr.w, h: scr.h, pixelKind: scr.pixelKind, pixelMm: scr.pixelMm, title: `${scr.kindLabel} ${scr.title}` }, near, far,
@@ -129,7 +134,7 @@ function render() {
 }
 
 /** 도면 세 가지와 고른 자리. 그림은 display-views.js 가 만든 SVG 를 그대로 넣는다. */
-function renderViews({ scr, roomW, near, far, bottom, seatSpan, nearLimit, ceiling, eye }) {
+function renderViews({ scr, roomW, near, far, bottom, seatSpan, layout, nearLimit, ceiling, eye }) {
   const dIn = num($('#dcRoomD').value) * 1000, roomD = dIn > 0 ? dIn : far + 500;
   const note = $('#dcViewNote'), notes = [];
   if (!(dIn > 0)) notes.push('방 깊이가 비어 있어, 가장 먼 자리보다 0.5 m 깊은 방으로 그렸습니다.');
@@ -137,7 +142,7 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, nearLimit, ceili
   if (scr.w > roomW) notes.push(`화면 가로(${m2(scr.w)} m)가 방 가로(${m2(roomW)} m)보다 넓습니다.`);
   note.hidden = !notes.length; note.textContent = notes.join(' ');
   if (pick && (Math.abs(pick.x) > roomW / 2 || pick.d > roomD)) pick = null;      // 방이 줄어 자리가 밖으로 나가면 지운다
-  const p = { roomW, roomD, ceiling, screenW: scr.w, screenH: scr.h, bottom, near, far, eye, seatSpan, pick, nearLimit };
+  const p = { roomW, roomD, ceiling, screenW: scr.w, screenH: scr.h, bottom, near, far, eye, seatSpan, layout, pick, nearLimit };
   $('#dcViews').hidden = false;
   $('#dcSide').innerHTML = sideViewSvg(p);
   $('#dcFront').innerHTML = frontViewSvg(p);
@@ -177,7 +182,7 @@ function renderSeat3d(p) {
   if (!spec) { $('#dcSeat3dWhere').textContent = ''; return; }
   const sd = spec.seat, off = Math.abs(sd.x);
   const where = sd.picked ? `고른 자리 · 화면에서 ${m2(sd.d)} m${off < 50 ? ' · 가운데' : ` · ${sd.x < 0 ? '왼쪽' : '오른쪽'} ${m2(off)} m`}`
-    : `맨 뒷줄 가운데(${m2(sd.d)} m) — 상단 보기나 구석의 작은 평면도에서 자리를 누르거나 아래 버튼으로 옮기면 그 자리에서 봅니다`;
+    : `${p.layout === 'class' ? '맨 뒷줄 가운데' : '화면에서 가장 먼 자리'}(${m2(sd.d)} m) — 상단 보기나 구석의 작은 평면도에서 자리를 누르거나 아래 버튼으로 옮기면 그 자리에서 봅니다`;
   $('#dcSeat3dWhere').innerHTML = `${esc(where)} · 눈높이 ${m2(spec.camera.y)} m · 화면 가로 <b>${fmt(spec.info.widthAngle)}°</b> · BDM ×${fmt(sd.d / p.screenH, 1)}`;
 }
 
@@ -233,6 +238,8 @@ function importFromLed() {
   $('#dcRoomW').value = String(Number(s.spaceW) / 1000);
   $('#dcCeiling').value = String(Number(s.spaceH) / 1000);
   if (Number(s.baseHeight) >= 0) $('#dcBottom').value = String(Math.round(Number(s.baseHeight)));
+  // 좌석 배치도 LED 설계의 용도에 맞춘다(DEC-248) — 회의실이면 테이블 모양까지, 그 밖(강의실 · 강당 등)은 교육장
+  if (typeof s.roomType === 'string') $('#dcLayout').value = s.roomType === 'meeting' ? (s.roomOpts?.tableShape === 'v' ? 'meetingV' : 'meeting') : 'class';
   const hasD = Number(s.spaceD) > 0;                       // LED 설계에서 깊이를 비워 두었으면(자동) 지금 값을 그대로 둔다
   if (hasD) $('#dcRoomD').value = String(Number(s.spaceD) / 1000);
   note.textContent = `가져왔습니다: 가로 ${m2(s.spaceW)} m${hasD ? ` · 깊이 ${m2(s.spaceD)} m` : ''} · 천장 ${m2(s.spaceH)} m · 하단 ${fmt(s.baseHeight || 0)} mm`;
@@ -287,6 +294,8 @@ $('#dcModel').innerHTML = STANDALONE.map(m =>
   `<option value="${esc(m.modelCode)}">${esc(m.model)} · ${inchOf(m)}인치</option>`).join('');
 $('#dcModel').value = (STANDALONE.find(m => inchOf(m) === 65) || STANDALONE[0])?.modelCode || '';
 restoreState();
+// 좌석 배치를 바꾸면 고른 자리는 지운다 — 그 자리에 의자가 없을 수 있다(DEC-248)
+$('#dcLayout').addEventListener('change', () => { pick = null; });
 // 'change' 는 칸에서 포커스가 빠질 때 다시 온다. 값이 마지막으로 그린 때와 같으면 다시 그리지 않는다 —
 //   숫자를 넣고 바로 상단 보기를 누르면, 누르는 사이에 도면이 새로 그려져 첫 클릭이 사라지던 문제(DEC-220).
 const fieldSig = () => FIELDS.map(id => $('#' + id).value).join('|');

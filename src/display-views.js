@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=542';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE } from './display-calc.js?v=543';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -210,6 +210,12 @@ export function planViewSvg(p = {}) {
     if (!crowded) o.push(txt(X(-half) + 6, Y(g.d) - 5, `BDM ×${fx(g.factor)} ${g.short}`, `dvBdmLbl ${g.id}${g.key ? ' key' : ''}`, 'start'));
     side.push([Y(g.d), f2(g.d), `${g.eh}% EH`, `dvBdmDim ${g.id}${g.key ? ' key' : ''}`]);
   }
+  // 회의실 배치 — 테이블과 의자를 바닥 위에 옅게 그린다(교육장은 지금처럼 줄만, DEC-248)
+  if (layoutOf(p) !== 'class') {
+    const lay = seatLayout(p);
+    for (const t of lay.tables) o.push(`<polygon class="dvTable" points="${tableCorners(t).map(([x, z]) => `${n(X(x))},${n(Y(z))}`).join(' ')}"/>`);
+    for (const c of lay.chairs) o.push(`<circle class="dvPlanCh" cx="${n(X(c.x))}" cy="${n(Y(c.z))}" r="${n(Math.max(3, 230 * s))}"/>`);
+  }
   // 맨 앞줄 · 맨 뒷줄
   const ends = rowEndAngles({ roomW, seatSpan, near, far }), end = ends.end;
   const rowsInfo = [['맨 앞줄', near, rg.front], ['맨 뒷줄', far, rg.back]];
@@ -329,6 +335,73 @@ export function seatGrid(p = {}) {
 
 const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), list[0]);
 
+/** 좌석 배치 — meeting: 회의실 일자형(긴 테이블 양옆 + 끝자리) · meetingV: 회의실 V자형 · class: 교육장(화면을 보는 줄) (DEC-248) */
+export const SEAT_LAYOUTS = Object.freeze(['meeting', 'meetingV', 'class']);
+/** 회의실 그림 값(mm) — 테이블을 따라 앉는 간격 · 끝자리와 테이블 사이 · V자 테이블 폭 · V자 맨 뒤 자리의 가로 위치 · V자 최대 각도. 판정에는 쓰지 않는다. */
+export const MEETING3D = Object.freeze({ pitch: 650, endGap: 600, vTableW: 600, vApexX: 1100, vMaxDeg: 35 });
+export const layoutOf = p => (SEAT_LAYOUTS.includes(p?.layout) ? p.layout : 'class');
+
+/**
+ * 좌석 배치 — 의자와 테이블(mm). 좌표는 seatViewSpec 과 같다(x: 화면 가운데 0 · z: 화면에서의 거리).
+ *   가장 가까운 자리(near) · 가장 먼 자리(far) · 좌석 폭(seatSpan)은 입력 그대로 지킨다 — 판정이 보는 세 값과 그림이 어긋나지 않게.
+ *   의자의 face 는 앉은 방향(라디안, 0 = 화면 쪽, + = 오른쪽으로 돌아앉음). 테이블은 가운데(x, z) · 폭 w · 길이 l · 긴 쪽 방향(ux, uz).
+ *   그림 · 자리 옮기기용이고 판정 · 계산에는 쓰지 않는다. (DEC-248)
+ * @returns {{chairs:Array<{x:number,z:number,face:number}>, tables:Array<{x:number,z:number,w:number,l:number,ux:number,uz:number}>}}
+ */
+export function seatLayout(p = {}) {
+  const kind = layoutOf(p);
+  if (kind === 'class') {
+    const { xs, zs } = seatGrid(p), chairs = [];
+    for (const z of zs) for (const x of xs) chairs.push({ x, z, face: 0 });
+    return { chairs, tables: [] };
+  }
+  const { roomW, roomD, near, far, seatSpan } = p;
+  if (!(roomW > 0 && roomD > 0 && near > 0 && far >= near)) return { chairs: [], tables: [] };
+  const back = Math.max(near, Math.min(far, roomD - 300));
+  const X = Math.max(0, Math.min(roomW / 2 - 300, (Number(seatSpan) || 0) / 2));
+  const P = MEETING3D.pitch, chairs = [], tables = [];
+  if (kind === 'meeting') {
+    // 긴 테이블 하나를 화면 쪽으로 길게 — 양옆에 마주 앉고, 화면에서 가장 먼 끝에 한 자리
+    const sx = Math.max(MEETING_TABLE.seatGap + 300, X), tw = 2 * (sx - MEETING_TABLE.seatGap);
+    const head = back - near >= P + MEETING3D.endGap;          // 끝자리를 둘 길이가 되는가
+    const lastSide = head ? back - MEETING3D.endGap - P / 2 : back;
+    const zs = []; for (let z = near; z <= lastSide + 1; z += P) zs.push(z);
+    for (const z of zs) { chairs.push({ x: -sx, z, face: Math.PI / 2 }); chairs.push({ x: sx, z, face: -Math.PI / 2 }); }
+    if (head) chairs.push({ x: 0, z: back, face: 0 });
+    const z0 = Math.max(150, near - P / 2), z1 = head ? back - MEETING3D.endGap : zs[zs.length - 1] + P / 2;
+    tables.push({ x: 0, z: (z0 + z1) / 2, w: tw, l: z1 - z0, ux: 0, uz: 1 });
+    return { chairs, tables };
+  }
+  // V자형 — 테이블 두 줄이 화면 쪽으로 벌어지고, 바깥쪽에 앉아 안쪽(화면 쪽)을 본다
+  const L = back - near, x0 = Math.min(MEETING3D.vApexX, Math.max(X, 600));
+  const a = L > 0 ? Math.min(MEETING3D.vMaxDeg * Math.PI / 180, Math.atan2(Math.max(0, X - x0), L)) : 0;
+  const xNear = x0 + L * Math.tan(a), arm = L / Math.cos(a), n = Math.floor(arm / P + 1e-6);
+  const step = n > 0 ? arm / n : 0;                           // 맨 뒤 의자가 정확히 '가장 먼 자리'에 오도록 간격을 고르게 편다
+  for (const sgn of [-1, 1]) {
+    for (let k = 0; k <= n; k++) {
+      const t = k * step;
+      chairs.push({ x: sgn * (xNear - t * Math.sin(a)), z: near + t * Math.cos(a), face: -sgn * (Math.PI / 2 - a) });
+    }
+    const tm = arm / 2, inset = MEETING_TABLE.seatGap + MEETING3D.vTableW / 2;   // 의자 줄에서 안쪽으로
+    tables.push({ x: sgn * (xNear - tm * Math.sin(a) - inset * Math.cos(a)), z: near + tm * Math.cos(a) - inset * Math.sin(a),
+      w: MEETING3D.vTableW, l: arm + P, ux: -sgn * Math.sin(a), uz: Math.cos(a) });
+  }
+  return { chairs, tables };
+}
+
+// 회의실 배치의 자리 옮기기 — 그 방향에 있는 의자 가운데 '방향 거리 + 옆으로 벗어난 거리 × 2'가 가장 작은 의자
+function moveInList(chairs, seat, dir) {
+  const [dx, dz] = { left: [-1, 0], right: [1, 0], front: [0, -1], back: [0, 1] }[dir] || [0, 0];
+  let best = null, cost = Infinity;
+  for (const c of chairs) {
+    const ax = c.x - seat.x, az = c.z - seat.d, along = ax * dx + az * dz, side = Math.abs(ax * dz - az * dx);
+    if (along < 300) continue;
+    const k = along + 2 * side;
+    if (k < cost) { cost = k; best = c; }
+  }
+  return best ? { x: best.x, d: best.z } : null;
+}
+
 /**
  * 3D 에서 의자 한 칸 옮겨 앉기. 앞뒤로 옮기면 가로는 가장 가까운 의자에, 옆으로 옮기면 줄은 가장 가까운 줄에 맞춘다.
  * @param {object} p   seatViewSpec 과 같은 입력
@@ -337,6 +410,7 @@ const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a
  * @returns {{x:number,d:number}|null}  더 갈 곳이 없으면 null (DEC-232)
  */
 export function seatMove(p, seat, dir) {
+  if (layoutOf(p) !== 'class') return seat ? moveInList(seatLayout(p).chairs, seat, dir) : null;
   const { xs, zs } = seatGrid(p);
   if (!xs.length || !zs.length || !seat) return null;
   const eps = 1;
@@ -357,6 +431,10 @@ export function seatMove(p, seat, dir) {
  */
 export function seatSnap(p, pt) {
   if (!pt || !(p?.roomW > 0 && p?.roomD > 0)) return null;
+  if (layoutOf(p) !== 'class') {
+    const cs = seatLayout(p).chairs;
+    if (cs.length) { const c = cs.reduce((m, q) => (Math.hypot(q.x - pt.x, q.z - pt.d) < Math.hypot(m.x - pt.x, m.z - pt.d) ? q : m)); return { x: c.x, d: c.z }; }
+  }
   const { xs, zs } = seatGrid(p);
   if (xs.length && zs.length) return { x: nearest(xs, pt.x), d: nearest(zs, pt.d) };
   const r50 = v => Math.round(v / 50) * 50;
@@ -368,6 +446,16 @@ export function seatSnap(p, pt) {
  * @returns {{x:number,d:number}|null} (DEC-232)
  */
 export function seatPreset(p, kind) {
+  if (layoutOf(p) !== 'class') {
+    // 회의실: front = 화면에 가장 가까운 자리 · back = 가장 먼 자리(가운데에 가까운 쪽) · worst = 화면에 가장 가까운 옆자리(가장 비스듬하다)
+    const cs = seatLayout(p).chairs;
+    if (!cs.length) return null;
+    const by = f => cs.reduce((m, c) => (f(c, m) < 0 ? c : m));
+    const c = kind === 'front' ? by((u, v) => u.z - v.z || Math.abs(u.x) - Math.abs(v.x) || u.x - v.x)
+      : kind === 'back' ? by((u, v) => v.z - u.z || Math.abs(u.x) - Math.abs(v.x) || u.x - v.x)
+        : kind === 'worst' ? by((u, v) => Math.atan2(Math.abs(v.x), v.z) - Math.atan2(Math.abs(u.x), u.z) || v.x - u.x) : null;
+    return c ? { x: c.x, d: c.z } : null;
+  }
   const { xs, zs } = seatGrid(p);
   if (!xs.length || !zs.length) return null;
   if (kind === 'front') return { x: 0, d: zs[0] };
@@ -394,16 +482,22 @@ export function seatViewSpec(p = {}) {
   const { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick, nearLimit } = p;
   if (!(roomW > 0 && roomD > 0 && ceiling > 0 && screenW > 0 && screenH > 0 && near > 0 && far >= near)) return null;
   const picked = !!(pick && pick.d > 0);
-  const seat = picked ? { x: pick.x, d: pick.d, picked } : { x: 0, d: Math.min(far, roomD), picked };   // 고르기 전: 맨 뒷줄 가운데
+  let seat = picked ? { x: pick.x, d: pick.d, picked } : { x: 0, d: Math.min(far, roomD), picked };   // 고르기 전: 맨 뒷줄 가운데
+  const lay = seatLayout(p);
+  if (!picked && layoutOf(p) !== 'class') {                     // 회의실: 고르기 전에는 화면에서 가장 먼 자리에 앉는다
+    const bk = seatPreset(p, 'back');
+    if (bk) seat = { x: bk.x, d: bk.d, picked };
+  }
   const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
-  const { xs, zs } = seatGrid(p);
-  const chairs = [];
-  for (const z of zs) for (const x of xs) chairs.push({ x, z, own: Math.abs(x - seat.x) < OWN_SEAT.x && Math.abs(z - seat.d) < OWN_SEAT.z });
+  // 회의실은 의자가 촘촘하고 비스듬해서 '내 의자'를 반지름 0.3 m 로 잡는다(교육장은 지금까지의 범위 그대로)
+  const mine = c => (layoutOf(p) === 'class' ? Math.abs(c.x - seat.x) < OWN_SEAT.x && Math.abs(c.z - seat.d) < OWN_SEAT.z : Math.hypot(c.x - seat.x, c.z - seat.d) < 300);
+  const chairs = lay.chairs.map(c => ({ x: c.x, z: c.z, ...(c.face ? { face: c.face } : {}), own: mine(c) }));
   return {
     seat, camera: { x: seat.x, y: e, z: seat.d }, target: { x: 0, y: b + screenH / 2, z: 0 },
     room: { w: roomW, d: roomD, h: ceiling }, screen: { w: screenW, h: screenH, bottom: b },
     // block: 내 자리와 화면 사이에서 시선을 가리는 사람 — 3D 가 옅게 그린다(판정에는 쓰지 않는다, DEC-245)
-    chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e, ...(blocksSight(seat, c) ? { block: true } : {}) })), viewerBody: VIEWER3D,
+    chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e, ...(c.face ? { face: c.face } : {}), ...(blocksSight(seat, c) ? { block: true } : {}) })), viewerBody: VIEWER3D,
+    layout: layoutOf(p), tables: lay.tables,
     // 글자 견본 — h: 글자 높이(mm) · far: 그 크기가 읽히는 최대 거리(mm, BDM)
     samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100, far: bdmDistance(screenH, s.eh) })),
     info: seatInfo({ x: seat.x, d: seat.d, screenW, screenH, nearLimit }),
@@ -416,6 +510,12 @@ export function seatViewSpec(p = {}) {
  * @param {object} spec  seatViewSpec() 결과
  * @returns {string} SVG 문자열('' = 그릴 수 없음)
  */
+/** 테이블의 네 모서리(mm) — 가운데 · 폭 · 길이 · 긴 쪽 방향에서 구한다. 평면도와 3D 가 함께 쓴다 (DEC-248) */
+export function tableCorners(t) {
+  const hx = t.ux * t.l / 2, hz = t.uz * t.l / 2, wx = t.uz * t.w / 2, wz = -t.ux * t.w / 2;
+  return [[t.x - hx - wx, t.z - hz - wz], [t.x + hx - wx, t.z + hz - wz], [t.x + hx + wx, t.z + hz + wz], [t.x - hx + wx, t.z - hz + wz]];
+}
+
 export function miniPlanSvg(spec) {
   if (!spec) return '';
   const W = spec.room.w, D = spec.room.d, sw = Math.min(spec.screen.w, W), big = Math.max(W, D);
@@ -424,6 +524,7 @@ export function miniPlanSvg(spec) {
   o.push(`<rect class="dvMiniRoom" x="${n1(-W / 2)}" y="0" width="${n1(W)}" height="${n1(D)}"/>`);
   const me = spec.seat;
   o.push(`<polygon class="dvMiniCone" points="${n1(me.x)},${n1(me.d)} ${n1(-sw / 2)},0 ${n1(sw / 2)},0"/>`);
+  for (const t of spec.tables || []) o.push(`<polygon class="dvMiniTable" points="${tableCorners(t).map(([x, z]) => `${n1(x)},${n1(z)}`).join(' ')}"/>`);
   for (const c of spec.chairs) if (!c.own) o.push(`<rect class="dvMiniCh" x="${n1(c.x - 230)}" y="${n1(c.z - 230)}" width="460" height="460" rx="60"/>`);
   o.push(`<rect class="dvMiniScr" x="${n1(-sw / 2)}" y="${n1(-pad * 0.45)}" width="${n1(sw)}" height="${n1(pad * 0.45)}"/>`);
   // 바라보는 방향 — 3D 를 돌릴 때마다 lookWedge() 로 채운다. 방 밖으로 나간 부분은 잘라 낸다 (DEC-235)

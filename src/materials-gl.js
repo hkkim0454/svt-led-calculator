@@ -25,8 +25,8 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import {
   tileRepeat, resolveMaterialId, materialPreset, materialParams, renderSemantics,
-} from './materials.js?v=542';
-import { MM_PER_UNIT } from './gl-model.js?v=542';
+} from './materials.js?v=543';
+import { MM_PER_UNIT } from './gl-model.js?v=543';
 
 const TEX_SIZE = 256;
 
