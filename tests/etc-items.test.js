@@ -89,3 +89,19 @@ test('⑧ 견적에서 Gbic 세트 수를 그대로 쓴다 — CS4B(MPF)는 줄�
   const c2 = computeConfig(ifr, 0, 0, { mode: 'manual', cols: 9, rows: 3 });
   assert.equal(computeQuote(ifr, c2, { etcItems: om3 }, {}).lines.some(x => /광케이블/.test(x.label)), false);
 });
+
+test('⑨ 적용 제품군 — series 를 적은 품목은 그 제품군 모델에서만 줄이 생긴다 (DEC-275)', () => {
+  const items = [
+    { id: 'lan', name: 'LAN', unit: '10M', cost: 1, sell: 2, defaultQty: 15, series: ['IFM', 'IEE'] },
+    { id: 'pipe', name: 'Conduit', unit: '10M', cost: 1, sell: 2, defaultQty: 3 },
+  ];
+  const names = series => etcItemLines(items, {}, { series }).lines.map(l => l.label);
+  assert.deepEqual(names('IFM'), ['LAN', 'Conduit']);
+  assert.deepEqual(names('MP'), ['Conduit']);
+  assert.deepEqual(names(undefined), ['LAN', 'Conduit']);   // 제품군을 모르면 제한하지 않는다
+  const mp = MODELS.find(x => x.id === 'MP012F');
+  const c = computeConfig(mp, 0, 0, { mode: 'manual', cols: 4, rows: 4 });
+  assert.equal(computeQuote(mp, c, { etcItems: items }, {}).lines.some(l => l.label === 'LAN'), false);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /filter\(it => etcItemApplies\(it, series\)\)/);
+});
