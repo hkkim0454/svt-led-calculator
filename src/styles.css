@@ -1667,3 +1667,23 @@ header.top.menuOpen{position:relative;z-index:50}
   #stepNav ~ .cols > .col-left > *{flex:0 0 auto;width:100%;max-width:360px}
   #stepNav ~ .cols > .col-left .card[data-step]{scroll-margin-top:4px}
 }
+
+/* ── 04 산출 스펙 — 결론 한 줄과 값마다 근거(DEC-280). 근거를 켜면(#readout.readTop.readBasis) 아래 칸을
+   구역별 '항목 · 값 · 근거' 줄로 보인다. 끄면 위의 격자 그대로다. 색은 이미 있는 이름표만 쓴다. */
+.readBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.readBar .readLead{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--ink);line-height:1.4;font-variant-numeric:tabular-nums}
+.readBar #readBasisBtn{flex:0 0 auto;margin-left:auto}
+.readBar #readBasisBtn.on{background:var(--seg-on);color:var(--seg-on-ink);border-color:transparent}
+#readout .b{font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.45;font-variant-numeric:tabular-nums}
+#readout.readTop.readBasis .metric.top .b{margin-top:7px}
+#readout.readTop.readBasis .metric.hero .b{color:inherit;opacity:.82}
+#readout.readTop.readBasis .metricGrp{flex:1 1 100%;padding:9px 14px 7px;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--ink-2);background:var(--field-fill)}
+#readout.readTop.readBasis .metric.sub{flex:1 1 100%;display:grid;grid-template-columns:minmax(132px,20%) minmax(190px,30%) 1fr;align-items:baseline;gap:4px 16px;padding:9px 14px}
+#readout.readTop.readBasis .metric.sub .v{margin-top:0}
+@media(max-width:680px){
+  .readBar{align-items:flex-start}
+  .readBar .readLead{font-size:15px}
+  #readout.readTop.readBasis .metric.sub{grid-template-columns:minmax(96px,38%) 1fr}
+  #readout.readTop.readBasis .metric.sub .b{grid-column:1 / -1}
+}
+@media print{ .readBar #readBasisBtn{display:none} }
