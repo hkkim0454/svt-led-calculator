@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<!-- 브라우저가 옛 페이지를 캐시로 붙들지 않도록(변경 후 새로고침 시 최신 반영). -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<title>Seoul AV Fiber Loss Budget</title>
+<link rel="stylesheet" href="./styles.css?v=572"/>
+<link rel="stylesheet" href="./site-tabs.css?v=572"/>
+<link rel="stylesheet" href="./fiber.css?v=572"/>
+</head>
+<body class="fbPage">
+<div class="bg-orbs" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brandmark">
+      <div class="swatch" aria-hidden="true">
+        <svg class="swatchGrid" viewBox="0 0 46 34" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0"  y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="12" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="24" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="36" y="0"  width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="0"  y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="12" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="24" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="36" y="12" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="0"  y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="12" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+          <rect x="24" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".96"/>
+          <rect x="36" y="24" width="10" height="10" rx="2" fill="#fff" fill-opacity=".9"/>
+        </svg>
+      </div>
+      <div class="title-block">
+        <h1>Seoul AV Fiber Loss Budget</h1>
+        <div class="sub">Optical loss budget · link margin · maximum length</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 맨 위 탭 — LED 설계 · 디스플레이 계산기 · 광 손실 예산 · 기술 자료는 서로 다른 페이지다(DEC-205 · DEC-224 · DEC-279). -->
+  <nav class="siteTabs" aria-label="도구 선택">
+    <a href="./index.html">LED 설계</a>
+    <a href="./display.html">디스플레이 계산기</a>
+    <a href="./fiber.html" class="on" aria-current="page">광 손실 예산</a>
+    <a href="./theory.html">기술 자료</a>
+  </nav>
+
+  <!-- 단계 바로가기 — 다른 탭과 같은 모양 · 같은 동작. -->
+  <nav class="stepNav" id="fbStepNav" aria-label="단계 바로가기">
+    <button type="button" class="stepBtn" data-stepgo="01"><i>01</i><span>구간 계산</span></button>
+    <button type="button" class="stepBtn" data-stepgo="02"><i>02</i><span>최대 거리</span></button>
+    <button type="button" class="stepBtn" data-stepgo="03"><i>03</i><span>측정 비교</span></button>
+    <button type="button" class="stepBtn" data-stepgo="04"><i>04</i><span>기본값 · 근거</span></button>
+  </nav>
+
+  <main class="fbMain">
+
+    <!-- ───────────────────────── 01 구간 계산 ───────────────────────── -->
+    <section class="card" data-step="01">
+      <h2><span class="idx">01</span> 구간 계산</h2>
+      <div class="secHead"><h3>광 구간마다 빛이 끝까지 충분히 도착하는지 확인하세요.</h3>
+        <p>장비의 송신 출력 · 수신 감도와 광섬유 길이 · 커넥터 · 접속 수를 넣으면 링크 손실과 여유가 나옵니다. 첫 구간은 원서 예시이며 여유 6.6 dB 가 나와야 합니다.</p></div>
+      <div class="fbEq">여유(dB) = 손실 예산 − 링크 손실　·　손실 예산 = 송신 출력(dBm) − 수신 감도(dBm)
+링크 손실 = 광섬유(감쇠 × km) + 커넥터(쌍 수 × 손실) + 접속(개수 × 손실)</div>
+      <div class="fbLegend" aria-label="판정 기준">
+        <span class="fbV pass">합격</span> 여유 3 dB 이상
+        <span class="fbV low">여유 부족</span> 0 dB 이상 3 dB 미만
+        <span class="fbV fail">불가</span> 0 dB 미만
+      </div>
+      <div class="fbSegs" id="fbSegs"></div>
+      <div class="fbActions">
+        <button type="button" class="tiny primary" id="fbAdd">구간 추가</button>
+        <button type="button" class="tiny" id="fbReset">처음 상태로</button>
+        <span class="fbNote" id="fbStatus" role="status" aria-live="polite"></span>
+      </div>
+      <p class="fbHint">커넥터 '쌍'은 커넥터 두 개가 맞물린 한 곳입니다. 장비 양 끝 연결 2곳에 패치 패널 하나를 지날 때마다 2곳씩 더합니다.
+        입력값은 이 브라우저에 저장되어 새로 고쳐도 남습니다.</p>
+    </section>
+
+    <!-- ───────────────────────── 02 최대 거리 역산 ───────────────────────── -->
+    <section class="card" data-step="02">
+      <h2><span class="idx">02</span> 최대 거리 역산</h2>
+      <div class="secHead"><h3>여유 3 dB 를 남기는 최대 길이를 확인하세요.</h3>
+        <p>01 의 구간마다 손실 예산 · 커넥터 · 접속 · 감쇠를 그대로 써서, 광섬유를 얼마나 길게 깔 수 있는지 거꾸로 계산합니다.</p></div>
+      <div class="fbEq">최대 길이(km) = (손실 예산 − 3 dB − 커넥터 손실 − 접속 손실) ÷ 감쇠(dB/km)</div>
+      <div class="tableWrap"><table class="fbTbl">
+        <thead><tr><th class="name">구간</th><th>감쇠 (dB/km)</th><th>손실 기준 최대</th><th>장비 최대 거리</th><th>적용 최대 거리</th><th>지금 길이</th></tr></thead>
+        <tbody id="fbMaxRows"></tbody>
+      </table></div>
+      <p class="fbHint">멀티모드는 손실보다 모드 분산(대역폭)이 먼저 한계에 닿을 수 있습니다. 그래서 장비 데이터시트의 광섬유 등급별 최대 거리를 01 에 넣으면 둘 중 짧은 쪽을 적용 거리로 보여 줍니다.</p>
+    </section>
+
+    <!-- ───────────────────────── 03 측정 비교 ───────────────────────── -->
+    <section class="card" data-step="03">
+      <h2><span class="idx">03</span> 측정 비교</h2>
+      <div class="secHead"><h3>시공 후 잰 손실을 계산값과 비교하세요.</h3>
+        <p>광원과 광 파워 미터로 잰 링크 손실(dB)을 넣으면 계산값과의 차이를 보여 줍니다. 원서에는 차이의 합격 기준이 없으므로 판정은 하지 않습니다.</p></div>
+      <div class="tableWrap"><table class="fbTbl">
+        <thead><tr><th class="name">구간</th><th>계산 링크 손실</th><th>측정 링크 손실 (dB)</th><th>차이 (측정 − 계산)</th><th>측정값 기준 여유</th></tr></thead>
+        <tbody id="fbMeasRows"></tbody>
+      </table></div>
+      <p class="fbHint">측정 손실이 계산보다 크게 나오면 커넥터 끝면 오염 · 과도한 굽힘 · 접속 불량을 먼저 확인합니다. 측정 전에는 기준 케이블로 0 dB 기준을 잡습니다(원서 「손실 측정」).</p>
+    </section>
+
+    <!-- ───────────────────────── 04 기본값과 근거 ───────────────────────── -->
+    <section class="card" data-step="04">
+      <h2><span class="idx">04</span> 기본값과 근거</h2>
+      <div class="secHead"><h3>계산에 쓰는 기본값과 출처입니다.</h3>
+        <p>감쇠는 표준 최댓값이라 보수적으로 계산됩니다. 실제 케이블의 데이터시트 값이 있으면 01 의 '감쇠 직접 입력' 칸에 넣으세요.</p></div>
+      <div class="grpTitle"><b>1</b>광섬유 감쇠<span>표준 최댓값 · 대표 범위 (dB/km)</span></div>
+      <div class="tableWrap"><table class="fbTbl">
+        <thead><tr><th class="name">등급</th><th>종류</th><th>코어 (µm)</th><th>파장</th><th>표준 최댓값 (계산에 사용)</th><th>대표 범위 (참고)</th></tr></thead>
+        <tbody id="fbGradeRows"></tbody>
+      </table></div>
+      <p class="fbHint">OS2 의 0.4 dB/km 는 실외용 루즈 튜브 케이블 기준입니다. 실내용 타이트 버퍼 케이블은 감쇠가 더 높은 경우가 많아, 대표 범위(0.5 ~ 1.0)보다 표준 값이 낮게 보입니다. 실내 구간은 케이블 데이터시트 값을 넣으세요.</p>
+      <div class="grpTitle"><b>2</b>커넥터 · 접속 · 여유<span>원서 46쪽 계산 규칙</span></div>
+      <div class="tableWrap"><table class="fbTbl">
+        <thead><tr><th class="name">항목</th><th>멀티모드</th><th>싱글모드</th></tr></thead>
+        <tbody id="fbRuleRows"></tbody>
+      </table></div>
+      <div class="grpTitle"><b>3</b>출처<span>제조사 설계 가이드 · 표준</span></div>
+      <ul class="fbList">
+        <li>Extron <i>Fiber Optic Design Guide</i> 5판 45쪽 표 1 「Typical Losses in a Fiber Optic System」 · 46쪽 손실 예산 6단계 예시와 권장 여유 3 dB · 74~76쪽 「Standards for Fiber Optic Cables」 <a href="https://www.extron.com/article/fiberopticddgad" target="_blank" rel="noopener">extron.com</a></li>
+        <li>멀티모드: TIA-492AAAx · IEC 60793-2-10 · ISO/IEC 11801(OM1~OM5). 싱글모드: IEC 60793-2-50 · ITU-T G.652(OS1 · OS2). 원서의 표준 표를 거쳐 인용했으며 표준 원문은 직접 대조하지 않았습니다.</li>
+      </ul>
+      <p class="fbHint">장비 사양(송신 출력 · 수신 감도 · 최대 거리 · 최대 수신 세기)은 이 화면에 싣지 않습니다. 쓰시는 장비의 데이터시트 값을 넣으세요.
+        계산 규칙의 원문은 저장소의 <code>docs/FIBER-LOSS.md</code> 입니다.</p>
+    </section>
+
+    <div class="footnote">
+      <strong>광 손실 예산</strong>: 다른 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계 · 디스플레이 계산기의 결과에 영향을 주지 않습니다.
+      판정은 광 손실만 봅니다. 신호 형식 · 대역폭 · 장비 호환성은 장비 데이터시트로 따로 확인하세요.
+      <span class="verTag">화면 버전 v572</span>
+    </div>
+  </main>
+</div>
+
+<script type="module" src="./fiber-app.js?v=572"></script>
+</body>
+</html>
