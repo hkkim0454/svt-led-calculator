@@ -300,6 +300,13 @@ export function createSeatView(host) {
       // 반투명일 때는 카메라에서 가까운 사람부터 그린다 — 깊이 검사로 뒤사람이 겹쳐 쌓이지 않는다
       const cam = spec.camera, dist = v => Math.hypot(v.x - cam.x, v.z - cam.z);
       const list = people === 'ghost' ? [...spec.viewers].sort((a, b) => dist(a) - dist(b)) : spec.viewers;
+      // '보임'일 때도 시선을 가리는 앞사람(spec 의 block)만은 옅게 그린다 — 가려진다는 사실과 화면 내용이 함께 보인다(DEC-245)
+      const faint = people === 'show' ? spec.viewers.filter(v => v.block).sort((a, b) => dist(a) - dist(b)) : [];
+      if (faint.length) {
+        const solid = spec.viewers.filter(v => !v.block);
+        if (solid.length) world.add(viewerMeshes(solid, spec.viewerBody, false));
+        world.add(viewerMeshes(faint, spec.viewerBody, true));
+      } else
       world.add(viewerMeshes(list, spec.viewerBody, people === 'ghost'));
     }
     // 카메라 — 고른 자리의 앉은 눈높이에서 화면 가운데를 본다
