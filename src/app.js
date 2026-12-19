@@ -1,36 +1,36 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=572';
-import { MODELS } from './models.js?v=572';
+import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU } from './engine.js?v=573';
+import { MODELS } from './models.js?v=573';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=572';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=573';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=572';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=572';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=572';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=573';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=573';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=573';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=572';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=572';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=573';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=573';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=572';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=573';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=572';
-import { createViewerGL } from './render3d-gl.js?v=572';
+} from './room-presets.js?v=573';
+import { createViewerGL } from './render3d-gl.js?v=573';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=572';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=572';
-import { normalizeDesign, designsFor } from './room-design.js?v=572';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=572';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=572';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=572';
-import { ledImageFit } from './led-image.js?v=572';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=572';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=572';
-import { steppedValue } from './num-step.js?v=572';
-import { pickStep } from './step-pick.js?v=572';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=573';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=573';
+import { normalizeDesign, designsFor } from './room-design.js?v=573';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=573';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=573';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=573';
+import { ledImageFit } from './led-image.js?v=573';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=573';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=573';
+import { steppedValue } from './num-step.js?v=573';
+import { pickStep } from './step-pick.js?v=573';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -2416,16 +2416,21 @@ function renderSignageReadout(box) {
   box.innerHTML = cells.map(c => `<div class="metric${c.hero ? ' hero' : ''}"><div class="k">${c.k}</div><div class="v">${c.v}<span class="u">${c.u || ''}</span></div></div>`).join('') + ioHTML + srcHTML;
 }
 
+// 04 산출 스펙의 '근거 보기'(DEC-280) — 처음에는 켜 둔다. 저장하지 않는다(새로 열면 다시 켜짐).
+let readBasisOn = true;
 function renderReadout() {
   saveLastScreen();
   const box = $('#readout'), nt = $('#notices'); nt.innerHTML = '';
   box.classList.toggle('svSpec', !!svCode);   // 사이니지 스펙만 글자 20% 축소(이사 요청 2026-09-14)
   box.classList.toggle('readTop', !svCode);   // LED 스펙은 핵심 값 4개를 윗줄에 크게(DEC-214). 사이니지 스펙은 기존 격자 그대로
-  if (svCode) { renderSignageReadout(box); const vs = $('#vSplitInfo'); if (vs) vs.hidden = true; return; }
+  const lead = $('#readLead'), bbtn = $('#readBasisBtn');
+  const hideLead = () => { if (lead) { lead.hidden = true; lead.textContent = ''; } if (bbtn) bbtn.hidden = true; box.classList.remove('readBasis'); };
+  if (svCode) { renderSignageReadout(box); hideLead(); const vs = $('#vSplitInfo'); if (vs) vs.hidden = true; return; }
   const m = models.find(x => x.id === selectedId);
-  if (!m) { box.innerHTML = ''; const vs = $('#vSplitInfo'); if (vs) vs.hidden = true; return; }
+  if (!m) { hideLead(); box.innerHTML = ''; const vs = $('#vSplitInfo'); if (vs) vs.hidden = true; return; }
   const sW = spaceWmm(), sH = spaceHmm();
-  const r = computeConfig(m, sW, sH, opts());
+  const o = opts();
+  const r = computeConfig(m, sW, sH, o);
   updateVSplit(r, sH);
   // 화면(Screen) 배열은 항상 표시: 자동 채움·LED 크기 지정 모드에선 계산된 열·행을 입력칸에 반영한다.
   if (mode !== 'manual') { const mc = $('#manCols'), mr = $('#manRows'); if (mc) mc.value = r.cols || 0; if (mr) mr.value = r.rows || 0; }
@@ -2438,43 +2443,63 @@ function renderReadout() {
   const hasRes = r.resW > 0 && r.resH > 0;
   const fhd = hasRes ? { c: Math.ceil(r.resW / 1920), r: Math.ceil(r.resH / 1080) } : null;
   const uhd = hasRes ? { c: Math.ceil(r.resW / 3840), r: Math.ceil(r.resH / 2160) } : null;
+  // 값마다 근거(DEC-280) — b 는 '이 값이 어떻게 나왔는가'를 글로만 적는다. 계산은 engine 결과를 그대로 읽고 여기서 다시 하지 않는다.
+  //   평가 문구(검증 · 적합 등)는 두지 않는다(오너 결정). 근거를 읽을 수 없으면 b 를 비운다 — 지어내지 않는다.
+  //   g 는 근거를 켰을 때 묶는 구역: 화면 · 전기 · 하중 · 신호 · 장비 · 시청 거리.
+  const cabRes = cabinetResolution(m), n = r.total;
+  const arr = `${r.cols}열 × ${r.rows}행`, hM = trim3(r.actualH / 1000);
+  const clrMm = frameClearanceMm(m.series);
+  const fillBasis = o.mode === 'manual' ? '배열 직접 지정'
+    : `요청 ${fmt(o.ledW)} × ${fmt(o.ledH)} mm 안에서 구조틀 여백 각 변 ${fmt(clrMm)} mm 를 빼고 채움`;
+  const capBasis = (m.maxInputW != null && m.maxInputH != null && r.sbox > 0)
+    ? `전체 해상도 ÷ 한 대 최대 입력 ${fmt(m.maxInputW)} × ${fmt(m.maxInputH)} px, 가로 · 세로 각각 올림${r.redundancy ? ' · 이중화 × 2' : ''}` : '';
   const cells = [
-    { k: '실제 모듈 크기', v: `${trim3(r.actualW / 1000)} × ${trim3(r.actualH / 1000)}`, u: 'm', hero: true, top: true },
-    { k: '대각', v: fmt(r.diagIn, 1), u: "'" },
-    { k: '캐비닛 배열', v: `${r.cols} × ${r.rows}`, u: `= ${r.total} + 예비 ${r.spares} = ${r.totalWithSpares}`, top: true },
-    { k: '전체 해상도', v: `${fmt(r.resW)} × ${fmt(r.resH)}`, u: 'px', top: true },
-    { k: '16:9 최대 해상도', v: `${fmt(r.res169W)} × ${fmt(r.res169H)}`, u: `px (${fmt(r.diag169In, 1)}")` },
-    ...(fhd ? [{ k: 'FHD 신호 영역', v: `${fhd.c} × ${fhd.r}`, u: `= ${fhd.c * fhd.r}개` }] : []),
-    ...(uhd ? [{ k: 'UHD 신호 영역', v: `${uhd.c} × ${uhd.r}`, u: `= ${uhd.c * uhd.r}개` }] : []),
-    { k: '밝기 (최대)', v: fmt(r.brightnessMax), u: 'nit' },
-    { k: '총 중량', v: fmt(r.weightKg, 1), u: 'kg' },
-    { k: '최대 소비전력', v: fmt(r.maxW == null ? NaN : r.maxW / 1000, 2), u: 'kW', top: true },
-    { k: '평균 소비전력', v: fmt(r.typW == null ? NaN : r.typW / 1000, 2), u: 'kW' },
-    { k: '발열 (최대)', v: fmt(r.heatMaxBTU == null ? NaN : r.heatMaxBTU / 1000, 1), u: 'kBTU/h' },
-    { k: `SBOX${r.controller ? ` (${esc(r.controller)})` : ''}`, v: sboxText(r.sbox), u: (r.sbox > 0 ? `대 + 예비 ${r.sboxSpares} = ${r.sboxWithSpares}${r.redundancy ? ' · 이중화' : ''}` : '') },
-    { k: 'Gbic', v: r.gbic ? fmt(r.gbic * 2) : '<span class="vdash">—</span>', u: r.gbic ? `EA (SBOX ${fmt(r.gbic)} + LED ${fmt(r.gbic)})` : '' },
+    { k: '실제 모듈 크기', v: `${trim3(r.actualW / 1000)} × ${trim3(r.actualH / 1000)}`, u: 'm', b: `캐비닛 ${trim1(m.cabW)} × ${trim1(m.cabH)} mm × ${arr}`, hero: true, top: true },
+    { k: '대각', v: fmt(r.diagIn, 1), u: "'", g: '화면', b: '화면 가로 · 세로의 대각선 ÷ 25.4 mm' },
+    { k: '캐비닛 배열', v: `${r.cols} × ${r.rows}`, u: `= ${r.total} + 예비 ${r.spares} = ${r.totalWithSpares}`, b: fillBasis, top: true },
+    { k: '전체 해상도', v: `${fmt(r.resW)} × ${fmt(r.resH)}`, u: 'px', b: `캐비닛 ${fmt(cabRes.resW)} × ${fmt(cabRes.resH)} px × ${arr}`, top: true },
+    { k: '16:9 최대 해상도', v: `${fmt(r.res169W)} × ${fmt(r.res169H)}`, u: `px (${fmt(r.diag169In, 1)}")`, g: '화면', b: '전체 해상도 안에 들어가는 가장 큰 16:9 영역' },
+    ...(fhd ? [{ k: 'FHD 신호 영역', v: `${fhd.c} × ${fhd.r}`, u: `= ${fhd.c * fhd.r}개`, g: '신호 · 장비', b: '전체 해상도 ÷ 1,920 × 1,080 px, 가로 · 세로 각각 올림' }] : []),
+    ...(uhd ? [{ k: 'UHD 신호 영역', v: `${uhd.c} × ${uhd.r}`, u: `= ${uhd.c * uhd.r}개`, g: '신호 · 장비', b: '전체 해상도 ÷ 3,840 × 2,160 px, 가로 · 세로 각각 올림' }] : []),
+    { k: '밝기 (최대)', v: fmt(r.brightnessMax), u: 'nit', g: '화면', b: r.brightnessMax != null ? '모델 사양값' : '' },
+    { k: '총 중량', v: fmt(r.weightKg, 1), u: 'kg', g: '전기 · 하중', b: m.weight != null ? `캐비닛당 ${fmt(m.weight, 1)} kg × ${fmt(n)}대` : '' },
+    { k: '최대 소비전력', v: fmt(r.maxW == null ? NaN : r.maxW / 1000, 2), u: 'kW', b: m.maxPower != null ? `캐비닛당 최대 ${fmt(m.maxPower)} W × ${fmt(n)}대` : '', top: true },
+    { k: '평균 소비전력', v: fmt(r.typW == null ? NaN : r.typW / 1000, 2), u: 'kW', g: '전기 · 하중', b: m.typicalPower != null ? `캐비닛당 평균 ${fmt(m.typicalPower)} W × ${fmt(n)}대` : (r.typW != null ? `최대 소비전력 × ${DEFAULTS.powerFactor}` : '') },
+    { k: '발열 (최대)', v: fmt(r.heatMaxBTU == null ? NaN : r.heatMaxBTU / 1000, 1), u: 'kBTU/h', g: '전기 · 하중', b: r.heatMaxBTU != null ? `최대 소비전력 ${fmt(r.maxW)} W × ${fmt(WATT_TO_BTU, 3)}` : '' },
+    { k: `SBOX${r.controller ? ` (${esc(r.controller)})` : ''}`, v: sboxText(r.sbox), u: (r.sbox > 0 ? `대 + 예비 ${r.sboxSpares} = ${r.sboxWithSpares}${r.redundancy ? ' · 이중화' : ''}` : ''), g: '신호 · 장비', b: capBasis },
+    { k: 'Gbic', v: r.gbic ? fmt(r.gbic * 2) : '<span class="vdash">—</span>', u: r.gbic ? `EA (SBOX ${fmt(r.gbic)} + LED ${fmt(r.gbic)})` : '', g: '신호 · 장비', b: r.gbic ? `전체 해상도 ÷ 1,920 × 2,160 px 영역마다 1조(SBOX 쪽 1 + LED 쪽 1)${(r.redundancy || r.gbicFB) ? ' · × 2' : ''}` : '' },
     // 기구 키트(DEC-260) — 삼성 configurator 규칙으로 계산한 품번 · 수량. 규칙이 확인되지 않은 시리즈는 줄을 두지 않는다.
     ...(r.kits ? (() => {
       const list = l => l?.length ? l.map(x => `${esc(x.part)} × ${fmt(x.qty)}`).join('<br>') : '<span class="vdash">—</span>';
+      const kb = '삼성 configurator 산출 규칙';
       return [
-        { k: '프레임 키트', v: list(r.kits.frame), u: r.kits.frame ? '' : '50×50 초과 배열' },
+        { k: '프레임 키트', v: list(r.kits.frame), u: r.kits.frame ? '' : '50×50 초과 배열', g: '신호 · 장비', b: r.kits.frame ? kb : '' },
         // IFR · IEA 는 삼성 산출에 데코 키트가 없다(DEC-263) — 줄을 두지 않는다.
-        ...(r.kits.deco ? [{ k: '데코 키트', v: list(r.kits.deco), u: '' }] : []),
-        { k: '설치 지그', v: r.kits.jig ? `${esc(r.kits.jig.part)} × ${fmt(r.kits.jig.qty)}` : '<span class="vdash">—</span>', u: '' },
+        ...(r.kits.deco ? [{ k: '데코 키트', v: list(r.kits.deco), u: '', g: '신호 · 장비', b: kb }] : []),
+        { k: '설치 지그', v: r.kits.jig ? `${esc(r.kits.jig.part)} × ${fmt(r.kits.jig.qty)}` : '<span class="vdash">—</span>', u: '', g: '신호 · 장비', b: r.kits.jig ? kb : '' },
         // 전원선 키트는 07 산출 스펙에 두지 않는다(오너 결정 2026-12-19, DEC-265). 수량 계산은 engine 에 남아 견적에서만 쓴다.
       ];
     })() : []),
-    { k: '총 화소수', v: fmt(r.pixels / 1e6, 1), u: 'MP' },
-    { k: '면적', v: fmt(r.areaM2, 2), u: 'm²' },
-    { k: '화면비', v: `${trim1(aspect * 9)}:9`, u: `(16:9 가로 ${trim1(aspect * 9 / 16)}개)` },
-    { k: '권장 시청거리', v: fmt(r.bdm25M, 1), u: 'm · BDM(세로x5)' },
-    { k: '최대 시청거리', v: fmt(r.bdm30M, 1), u: 'm · BDM(세로x6)' },
+    { k: '총 화소수', v: fmt(r.pixels / 1e6, 1), u: 'MP', g: '화면', b: '전체 해상도 가로 × 세로' },
+    { k: '면적', v: fmt(r.areaM2, 2), u: 'm²', g: '화면', b: '실제 모듈 크기 가로 × 세로' },
+    { k: '화면비', v: `${trim1(aspect * 9)}:9`, u: `(16:9 가로 ${trim1(aspect * 9 / 16)}개)`, g: '화면', b: '가로 ÷ 세로 × 9' },
+    { k: '권장 시청거리', v: fmt(r.bdm25M, 1), u: 'm · BDM(세로x5)', g: '시청 거리', b: `화면 세로 ${hM} m × 5 (글자 높이 2.5%)` },
+    { k: '최대 시청거리', v: fmt(r.bdm30M, 1), u: 'm · BDM(세로x6)', g: '시청 거리', b: `화면 세로 ${hM} m × 6 (글자 높이 3%)` },
   ];
   // 핵심 값 넷(크기 · 해상도 · 캐비닛 배열 · 최대 소비전력)을 윗줄에 크게 두고, 나머지는 원래 순서대로 아래에 작게 둔다(DEC-214).
   const TOP_ORDER = ['실제 모듈 크기', '전체 해상도', '캐비닛 배열', '최대 소비전력'];
   const ordered = [...TOP_ORDER.map(k => cells.find(c => c.k === k)), ...cells.filter(c => !c.top)];
   //   숫자는 <span class="n"> 으로 감싸 한 줄로 유지하고, 긴 단위(예: '= 1034 + 예비 52 = 1086')만 아래 줄로 내려가게 한다.
-  box.innerHTML = ordered.map(c => `<div class="metric ${c.top ? 'top' : 'sub'}${c.hero ? ' hero' : ''}"><div class="k">${c.k}</div><div class="v"><span class="n">${c.v}</span><span class="u">${c.u || ''}</span></div></div>`).join('');
+  // 근거 보기(DEC-280) — 켜면 아래 칸을 구역별로 묶어 '항목 · 값 · 근거' 줄로 보인다. 끄면 예전 격자 그대로다.
+  const basisOn = readBasisOn && r.fits;
+  const GROUPS = ['화면', '전기 · 하중', '신호 · 장비', '시청 거리'];
+  const shown = basisOn ? [...ordered.filter(c => c.top), ...GROUPS.flatMap(g => [{ grp: g }, ...ordered.filter(c => !c.top && c.g === g)])] : ordered;
+  box.classList.toggle('readBasis', basisOn);
+  box.innerHTML = shown.map(c => c.grp ? `<div class="metricGrp">${c.grp}</div>`
+    : `<div class="metric ${c.top ? 'top' : 'sub'}${c.hero ? ' hero' : ''}"><div class="k">${c.k}</div><div class="v"><span class="n">${c.v}</span><span class="u">${c.u || ''}</span></div>${basisOn ? `<div class="b">${c.b ? esc(c.b) : '<span class="vdash">—</span>'}</div>` : ''}</div>`).join('');
+  // 결론 한 줄(DEC-280) — 무엇으로 어떤 화면이 되는지 먼저 말한다. 배치가 안 되면 두지 않는다.
+  if (lead) { lead.hidden = !r.fits; lead.textContent = r.fits ? `${m.name} ${r.cols} × ${r.rows}(${fmt(n)}대)로 ${trim3(r.actualW / 1000)} × ${trim3(r.actualH / 1000)} m 화면이 됩니다.` : ''; }
+  if (bbtn) { bbtn.hidden = !r.fits; bbtn.setAttribute('aria-pressed', String(readBasisOn)); bbtn.classList.toggle('on', readBasisOn); }
 
   if (!r.fits) nt.innerHTML = `<div class="notice warn">⚠ 지정 조건으로 캐비닛이 배치되지 않습니다.</div>`;
   // BDM 판정 한 줄(DEC-258) — 3D 공간 배치의 맨 뒷줄이 실제 화면 세로의 몇 배인가. 판정 · 공식은 led-bdm.js · engine.js.
@@ -3785,6 +3810,7 @@ const EDGE_MARGIN = 100;   // 설치 공간 가장자리 여유(mm, 각 변) —
 // 예비율 칸: 값을 지우면 자동 모드로 복귀(환산 % 다시 표시), 숫자를 넣으면 그 값이 우선.
 $('#spareRate').addEventListener('input', () => { spareEdited = $('#spareRate').value !== ''; renderAll(); });
 $('#redundancy').addEventListener('change', renderAll);
+$('#readBasisBtn')?.addEventListener('click', () => { readBasisOn = !readBasisOn; renderReadout(); });   // 04 근거 보기(DEC-280)
 $('#gbicFB').addEventListener('change', renderAll);
 ['etcCost', 'etcSell'].forEach(id => $('#' + id)?.addEventListener('input', renderQuote));
 // 기타 품목 수량 입력(DEC-273) — 표는 renderEtcItems 가 그리고, 입력은 여기서 받는다.
