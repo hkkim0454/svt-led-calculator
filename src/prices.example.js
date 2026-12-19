@@ -32,11 +32,21 @@ export const PRICES = {
   //    highWorkMultiplier: '고소작업' 체크 시 설치비에 곱하는 할증 배수(예: 1.4 = +40%). 현장별 편차 큼 — 필요 시 조정.
   install: null, // 예: { costPerM2: 0, sellPerM2: 0, highWorkMultiplier: 1.4 }
 
-  // 5) 기타 자재(프레임·지그·케이블·배관 등): 자동 수량규칙이 아직 없어 화면에서 직접 금액 입력.
+  // 5) 기구 키트: 품번 → { cost, sell } (원/EA). 수량은 삼성 configurator 규칙으로 자동 산출(07 산출 스펙 참고).
+  //    이 칸이 있으면 06 견적에 키트 줄이 생기고, 단가를 넣지 않은 품번은 '—'(미설정)로 표시됩니다.
+  //    전원선 키트(VG-WR00PKIT)는 북미 외 지역은 구매가 필요 없어, 단가를 넣은 경우에만 견적에 들어갑니다(220V 수량).
+  kits: {
+    // MPF 프레임 키트: 'VG-LFF11SWW' ~ 'VG-LFF66SWW' · 데코 키트: 'VG-LFF11SDW' ~ 'VG-LFF66SDW', 연장 'VG-LFF11SEW'
+    // 'VG-LFF33SWW': { cost: 0, sell: 0 },
+    // MMF 프레임 키트: 'VG-LFF11SWG' ~ 'VG-LFF88SWG' · 데코 키트: 'VG-LFF11SDG' ~ 'VG-LFF88SDG', 연장 'VG-LFF11SEG'
+    // 설치 지그: 'CY-WJFPWP'(MPF) · 'CY-WJFNGP'(MMF) · 전원선 키트: 'VG-WR00PKIT'
+  },
+
+  // 6) 기타 자재(케이블·배관 등): 자동 수량규칙이 없어 화면에서 직접 금액 입력.
   //    아래 값은 그 입력칸의 '초깃값'으로만 쓰입니다(프로젝트마다 달라 0 권장).
   etcDefault: { cost: 0, sell: 0 },
 
-  // 6) 간접비(표준품셈): 원가 기준으로 산출해 '견적'에만 가산. base = 'labor'(노무비 대비)/
+  // 7) 간접비(표준품셈): 원가 기준으로 산출해 '견적'에만 가산. base = 'labor'(노무비 대비)/
   //    'direct'(직접비 대비)/'special'(직접비+간접노무비+산업안전관리비). 요율(pct)은 연도별 조정.
   //    각 항목은 화면 체크박스로 켜고 끌 수 있으며, enabled:false 면 기본 '꺼짐'으로 시작한다.
   //    생략(null)하면 간접비 미적용. 예:
