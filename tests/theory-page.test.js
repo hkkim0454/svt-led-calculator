@@ -168,7 +168,12 @@ test('⑥ 단계 바로가기 열 개와 카드 열 개가 짝을 이루고, 공
   const css = read('../src/theory.css');
   // 공용 부품을 다시 정의하지 않고, 화면 색 값을 새로 만들지 않는다(인쇄용 #ccc 만 있다)
   for (const sel of ['.grpTitle{', '.card{', '.secHead{', '.footnote{', '.siteTabs']) assert.ok(!css.includes(sel), sel);
-  assert.deepEqual([...new Set([...css.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0]))], ['#ccc']);
+  // 예외: BDM 기준 색 넷(밝은 · 어두운 화면)은 디스플레이 계산기와 같은 값으로 선언한다(DEC-254)
+  const bdmDecl = c => [...c.matchAll(/--bdm(2|25|3|4):(#[0-9A-Fa-f]{6})/g)].map(m => `${m[1]}=${m[2].toUpperCase()}`);
+  const dcss = read('../src/display.css');
+  assert.deepEqual(bdmDecl(css), bdmDecl(dcss)); assert.equal(bdmDecl(css).length, 8);
+  const bdmHex = new Set(bdmDecl(css).map(x => x.split('=')[1]));
+  assert.deepEqual([...new Set([...css.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0]))].filter(h => !bdmHex.has(h.toUpperCase())), ['#ccc']);
   // 이 페이지에는 입력 칸이 없다(읽기 전용)
   assert.doesNotMatch(html, /<input|<select|<textarea/);
 });

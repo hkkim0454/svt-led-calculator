@@ -47,10 +47,10 @@
 /* ── 도면: 측면 · 전면 · 상단 보기 (DEC-208) ────────────────────────────────────────────────
    구역 면은 옅게, 선 · 글자는 LED 설계 탭의 글자색(--ink), 고른 자리만 포인트색. 구역 색 이름표는 여기 한 곳. */
 .dcPage{--dv-comfort:#A9E2C0;--dv-view:#D6F2E1;--dv-out:#F3EBD3;--dv-wall:var(--field-fill);--dv-line:var(--ink);
-  /* BDM 기준선 색(DEC-219) — ×4 최적 초록 → ×5 권장 파랑 → ×6 최대 한계 주황 → ×8 한계 밖 회색 */
-  --bdm2:#0B7A43;--bdm25:#1F5FC4;--bdm3:#D2470C;--bdm4:#7A808A}
+  /* BDM 기준선 색(DEC-219) — ×4 최적 삼성 파랑 → ×5 권장 하늘색(DEC-254) → ×6 최대 적정 주황 → ×8 권장하지 않음 회색 */
+  --bdm2:#1428A0;--bdm25:#0A84C6;--bdm3:#D2470C;--bdm4:#7A808A}
 @media (prefers-color-scheme: dark){
-  .dcPage{--dv-comfort:#1F6B45;--dv-view:#17432F;--dv-out:#4A4230;--bdm2:#5BE39A;--bdm25:#7DB2FF;--bdm3:#FF9259;--bdm4:#A3A8B0}
+  .dcPage{--dv-comfort:#1F6B45;--dv-view:#17432F;--dv-out:#4A4230;--bdm2:#7F9CFF;--bdm25:#6CCBFF;--bdm3:#FF9259;--bdm4:#A3A8B0}
 }
 .dcViews{display:grid;gap:12px}
 .dcViews[hidden]{display:none}

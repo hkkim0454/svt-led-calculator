@@ -16,9 +16,9 @@ const LOOK = { yaw: 90, pitch: 55, step: 0.25 }; // 둘러보기 한계(°)와 �
 const COLOR = { bg: 0xe9ecef, floor: 0xcfc9bf, wall: 0xe4e7eb, front: 0xd9dde2, ceil: 0xd8dbe0,
   frame: 0x15181d, chair: 0x8fb3a0, viewer: 0x6f7782, hair: 0x3c3a39, table: 0xb9a58a, tableBase: 0x5a5f66 };
 // 이름표 색 — BDM 기준선의 밝은 화면 색과 같다(display.css 의 --bdm2 · --bdm25 · --bdm3 · --bdm4)
-const LABEL = { bdm2: '#0B7A43', bdm25: '#1F5FC4', bdm3: '#D2470C', bdm4: '#7A808A' };
+const LABEL = { bdm2: '#1428A0', bdm25: '#0A84C6', bdm3: '#D2470C', bdm4: '#7A808A' };
 // 어두운 바탕용 이름표 색 — display.css 의 어두운 화면 값과 같다
-const LABEL_DARK = { bdm2: '#5BE39A', bdm25: '#7DB2FF', bdm3: '#FF9259', bdm4: '#A3A8B0' };
+const LABEL_DARK = { bdm2: '#7F9CFF', bdm25: '#6CCBFF', bdm3: '#FF9259', bdm4: '#A3A8B0' };
 // 화면 그림의 바탕 두 가지(DEC-239) — 'dark' 어두운 무대(기본) · 'light' 밝은 보고서
 const SCREEN = {
   dark: { ink: '#F3F5F8', sub: 'rgba(255,255,255,.62)', hair: 'rgba(255,255,255,.16)', accent: '#4C97FF', chipInk: '#0B0E14', label: LABEL_DARK },

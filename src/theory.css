@@ -47,6 +47,10 @@
   .thMain{max-width:none}
   .thEq{background:none;border:1px solid #ccc}
 }
+/* BDM 기준 색(DEC-254) — 디스플레이 계산기(display.css .dcPage)와 같은 값: ×4 삼성 파랑 · ×5 하늘색 · ×6 주황 · ×8 회색.
+   두 탭의 BDM 그림이 같은 색으로 보이게 여기서 같은 값을 선언한다(검사가 두 파일 값이 같은지 확인). */
+.thPage{--bdm2:#1428A0;--bdm25:#0A84C6;--bdm3:#D2470C;--bdm4:#7A808A}
+@media (prefers-color-scheme: dark){ .thPage{--bdm2:#7F9CFF;--bdm25:#6CCBFF;--bdm3:#FF9259;--bdm4:#A3A8B0} }
 /* ── 그림 · 핵심 상자 · 숫자 타일 · 설계 순서 (DEC-238) ─────────────────────────
    색은 styles.css 변수만 쓴다. BDM 색은 디스플레이 계산기와 같은 뜻: 2% 초록 · 2.5% 파랑 · 3% 주황 · 4% 회색. */
 .thKey{display:flex;gap:10px;align-items:flex-start;margin:2px 0 14px;padding:10px 14px;border-radius:var(--r-inner);
@@ -74,7 +78,7 @@
 .tfSvg{display:block;width:100%;height:auto;min-width:520px;max-width:1060px;margin:0 auto;font-family:var(--sans)}   /* 그림은 폭 760 기준으로 그렸다 — 칸이 넓어져도 글자가 커지지 않게 이전 크기(1,060px)에서 멈춘다(DEC-247) */
 .tfTxt{font-size:13px;fill:var(--ink)} .tfLbl{font-size:12px;font-weight:700;fill:var(--ink)}
 .tfSub{font-size:11px;fill:var(--muted)} .tfBandTxt{font-size:11px;font-weight:700;fill:var(--ink)}
-.tfSegTxt{font-size:11px;font-weight:700;fill:var(--ink)} .tfCabTxt{font-size:11px;fill:var(--ink-2)}
+.tfSegTxt{font-size:11px;font-weight:700;fill:var(--ink)} text.tfSegTxt.bdm2{fill:var(--panel-solid)} text.tfSegTxt.bdm25,text.tfSegTxt.bdm3,text.tfSegTxt.bdm4{fill:var(--ink)}   /* 진한 삼성 파랑 위 글자는 흰색(어두운 화면에서는 바탕색) — DEC-254 */ .tfCabTxt{font-size:11px;fill:var(--ink-2)}
 .tfAxis,.tfTick{stroke:var(--muted);stroke-width:1} .tfHalo{paint-order:stroke;stroke:var(--field-fill);stroke-width:4px;stroke-linejoin:round} .tfDim{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
 .tfFloor{stroke:var(--ink-2);stroke-width:1.5} .tfWall{fill:var(--line)} .tfOn{fill:var(--ink)}
 .tfScreen{fill:var(--ink)} .tfScreenFace{fill:var(--panel-solid);stroke:var(--ink-2);stroke-width:1.5}
@@ -101,12 +105,12 @@
 .tfAccDot{fill:var(--accent)} .tfOkDot{fill:var(--ok)}
 .tfCab{fill:var(--accent-tint);stroke:var(--accent);stroke-width:1} .tfCabOut{fill:none;stroke:var(--ink);stroke-width:2}
 /* 색 이름 — 선은 stroke, 면은 fill 로 같은 색 */
-line.tfOk,line.bdm2{stroke:var(--ok)} line.tfAcc,line.bdm25{stroke:var(--accent)}
-line.tfWarn,line.bdm3{stroke:var(--warn)} line.bdm4{stroke:var(--muted)}
-rect.bdm2,circle.bdm2{fill:var(--ok)} rect.bdm25,circle.bdm25{fill:var(--accent)}
-rect.bdm3,circle.bdm3{fill:var(--warn)} rect.bdm4,circle.bdm4{fill:var(--muted)}
-text.tfOk,text.bdm2{fill:var(--ok)} text.tfAcc,text.bdm25{fill:var(--accent)}
-text.tfWarn,text.bdm3{fill:var(--warn)} text.bdm4{fill:var(--muted)}
+line.tfOk{stroke:var(--ok)} line.bdm2{stroke:var(--bdm2)} line.tfAcc{stroke:var(--accent)} line.bdm25{stroke:var(--bdm25)}
+line.tfWarn{stroke:var(--warn)} line.bdm3{stroke:var(--bdm3)} line.bdm4{stroke:var(--bdm4)}
+rect.bdm2,circle.bdm2{fill:var(--bdm2)} rect.bdm25,circle.bdm25{fill:var(--bdm25)}
+rect.bdm3,circle.bdm3{fill:var(--bdm3)} rect.bdm4,circle.bdm4{fill:var(--bdm4)}
+text.tfOk{fill:var(--ok)} text.bdm2{fill:var(--bdm2)} text.tfAcc{fill:var(--accent)} text.bdm25{fill:var(--bdm25)}
+text.tfWarn{fill:var(--warn)} text.bdm3{fill:var(--bdm3)} text.bdm4{fill:var(--bdm4)}
 .thBasis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-inner);
   background:var(--panel-solid);border:1px solid var(--line);font-size:13px;color:var(--ink)}
 .thBasis > b{font-size:12px;color:var(--muted)}

@@ -38,7 +38,7 @@ test('③ 바탕은 어두운 · 밝은 두 가지이고 기본은 어두운 바
   assert.match(g3, /new THREE\.CanvasTexture\(screenCanvas\(spec, tone, renderer\.capabilities\.maxTextureSize\)\)/);
   // 어두운 바탕의 이름표 색은 도면의 어두운 화면 색과 같다
   const css = read('../src/display.css');
-  for (const [k, v] of [['bdm2', '#5BE39A'], ['bdm25', '#7DB2FF'], ['bdm3', '#FF9259'], ['bdm4', '#A3A8B0']]) {
+  for (const [k, v] of [['bdm2', '#7F9CFF'], ['bdm25', '#6CCBFF'], ['bdm3', '#FF9259'], ['bdm4', '#A3A8B0']]) {
     assert.match(css, new RegExp(`--${k}:${v}`)); assert.match(g3, new RegExp(`${k}: '${v}'`));
   }
 });
