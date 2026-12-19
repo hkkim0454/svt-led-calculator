@@ -95,9 +95,9 @@ test('⑧ 견적 — 가격표에 kits 칸이 있으면 키트 줄이 생기고,
   assert.ok(q.lines.some(l => l.label.startsWith('데코 키트')));
   assert.equal(q.lines.some(l => l.label.startsWith('전원선')), false);
   assert.equal(q.incomplete, true);
-  // 전원선 단가를 넣으면 220V 수량으로 들어간다
+  // 전원선 키트는 제품 기본 포함 — 단가를 넣어도 견적 줄을 만들지 않는다 (DEC-267)
   const q2 = computeQuote(m, r, { ...base, kits: { 'VG-WR00PKIT': { cost: 10, sell: 20 } } });
-  assert.equal(q2.lines.find(l => l.label.startsWith('전원선')).qty, r.kits.powerCord.qty220);
+  assert.equal(q2.lines.some(l => l.label.startsWith('전원선')), false);
 });
 
 for (const id of ['IF015RM', 'IE015AE']) {
