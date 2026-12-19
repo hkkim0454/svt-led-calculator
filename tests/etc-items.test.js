@@ -68,3 +68,24 @@ test('⑥ 화면 연결 — 07 카드에 기타 품목 칸(#etcItems)이 있고,
   assert.match(ex, /etcItems:/);
   assert.match(ex, /10GXE02/);
 });
+
+test('⑦ 광케이블 자동 수량 — auto: gbic 품목은 Gbic 세트 수 × 1본, 직접 넣은 수량이 우선 (DEC-274)', () => {
+  const om3 = [{ id: 'om3', name: '브레이크아웃 광케이블', spec: 'OM3 2C 20M', unit: 'EA', cost: 60, sell: 90, auto: 'gbic' }];
+  const a = etcItemLines(om3, {}, { gbic: 4 }).lines[0];
+  assert.equal(a.qty, 4);
+  assert.match(a.note, /Gbic 4세트 × 1본 자동/);
+  assert.equal(etcItemLines(om3, { om3: 6 }, { gbic: 4 }).lines[0].qty, 6);
+  assert.equal(etcItemLines(om3, {}, { gbic: 0 }).lines.length, 0);   // 광 전송이 아니면 줄 없음
+});
+
+test('⑧ 견적에서 Gbic 세트 수를 그대로 쓴다 — CS4B(MPF)는 줄이 생기고, CS4F(IFR-M)는 생기지 않는다', () => {
+  const om3 = [{ id: 'om3', name: '브레이크아웃 광케이블', unit: 'EA', cost: 60, sell: 90, auto: 'gbic' }];
+  const mp = MODELS.find(x => x.id === 'MP012F');
+  const c1 = computeConfig(mp, 0, 0, { mode: 'manual', cols: 6, rows: 6 });
+  assert.ok(c1.gbic > 0);
+  const l = computeQuote(mp, c1, { etcItems: om3 }, {}).lines.find(x => /광케이블/.test(x.label));
+  assert.equal(l.qty, c1.gbic);
+  const ifr = MODELS.find(x => x.id === 'IF015RM');
+  const c2 = computeConfig(ifr, 0, 0, { mode: 'manual', cols: 9, rows: 3 });
+  assert.equal(computeQuote(ifr, c2, { etcItems: om3 }, {}).lines.some(x => /광케이블/.test(x.label)), false);
+});

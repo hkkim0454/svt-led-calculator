@@ -55,9 +55,11 @@ export const PRICES = {
   // 6-1) 기타 품목(배관 · 배선 등, DEC-273): 07 카드에서 품목별 수량을 넣으면 '수량 × 단가'로 계산합니다.
   //    수량 품목: { id, name, spec, unit, cost, sell, labor: { cost, sell }(선택), defaultQty(처음 수량), tag(비율 기준 묶음, 선택) }
   //      단가 = 재료비(cost/sell) + 노무비(labor). 노무비는 간접비의 '노무비 기준'에도 더해집니다.
+  //    auto: 'gbic' — 수량을 Gbic 세트 수로 자동 산출(Gbic 1세트당 광케이블 1본, DEC-274). 07 표에 수량을 넣으면 그 값이 우선.
   //    비율 품목: { id, name, pct, of } — of: 'etc'(수량 품목 전체 재료비) 또는 tag 이름(그 묶음의 재료비)의 pct%.
   etcItems: [
     // { id: 'lan', name: 'S/FTP CAT6A Cable', spec: '10GXE02', unit: 'M', cost: 0, sell: 0, defaultQty: 150 },
+    // { id: 'om3_20', name: '브레이크아웃 광케이블', spec: 'OM3 2C 20M', unit: 'EA', cost: 0, sell: 0, auto: 'gbic' },
     // { id: 'conduit', name: 'Flexible Conduit', spec: '28㎜ SF-28', unit: '10M', cost: 0, sell: 0, defaultQty: 0, tag: '배관' },
     // { id: 'conduitEtc', name: '배관 기타자재', pct: 20, of: '배관' },
     // { id: 'misc', name: '잡자재비', pct: 2, of: 'etc' },
