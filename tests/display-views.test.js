@@ -72,9 +72,9 @@ test('③ 고른 자리 — 거리 · 가운데 기준 각도 · 화면 가로�
   for (const z of ['near', 'far', 'side']) { assert.equal(zoneText(z).tone, 'out'); assert.match(zoneText(z).label, /^권장 범위 밖 · /); }
 });
 
-test('④ 측면 보기 — 화면 아래 0.90 · 위 1.71 · 천장 2.70 · 깊이 5.00 · 자리 1.80 / 4.50 · 올려다보는 각도 16°', () => {
+test('④ 측면 보기 — 하단 높이 0.90 · 화면 세로 0.81(DEC-251, 예전 위 1.71 대신) · 천장 2.70 · 깊이 5.00 · 자리 1.80 / 4.50 · 올려다보는 각도 16°', () => {
   const svg = sideViewSvg(P), t = texts(svg);
-  for (const v of ['0.90', '1.71', '2.70', '5.00', '1.80', '4.50', '16°']) assert.ok(t.includes(v), `측면 보기에 ${v} 가 없다: ${t}`);
+  for (const v of ['하단 높이', '0.90', '화면 세로', '0.81', '2.70', '5.00', '1.80', '4.50', '16°']) assert.ok(t.includes(v), `측면 보기에 ${v} 가 없다: ${t}`);
   assert.equal([...svg.matchAll(/class="dvHead"/g)].length, 2, '앉은 사람 둘(맨 앞 · 맨 뒤)');
   assert.equal([...svg.matchAll(/class="dvSight/g)].length, 4, '시선 네 줄(두 자리 × 화면 위 · 아래)');
   assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
@@ -352,7 +352,7 @@ test('⑳ 화면 계약 — 3D 조작 버튼 · 터치는 좌우만(페이지 �
   assert.match(g3, /function tilt\(deg\) \{ look\.pitch \+= deg; clampLook\(\); draw\(\); \}/);
   assert.match(g3, /people !== 'hide'/);
   assert.match(g3, /ghost \? \{ color, transparent: true, opacity: 0\.22 \} : \{ color \}/);
-  // 확대(줌)는 처음에는 넣지 않았다(글자가 실제보다 크게 보이면 %EH 판단이 틀어진다). 오너 결정(DEC-250)으로 휠 확대를 넣되,
+  // 확대(줌)는 처음에는 넣지 않았다(글자가 실제보다 크게 보이면 %EH 판단이 틀어진다). 오너 결정(DEC-251)으로 휠 확대를 넣되,
   //   실제 크기(1)가 기준이고 화각 자체(FOV)는 바꾸지 않는다 — 확대 중 '실제 크기 아님' 표시는 display-seat-zoom.test.js 가 지킨다
   assert.match(g3, /const FOV = 50;/);
   assert.doesNotMatch(g3, /camera\.fov\s*=/);
@@ -408,7 +408,7 @@ test('㉓ 작은 평면도의 바라보는 방향 — 자리에서 화각만큼 
 test('㉔ 화면 계약 — 3D 를 돌릴 때마다 작은 평면도의 방향 부채꼴이 따라 돈다 (DEC-235)', () => {
   const app = read('../src/display-app.js'), g3 = read('../src/display-3d.js'), css = read('../src/display.css');
   assert.match(g3, /renderer\.render\(scene, camera\);\n    lookFn\?\.\(getLook\(\)\);/);
-  assert.match(g3, /hfov: 2 \* Math\.atan\(Math\.tan\(FOV \/ 2 \* DEG\) \* camera\.aspect \/ zoom\)/);   // 확대하면 부채꼴도 좁아진다(DEC-250)
+  assert.match(g3, /hfov: 2 \* Math\.atan\(Math\.tan\(FOV \/ 2 \* DEG\) \* camera\.aspect \/ zoom\)/);   // 확대하면 부채꼴도 좁아진다(DEC-251)
   assert.match(app, /seat3d\.onLook\(drawMiniLook\);\n  drawMiniLook\(seat3d\.getLook\(\)\);/);
   assert.match(app, /lookWedge\(seatCtx\.seat, look\.yaw, look\.hfov, Number\(svg\.dataset\.r\)\)/);
   assert.match(css, /\.dvMiniLook\{/);
