@@ -255,3 +255,7 @@ tr.bdm3 .dcBdmSw{border-top:3px solid var(--bdm3)}
 .dcPage .stepNav{grid-template-columns:repeat(5,minmax(0,1fr))}
 /* 움직임 줄이기 설정이면 전환을 끈다. */
 @media (prefers-reduced-motion:reduce){ .dcPage *{transition:none!important;animation:none!important} }
+/* 사이니지 규격 인치 버튼(DEC-270) — 누르면 인치 칸에 들어간다. 선택 표시는 선택 칸(.seg)과 같은 색 */
+.dcInchChips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.dcInchChips .tiny{margin:0;min-width:44px;min-height:32px}
+.dcInchChips .tiny.on{background:var(--seg-on);color:var(--seg-on-ink);border-color:transparent}

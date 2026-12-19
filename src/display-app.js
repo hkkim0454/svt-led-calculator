@@ -3,10 +3,10 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=563';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=563';
-import { createSeatView } from './display-3d.js?v=563';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=563';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=564';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=564';
+import { createSeatView } from './display-3d.js?v=564';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=564';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -40,6 +40,11 @@ function signagePixelMm(m) {
 const inchOf = m => (m.model && /(\d+)/.test(m.model)) ? parseInt(m.model.match(/(\d+)/)[1], 10)
   : (m.display?.screenSizeCm != null ? Math.round(m.display.screenSizeCm / 2.54) : null);
 
+/** 삼성 규격 인치(16:9)면 그 인치의 대표 모델, 아니면 null (DEC-270). SIZES 는 아래에서 만든다 — 부르는 때에는 이미 있다. */
+const specSize = (inches, aspect) => aspect === '16:9' ? (SIZES.find(m => inchOf(m) === inches) || null) : null;
+/** 사양서 해상도 → 해상도 칸의 값. 32인치만 FHD 이고 나머지는 UHD(4K)다. */
+const specRes = m => m?.display?.resolution?.label === 'FHD' ? 'FHD' : '4K';
+
 /**
  * 지금 고른 화면 — { w, h, title, kindLabel, inch, res, pixelKind, pixelMm, resLabel } (mm). 정할 수 없으면 null.
  *   pixelKind · pixelMm 은 '가장 가까운 자리' 판정에 쓴다(DEC-227): LED 는 피치, LCD 는 화면 세로 ÷ 세로 해상도.
@@ -47,18 +52,18 @@ const inchOf = m => (m.model && /(\d+)/.test(m.model)) ? parseInt(m.model.match(
 function currentScreen() {
   const kind = $('#dcKind').value;
   if (kind === 'signage') {
-    const m = STANDALONE.find(x => x.modelCode === $('#dcModel').value) || STANDALONE[0];
-    if (!m) return null;
-    const r = m.display?.resolution;
-    return { w: m.physical.widthMm, h: m.physical.heightMm, inch: inchOf(m), kindLabel: '삼성 사이니지',
-      title: `${inchOf(m)}인치`, res: r?.width ? `${fmt(r.width)} × ${fmt(r.height)}` : null,
-      pixelKind: 'lcd', pixelMm: signagePixelMm(m), resLabel: r?.label || null };
-  }
-  if (kind === 'inch') {
+    // 인치 하나로 정한다(DEC-270) — 삼성 규격 인치를 16:9 로 고르면 사양서의 바깥 크기를, 그 밖에는 대각 길이에서 계산한 크기를 쓴다.
     const inches = num($('#dcInches').value), s = screenFromInches(inches, $('#dcAspect').value);
     if (!s) return null;
     const resKey = RESOLUTIONS[$('#dcRes').value] ? $('#dcRes').value : '4K', rv = RESOLUTIONS[resKey];
-    return { ...s, inch: inches, kindLabel: 'TV · 모니터', title: `${fmt(inches, 1)}인치 · ${$('#dcAspect').value} · ${resKey}`, res: null,
+    const m = specSize(inches, $('#dcAspect').value), r = m?.display?.resolution;
+    if (m) {
+      const same = specRes(m) === resKey;   // 해상도가 사양서와 같으면 사양서의 픽셀 간격을, 다르면 고른 해상도로 다시 계산한다
+      return { w: m.physical.widthMm, h: m.physical.heightMm, inch: inches, kindLabel: '삼성 사이니지', spec: true,
+        title: same ? `${inches}인치` : `${inches}인치 · ${resKey}`, res: same && r?.width ? `${fmt(r.width)} × ${fmt(r.height)}` : null,
+        pixelKind: 'lcd', pixelMm: same ? signagePixelMm(m) : s.h / rv[1], resLabel: same ? (r?.label || resKey) : resKey };
+    }
+    return { ...s, inch: inches, kindLabel: '사이니지', spec: false, title: `${fmt(inches, 1)}인치 · ${$('#dcAspect').value} · ${resKey}`, res: null,
       pixelKind: 'lcd', pixelMm: s.h / rv[1], resLabel: resKey };
   }
   const w = num($('#dcLedW').value), h = num($('#dcLedH').value);
@@ -77,9 +82,16 @@ function currentScreen() {
 
 function render() {
   drawnSig = fieldSig();
-  for (const [id, kind] of [['#dcKindSignage', 'signage'], ['#dcKindInch', 'inch'], ['#dcKindLed', 'led']]) {
+  for (const [id, kind] of [['#dcKindInch', 'signage'], ['#dcKindLed', 'led']]) {
     $(id).hidden = $('#dcKind').value !== kind;
   }
+  // 규격 인치 버튼과 크기 기준 안내(DEC-270) — 어느 크기를 쓰는지 글자로 밝힌다
+  { const inches = num($('#dcInches').value), m = specSize(inches, $('#dcAspect').value), s = screenFromInches(inches, $('#dcAspect').value);
+    for (const b of $('#dcInchChips').querySelectorAll('[data-inch]')) {
+      const on = !!m && Number(b.dataset.inch) === inches; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    }
+    $('#dcInchNote').textContent = m ? `삼성 사이니지 규격 크기 ${fmt(m.physical.widthMm, 1)} × ${fmt(m.physical.heightMm, 1)} mm(베젤 포함)를 씁니다.`
+      : s ? `대각 길이에서 계산한 화면 크기 ${fmt(s.w, 1)} × ${fmt(s.h, 1)} mm 를 씁니다.` : ''; }
   // 피치 안내(DEC-266) — 칸 대신 글자 한 줄. 가져온 값이 있으면 그 값을, 없으면 판정하지 않는다는 사실을 적는다
   $('#dcPitchNote').textContent = Number(applied?.pitch) > 0
     ? `피치 ${applied.pitch} mm — LED 설계에서 가져온 값으로 '가장 가까운 자리'를 판정합니다(피치 × 3 m).`
@@ -235,10 +247,14 @@ function restoreState() {
     for (const id of FIELDS) {
       const el = $('#' + id);
       if (!el || typeof s[id] !== 'string') continue;
-      const v = id === 'dcModel' ? (SIZE_CODE[s[id]] || s[id]) : s[id];   // 예전에 모델로 저장한 선택은 같은 인치로 이어받는다(DEC-266)
+      if (id === 'dcModel') continue;                                       // 예전 선택은 아래에서 인치로 옮긴다(DEC-270)
+      const v = id === 'dcKind' && s[id] === 'inch' ? 'signage' : s[id];    // 'TV · 모니터' 종류는 사이니지 인치와 합쳤다(DEC-270)
       if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === v)) continue;
       el.value = v;
     }
+    // 예전에 사이니지를 모델(또는 인치 목록)로 골라 둔 저장값 — 같은 인치 · 16:9 · 사양서 해상도로 이어받는다(DEC-266 → DEC-270)
+    const old = s.dcKind === 'signage' && typeof s.dcModel === 'string' && s.dcModel ? STANDALONE.find(x => x.modelCode === s.dcModel) : null;
+    if (old) { $('#dcInches').value = String(inchOf(old)); $('#dcAspect').value = '16:9'; $('#dcRes').value = specRes(old); }
   } catch { /* 저장값이 깨졌으면 기본값으로 */ }
 }
 
@@ -320,12 +336,17 @@ function applyLedScreen() {
   saveState(); render();
 }
 
-// 사이니지는 인치만 고른다(DEC-266, 오너: '모델명 빼고 그냥 인치만') — 같은 인치의 모델은 바깥 크기와 해상도가 같아 판정이 달라지지 않는다.
-//   인치마다 목록의 첫 모델을 대표로 쓰고, 예전에 저장된 모델 코드는 같은 인치의 대표로 옮긴다.
+// 사이니지는 인치만 고른다(DEC-266) — 같은 인치의 모델은 바깥 크기와 해상도가 같아 판정이 달라지지 않는다. 인치마다 목록의 첫 모델이 대표다.
+//   DEC-270: 인치 목록과 'TV · 모니터' 직접 입력을 합쳤다 — 규격 인치는 버튼으로, 그 밖의 크기는 인치 칸에 직접 넣는다.
 const SIZES = [...new Map([...STANDALONE].reverse().map(m => [inchOf(m), m])).values()].sort((a, b) => inchOf(a) - inchOf(b));
-const SIZE_CODE = Object.fromEntries(STANDALONE.map(m => [m.modelCode, SIZES.find(x => inchOf(x) === inchOf(m))?.modelCode]));
-$('#dcModel').innerHTML = SIZES.map(m => `<option value="${esc(m.modelCode)}">${inchOf(m)}인치</option>`).join('');
-$('#dcModel').value = (SIZES.find(m => inchOf(m) === 65) || SIZES[0])?.modelCode || '';
+$('#dcInchChips').innerHTML = SIZES.map(m => `<button type="button" class="tiny" data-inch="${inchOf(m)}" aria-pressed="false">${inchOf(m)}</button>`).join('');
+// 규격 버튼 — 인치를 넣고, 영상비와 해상도를 그 규격의 사양(16:9 · 32인치만 FHD)으로 맞춘다
+$('#dcInchChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-inch]'); if (!b) return;
+  const m = SIZES.find(x => inchOf(x) === Number(b.dataset.inch)); if (!m) return;
+  $('#dcInches').value = b.dataset.inch; $('#dcAspect').value = '16:9'; $('#dcRes').value = specRes(m);
+  saveState(); render();
+});
 restoreState();
 try { ledSeats = ledSeatLayout(JSON.parse(localStorage.getItem(LED_SEATS_KEY) || 'null')); } catch { ledSeats = null; }
 // 좌석 배치를 바꾸면 고른 자리는 지운다 — 그 자리에 의자가 없을 수 있다(DEC-248)

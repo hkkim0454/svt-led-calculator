@@ -19,14 +19,11 @@ test('① 같은 인치의 사이니지는 바깥 크기와 해상도가 같다 
   }
 });
 
-test('② 화면 — 목록과 제목에 모델명이 없고 인치만. 예전에 저장한 모델은 같은 인치로 이어받는다', () => {
+test('② 화면 — 모델명 없이 인치만. 인치 목록은 DEC-270 에서 인치 칸 + 규격 버튼으로 합쳤다', () => {
   const app = read('display-app.js'), html = read('display.html');
-  assert.match(app, /\$\('#dcModel'\)\.innerHTML = SIZES\.map\(m => `<option value="\$\{esc\(m\.modelCode\)\}">\$\{inchOf\(m\)\}인치<\/option>`\)/);
-  assert.match(app, /title: `\$\{inchOf\(m\)\}인치`,/);
+  assert.match(app, /title: same \? `\$\{inches\}인치` : `\$\{inches\}인치 · \$\{resKey\}`/);
   assert.doesNotMatch(app, /\$\{esc\(m\.model\)\} · /);
-  assert.match(app, /const v = id === 'dcModel' \? \(SIZE_CODE\[s\[id\]\] \|\| s\[id\]\) : s\[id\];/);
-  assert.match(html, /삼성 LCD 사이니지 \(인치 선택\)/);
-  assert.match(html, /<span class="lab">크기<\/span><select id="dcModel"/);
+  assert.match(html, /사이니지 \(인치 선택 · 직접 입력\)/);
 });
 
 test('③ LED 피치를 모르면 — 오류 없이 그 항목만 판정하지 않고, 나머지 다섯은 그대로', () => {
