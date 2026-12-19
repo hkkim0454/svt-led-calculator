@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE } from './display-calc.js?v=545';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE } from './display-calc.js?v=546';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -47,7 +47,7 @@ export function seated(ex, eyeY, floorY, s, tone = '') {
  */
 export function sideViewSvg(p = {}) {
   const { roomD, ceiling, screenH, bottom, near, far, eye, nearLimit } = p;
-  const VW = 420, VMAX = 250, L = 46, Rm = 46, Tm = 26, B = 44;
+  const VW = 420, VMAX = 250, L = 62, Rm = 46, Tm = 26, B = 44;   // 왼쪽은 화면 치수(하단 높이 · 화면 세로) 자리(DEC-251)
   const top = bottom + screenH, depth = Math.max(roomD, far), hMax = Math.max(ceiling, top);
   const s = Math.min((VW - L - Rm) / depth, (VMAX - Tm - B) / hMax);
   const VH = Math.round(Tm + B + hMax * s);                    // 그림 높이는 내용만큼(넓은 방에서 빈 곳이 남지 않게)
@@ -72,8 +72,13 @@ export function sideViewSvg(p = {}) {
   o.push(rect(X(0), Y(top), 5, screenH * s, 'dvScreen'));
   o.push(seated(X(far), Y(eye), floorY, s, 'far'), seated(X(near), Y(eye), floorY, s));
   o.push(txt(X(near) - Math.max(16, (X(near) - X(0)) * 0.3), Y(eye) - 7, `${Math.round(lookUp)}°`, 'dvAngle'));
-  const yb = Y(bottom) + 4, yt = Math.min(Y(top) + 4, yb - 12);
-  o.push(txt(X(0) - 6, yt, f2(top), 'dvDim', 'end'), txt(X(0) - 6, yb, f2(bottom), 'dvDim', 'end'));
+  // 화면 치수 — 기술 자료 01 요약 그림과 같은 표기: 바닥 → 화면 하단(하단 높이), 화면 하단 → 상단(화면 세로) (DEC-251)
+  const dx = X(0) - 7, tx = dx - 4, yTop = Y(top), yBot = Y(bottom);
+  o.push(line(dx, floorY, dx, yBot, 'dvDimLine'), line(dx, yBot, dx, yTop, 'dvDimLine'));
+  for (const y of [floorY, yBot, yTop]) o.push(line(dx - 3, y, dx + 3, y, 'dvDimLine'));
+  const hy = (yTop + yBot) / 2 - 3, by = Math.max((yBot + floorY) / 2 - 3, hy + 24);
+  o.push(txt(tx, hy, '화면 세로', 'dvDimSub', 'end'), txt(tx, hy + 12, f2(screenH), 'dvDim', 'end'));
+  o.push(txt(tx, by, '하단 높이', 'dvDimSub', 'end'), txt(tx, by + 12, f2(bottom), 'dvDim', 'end'));
   o.push(txt(X(roomD) + 6, Y(ceiling / 2) + 4, f2(ceiling), 'dvDim', 'start'));
   o.push(line(X(0), Y(hMax) - 7, X(roomD), Y(hMax) - 7, 'dvDimLine'), txt(X(roomD / 2), Y(hMax) - 12, f2(roomD)));
   o.push(line(X(0), floorY + 8, X(near), floorY + 8, 'dvDimLine key'), txt(X(near), floorY + 20, f2(near), 'dvDim key'));
