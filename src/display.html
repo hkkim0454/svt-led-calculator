@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=564"/>
-<link rel="stylesheet" href="./site-tabs.css?v=564"/>
-<link rel="stylesheet" href="./display.css?v=564"/>
+<link rel="stylesheet" href="./styles.css?v=565"/>
+<link rel="stylesheet" href="./site-tabs.css?v=565"/>
+<link rel="stylesheet" href="./display.css?v=565"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -114,15 +114,19 @@
         <div id="dcKindSignage" hidden><input type="hidden" id="dcModel" value=""/></div>
         <div id="dcKindInch">
           <div class="dcInchChips" id="dcInchChips" role="group" aria-label="삼성 사이니지 규격 인치"></div>
-          <div class="two">
-            <label class="field"><span class="lab">크기 (인치)</span><input type="number" id="dcInches" value="65" min="10" max="300" step="1"/></label>
-            <label class="field"><span class="lab">영상비</span>
-              <select id="dcAspect"><option>16:9</option><option>21:9</option><option>4:3</option><option>32:9</option></select>
-            </label>
-          </div>
-          <label class="field"><span class="lab">해상도 — 가장 가까운 자리 판정에 씁니다</span>
-            <select id="dcRes"><option value="FHD">FHD (세로 1080)</option><option value="4K" selected>4K (세로 2160)</option><option value="8K">8K (세로 4320)</option></select>
-          </label>
+          <label class="field"><span class="lab">크기 (인치)</span><input type="number" id="dcInches" value="65" min="10" max="300" step="1"/></label>
+          <details class="dcAdv" id="dcInchAdv">
+            <summary><span>영상비 · 해상도</span><b id="dcInchAdvNow">16:9 · 4K</b></summary>
+            <div class="two">
+              <label class="field"><span class="lab">영상비</span>
+                <select id="dcAspect"><option>16:9</option><option>21:9</option><option>4:3</option><option>32:9</option></select>
+              </label>
+              <label class="field"><span class="lab">해상도</span>
+                <select id="dcRes"><option value="FHD">FHD (세로 1080)</option><option value="4K" selected>4K (세로 2160)</option><option value="8K">8K (세로 4320)</option></select>
+              </label>
+            </div>
+            <div class="hint">해상도는 '가장 가까운 자리' 판정에 씁니다.</div>
+          </details>
           <div class="hint" id="dcInchNote" role="status"></div>
         </div>
         <div id="dcKindLed" hidden>
@@ -221,12 +225,12 @@
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v564</span>
+        <span class="verTag">화면 버전 v565</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=564"></script>
+<script type="module" src="./display-app.js?v=565"></script>
 </body>
 </html>
