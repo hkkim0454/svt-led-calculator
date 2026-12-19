@@ -18,8 +18,8 @@
 //   렌더러는 null을 받으면 지금 하던 그대로 그린다 — 그래서 다른 공간이 흔들리지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { roomDesign, isPlanned } from './room-design.js?v=542';
-import { resolveMaterialId, finishForPart } from './materials.js?v=542';
+import { roomDesign, isPlanned } from './room-design.js?v=543';
+import { resolveMaterialId, finishForPart } from './materials.js?v=543';
 
 /**
  * 방 껍데기에서 마감이 붙는 자리.

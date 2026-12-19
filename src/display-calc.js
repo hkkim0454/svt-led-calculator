@@ -78,6 +78,18 @@ export function defaultSeatSpan(roomW) {
   return Math.max(0, (Number(roomW) || 0) - 2 * VIEW_RULES.wallMargin);
 }
 
+/** 회의실 일자형 테이블의 그림 기준(mm) — 테이블 폭 1.8 m, 의자 가운데는 테이블 가장자리에서 0.45 m (DEC-248) */
+export const MEETING_TABLE = Object.freeze({ w: 1800, seatGap: 450 });
+
+/**
+ * 좌석 배치에 따른 좌석 폭 자동값(mm). 회의실 일자형은 긴 테이블 양옆에 앉으므로 '테이블 폭 + 양쪽 의자'(2.7 m)를 넘지 않는다.
+ *   V자형 · 교육장은 방 가로 기준 그대로다. 좌석 폭을 직접 넣으면 이 값은 쓰지 않는다. (DEC-248)
+ */
+export function layoutSeatSpan(layout, roomW) {
+  const base = defaultSeatSpan(roomW);
+  return layout === 'meeting' ? Math.min(base, MEETING_TABLE.w + 2 * MEETING_TABLE.seatGap) : base;
+}
+
 const m2 = mm => (mm / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 const deg = v => String(Math.round(v));
 const mmTxt = v => v.toLocaleString('ko-KR', { maximumFractionDigits: 3 });
