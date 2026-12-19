@@ -43,33 +43,7 @@ export const MODELS = [
 
   // (The Wall IW series removed 2026-07-24 — discontinued, superseded by MPF.)
 
-  // ---- IF series (indoor flat, cabinet 960 x 540) — IFR. 기본 컨트롤러 SBB-SNOWJMU(주 설계), 필요시 SBB-CS4B ----
-  // IF015R CONFIRMED via full Samsung datasheet: 11.8kg, max 360W (694 W/m²), typ 117W (226 W/m²),
-  // brightness 1600/800 (peak/max). IF025R power from summary sheet; weight/typ pending its full sheet.
-  { id: 'IF015R', name: 'IF015R', category: 'Indoor', series: 'IF', onSale: false,
-    pitch: 1.5, cabW: 960, cabH: 540, depth: 79.5, resW: 640, resH: 360,
-    brightnessPeak: 1600, brightnessReduced: 800, refreshHz: 3840, ovd_m: 5.2,
-    weight: 11.8, maxPower: 360, typicalPower: 117, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-SNOWJMU', cabinetPart: 'LH015IFRCLS', dataStatus: 'verified',
-    lifecycle: 'discontinued' }, // IFR 기본 컨트롤러 SNOWJMU (필요시 CS4B). 단종 — 후속은 IF015R-M(오너 2026-09-29). 기본 목록에서 숨김, '+ 기존 모델 추가'로 불러올 수 있음
-  // IF020R 전력·부품번호: IFR 브로셔(2022) 기준(최대 260W/평균 87W). 무게는 null 유지 —
-  //   IFR 브로셔가 전 모델을 12.4kg로 일괄표기(IF015R 실측 11.8과 불일치)라 신뢰 낮음, 실측 확보 시 입력.
-  { id: 'IF020R', name: 'IF020R', category: 'Indoor', series: 'IF', onSale: false,
-    pitch: 2.0, cabW: 960, cabH: 540, depth: 79.5, resW: 480, resH: 270,
-    brightnessPeak: 1600, brightnessReduced: 1000, refreshHz: 3840, ovd_m: 7.0,
-    weight: null, maxPower: 260, typicalPower: 87, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-SNOWJMU', cabinetPart: 'LH020IFRCLS', dataStatus: 'derived' },
-  { id: 'IF025R', name: 'IF025R', category: 'Indoor', series: 'IF', onSale: false,
-    pitch: 2.5, cabW: 960, cabH: 540, depth: 79.5, resW: 384, resH: 216,
-    brightnessPeak: 2000, brightnessReduced: 1000, refreshHz: 3240, ovd_m: 8.6,
-    weight: 12.4, maxPower: 260, typicalPower: 87, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-SNOWJMU', cabinetPart: 'LH025IFRCLS', dataStatus: 'verified' }, // verified vs Samsung export 10x5: 620kg/50, 13000W, typ 4350W
-  // IF040R 전력·부품번호: IFR 브로셔 기준(최대 260W/평균 87W). 무게 null 유지(위 IF020R 주석과 동일 사유).
-  { id: 'IF040R', name: 'IF040R', category: 'Indoor', series: 'IF', onSale: false,
-    pitch: 4.0, cabW: 960, cabH: 540, depth: 79.5, resW: 240, resH: 135,
-    brightnessPeak: 1500, brightnessReduced: 900, refreshHz: 3840, ovd_m: 13.8,
-    weight: null, maxPower: 260, typicalPower: 87, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-SNOWJMU', cabinetPart: 'LH040IFRCLS', dataStatus: 'derived' },
+  // (IFR 구형 IF015R · IF020R · IF025R · IF040R 삭제 2026-12-19 — 단종, 후속은 IF015R-M. 오너 결정 DEC-269.)
 
   // ---- IFR-M series (IFR 후속, 신규 운영) — MIP1010 다이오드로 저전력·고휘도·광시야각(170°). ----
   //   기본 컨트롤러 SBB-CS4FPGS(CS4F, 동선 전송 → Gbic 불필요). '광전송으로 설계' 선택 시 SBB-CS4B(Gbic 자동).
@@ -80,47 +54,18 @@ export const MODELS = [
     weight: 11.8, maxPower: 190, typicalPower: 105, maxInputW: 3840, maxInputH: 2160,
     sbox: 'SBB-CS4FPGS', cabinetPart: 'LH015IFRILS', dataStatus: 'verified', lifecycle: 'new' }, // 190W/105W, 1700/1000nit, MIP1010. 기본 CS4F(동선)/광선택시 CS4B (기존 IFR 대비 저전력·고휘도)
 
-  // ---- IE series (indoor, cabinet 960 x 540) — IEA. 기본 컨트롤러 SBB-SNOWJMU(주 설계), 필요시 SBB-CS4B ----
-  // IE015A CONFIRMED via full Samsung datasheet: 11.8kg, max 190W (367 W/m²), typ 105W (203 W/m²), 1000/500 nit.
-  { id: 'IE015A', name: 'IE015A', category: 'Indoor', series: 'IE', onSale: false,
-    pitch: 1.5, cabW: 960, cabH: 540, depth: 79.5, resW: 640, resH: 360,
-    brightnessPeak: 1000, brightnessReduced: 500, refreshHz: 3840, ovd_m: 5.2,
-    weight: 11.8, maxPower: 190, typicalPower: 105, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-SNOWJMU', cabinetPart: 'LH015IEACLS', dataStatus: 'verified',
-    lifecycle: 'discontinued' }, // 단종(통합 LED 사양서 2026-09-29) — 후속은 IE015A-E. 기본 목록에서 숨김, '+ 기존 모델 추가'로 불러올 수 있음
-  // IE020A: 삼성 IEA 브로셔(2022) 실측 — 무게 12.4, 최대 190W/평균 105W, 1000/500 nit.
-  { id: 'IE020A', name: 'IE020A', category: 'Indoor', series: 'IE', onSale: false,
-    pitch: 2.0, cabW: 960, cabH: 540, depth: 79.5, resW: 480, resH: 270,
-    brightnessPeak: 1000, brightnessReduced: 500, refreshHz: 3840, ovd_m: 7.0,
-    weight: 12.4, maxPower: 190, typicalPower: 105, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-SNOWJMU', cabinetPart: 'LH020IEACLS', dataStatus: 'verified' },
-  { id: 'IE025A', name: 'IE025A', category: 'Indoor', series: 'IE', onSale: false,
-    pitch: 2.5, cabW: 960, cabH: 540, depth: 79.5, resW: 384, resH: 216,
-    brightnessPeak: 1000, brightnessReduced: 500, refreshHz: 3840, ovd_m: 8.6,
-    weight: 10.8, maxPower: 180, typicalPower: 60, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-SNOWJMU', cabinetPart: 'LH025IEACLS', dataStatus: 'verified' }, // verified vs Samsung export 10x10: 1080kg/100, 18000W, typ 6000W
-  // IE040A: 삼성 IEA 브로셔 실측 — 무게 10.8, 최대 180W/평균 60W, 800/500 nit.
-  { id: 'IE040A', name: 'IE040A', category: 'Indoor', series: 'IE', onSale: false,
-    pitch: 4.0, cabW: 960, cabH: 540, depth: 79.5, resW: 240, resH: 135,
-    brightnessPeak: 800, brightnessReduced: 500, refreshHz: 3840, ovd_m: 13.8,
-    weight: 10.8, maxPower: 180, typicalPower: 60, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-SNOWJMU', cabinetPart: 'LH040IEACLS', dataStatus: 'verified' },
+  // (IEA 구형 IE015A · IE020A · IE025A · IE040A 삭제 2026-12-19 — 단종, 후속은 IE015A-E. 오너 결정 DEC-269.)
 
   // ---- IEA-E series (IEA 후속, cabinet 960 x 540) — 기본 컨트롤러 SBB-CS4FPGS(CS4F, 동선 전송). ----
   //   삼성 IEA-E 사양시트(2026-09-10, "Before finalizing spec"=잠정). IEA 대비 평균전력↑(127W)·명암비/HDR10+ 개선.
   //   밝기 Peak는 확정 전(-)→null, 상시(Max) 600nit. Visual Refresh N/A. 확정 시 dataStatus 'verified'로 갱신.
   //   2026-09-29 통합 LED 사양서(IEA/IFR/MMF/MPF/S-Box 시트, '신규 운영') 반영: IE015A-E 무게 11.8→12.4kg,
-  //   IE020A-E 신규. 삼성 configurator 대조 전이므로 'derived' 유지. ovd_m은 같은 피치 IEA 값.
+  //   IE020A-E 는 판매 안 함으로 삭제(DEC-269). 삼성 configurator 대조 전이므로 'derived' 유지. ovd_m은 같은 피치 IEA 값.
   { id: 'IE015AE', name: 'IE015A-E', category: 'Indoor', series: 'IEE', onSale: true,
     pitch: 1.5, cabW: 960, cabH: 540, depth: 79.5, resW: 640, resH: 360,
     brightnessPeak: null, brightnessReduced: 600, refreshHz: 3840, ovd_m: 5.2,
     weight: 12.4, maxPower: 190, typicalPower: 127, maxInputW: 3840, maxInputH: 2160,
     sbox: 'SBB-CS4FPGS', cabinetPart: 'LH015IEAELS', dataStatus: 'derived', lifecycle: 'new' }, // IEA-E. 367/244 W/m². CS4F 동선 컨트롤러
-  { id: 'IE020AE', name: 'IE020A-E', category: 'Indoor', series: 'IEE', onSale: false,
-    pitch: 2.0, cabW: 960, cabH: 540, depth: 79.5, resW: 480, resH: 270,
-    brightnessPeak: null, brightnessReduced: 600, refreshHz: 3840, ovd_m: 7.0,
-    weight: 12.4, maxPower: 177, typicalPower: 118, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-CS4FPGS', cabinetPart: 'LH020IEAELS', dataStatus: 'derived', lifecycle: 'new' }, // IEA-E. 341/228 W/m², SMD 1515 GOB. CS4F 동선 컨트롤러
 
   // ---- MM series (MMF, cabinet 600 x 337.5) ----
   // MM009F/012F/015F CONFIRMED via Samsung configurator export (2026-07-24) — 밝기 최대 600 nit.
@@ -132,12 +77,6 @@ export const MODELS = [
     brightnessPeak: 600, brightnessReduced: null, refreshHz: 3840, ovd_m: 3.2,
     weight: 5.1, maxPower: 85.8, typicalPower: 55, maxInputW: 3840, maxInputH: 2160,
     sbox: 'SBB-CS4BPGS', cabinetPart: 'LH009MMFRGS', dataStatus: 'derived' }, // 사양서 기준. (참고: configurator export 12x6 = 6811.2W / typ 2664W)
-  { id: 'MM012F', name: 'MM012F', category: 'Indoor', series: 'MM', onSale: false,
-    pitch: 1.25, cabW: 600, cabH: 337.5, depth: 49.8, resW: 480, resH: 270,
-    brightnessPeak: 600, brightnessReduced: null, refreshHz: 3840, ovd_m: 4.3,
-    weight: 5.1, maxPower: 92.8, typicalPower: 41.5, maxInputW: 3840, maxInputH: 2160,
-    sbox: 'SBB-CS4BPGS', cabinetPart: 'LH012MMFRGS', dataStatus: 'verified',
-    lifecycle: 'discontinued' }, // export 8x8: 326.4kg/64, 5939.2W, typ 2656W. 단종(통합 LED 사양서) — 후속은 MM012F-S. 기본 목록에서 숨김
 
   // CONFIRMED via Samsung datasheet QZ-MM015F (The Wall M / MMF), controller CS4B.
   { id: 'MM015F', name: 'MM015F', category: 'Indoor', series: 'MM', onSale: false,
@@ -326,6 +265,6 @@ export const MECH_KITS = Object.freeze({
 // 전원선 키트 묶음(캐비닛 수) — 삼성 configurator 모델별 값(110V · 220V).
 export const POWER_GROUP = Object.freeze({
   MP008F: { v110: 4, v220: 8 }, MP012F: { v110: 4, v220: 8 }, MP016F: { v110: 4, v220: 8 },
-  MM009F: { v110: 3, v220: 6 }, MM012F: { v110: 4, v220: 8 }, MM015F: { v110: 5, v220: 10 },
+  MM009F: { v110: 3, v220: 6 }, MM015F: { v110: 5, v220: 10 },
   MM012FS: { v110: 4, v220: 8 }, MM015FS: { v110: 5, v220: 10 },
 });

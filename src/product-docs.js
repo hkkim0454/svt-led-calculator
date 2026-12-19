@@ -47,12 +47,9 @@ const mpf012 = n => `lh012mpfaaa-go/gallery/us-mpf-571024-lh012mpfaaa-go-${n}`;
 export const PRODUCT_DOCS = Object.freeze({
   // MMF 시리즈(LH009/012/015MMFRGS) — 제품가이드 3쪽 · 제안서 13쪽(사양)
   MM009F: { catalog: at(LED_GUIDE, 3), proposal: at(MMF_PROPOSAL, 13) },
-  MM012F: { catalog: at(LED_GUIDE, 3), proposal: at(MMF_PROPOSAL, 13) },
   MM015F: { catalog: at(LED_GUIDE, 3), proposal: at(MMF_PROPOSAL, 13) },
-  // IFR 시리즈(LH015/025/040IFRCLS) — 5쪽. P2.0(IF020R)은 이 자료에 없다.
-  IF015R: { catalog: at(LED_GUIDE, 5) }, IF025R: { catalog: at(LED_GUIDE, 5) }, IF040R: { catalog: at(LED_GUIDE, 5) },
-  // IEA(LH015IEACLS) — 7쪽. P2.0·2.5·4.0 은 이 자료에 없다.
-  IE015A: { catalog: at(LED_GUIDE, 7) },
+  // (IFR 구형 IF015R · IF025R · IF040R 은 5쪽에 있었으나 모델 삭제로 연결도 뺐다, DEC-269.)
+  // (IEA 구형 IE015A 는 7쪽에 있었으나 모델 삭제로 연결도 뺐다, DEC-269.)
   // MPF 시리즈(LH008/012/016MPFAAA) — 제안서 17쪽(사양) · 공식 페이지 사진
   MP008F: { proposal: at(MPF_PROPOSAL, 17), images: mpfImages('lh008mpfaaa-go', [550079002, 550079008, 550079010, 550079006]) },
   MP012F: { proposal: at(MPF_PROPOSAL, 17), images: Object.freeze([

@@ -184,7 +184,7 @@ test('계약 E — 직접 넣은 6,000×3,375 는 용도·디자인·방 크기�
   assert.equal(app.led(), '6000×3375', '디자인을 바꾸자 바뀌었다');
   app.setSize(12000, 3600, 9000);
   assert.equal(app.led(), '6000×3375', '방 크기를 바꾸자 바뀌었다');
-  for (const id of ['MP008F', 'IF025R', 'MM009F']) {
+  for (const id of ['MP008F', 'IE015AE', 'MM009F']) {
     app.setModel(id);
     assert.equal(app.led(), '6000×3375', `${id}: 모델을 바꾸자 요청값이 바뀌었다`);
   }
@@ -192,7 +192,7 @@ test('계약 E — 직접 넣은 6,000×3,375 는 용도·디자인·방 크기�
   assert.equal(app.led(), '6000×3375');
   assert.equal(app.s.auto, false);
   // 요청값과 실제 설치 크기는 다르다 — 모델마다 캐비닛 크기가 달라 실제 크기는 달라진다.
-  const 실제 = ['MP012F', 'IF025R'].map(id => computeConfig(MODELS.find(m => m.id === id), 12000, 3600,
+  const 실제 = ['MP012F', 'IE015AE'].map(id => computeConfig(MODELS.find(m => m.id === id), 12000, 3600,
     { mode: 'ledsize', ledW: 6000, ledH: 3375, baseHeight: 0 })).map(r => `${Math.round(r.actualW)}×${Math.round(r.actualH)}`);
   assert.notEqual(실제[0], 실제[1], '모델이 달라도 실제 크기가 같다 — 요청값과 실제 크기를 섞었다');
 });

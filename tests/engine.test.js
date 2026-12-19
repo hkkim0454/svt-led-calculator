@@ -75,15 +75,15 @@ test('gbicLayout: MP012F 4480x2160 -> 3 GBIC regions across (ceil 4480/1920)', (
   assert.equal(g.regions.length, 3);
 });
 // 광 미사용(비-CS4B) 컨트롤러의 IG(신호 입력 그룹) = FHD 1920×1080 단위(이사 지침 2026-09-14).
-const IF015R = MODELS.find(m => m.id === 'IF015R');   // SNOWJMU(동선, 비-CS4B)
+const NONCS4B = MODELS.find(m => m.id === 'IF015RM');   // CS4F(동선, 비-CS4B) — 옛 IF015R · IE015A 삭제(DEC-269)
 test('fhdLayout: 3840x2160 -> 2x2 = 4 FHD(1920x1080) IG 그룹', () => {
-  const f = fhdLayout(IF015R, 3840, 2160, 6, 6);
+  const f = fhdLayout(NONCS4B, 3840, 2160, 6, 6);
   assert.equal(f.capW, 1920); assert.equal(f.capH, 1080);
   assert.equal(f.regCols, 2); assert.equal(f.regRows, 2);
   assert.equal(f.units, 4);
 });
 test('computeConfig: 광 미사용(비-CS4B)은 igFhd(1920x1080), CS4B는 igGbic(1920x2160)', () => {
-  const rf = computeConfig(IF015R, 6000, 3400, {});
+  const rf = computeConfig(NONCS4B, 6000, 3400, {});
   assert.equal(rf.igGbic, null);                 // 광 미사용 → GBIC 없음
   assert.ok(rf.igFhd && rf.igFhd.capW === 1920 && rf.igFhd.capH === 1080);
   const rc = computeConfig(MP012F, 6000, 3400, {});
@@ -229,9 +229,9 @@ test('ledsize 모드는 baseHeight를 LED 세로에서 빼지 않는다(위치�
 });
 
 test('null weight propagates as null (no fake numbers)', () => {
-  // IF040R: 전력은 IFR 브로셔로 채웠지만 무게는 신뢰 가능한 실측이 없어 null 유지.
-  const IF040R = MODELS.find(m => m.id === 'IF040R');
-  const r = computeConfig(IF040R, 6000, 3400, { mode: 'fill' });
+  // 무게 실측이 없는 모델(옛 IF040R 은 DEC-269 로 삭제) — 같은 규칙을 무게만 비운 모델로 확인한다.
+  const noWeight = { ...MODELS.find(m => m.id === 'MP012F'), weight: null };
+  const r = computeConfig(noWeight, 6000, 3400, { mode: 'fill' });
   assert.equal(r.weightKg, null);   // 무게 null → 결과도 null(가짜 수치 금지)
   assert.ok(r.maxW > 0);            // 전력은 채워졌으므로 산출됨
   assert.ok(r.resW > 0);            // geometry still computed
@@ -252,8 +252,8 @@ test('computeConfig exposes spares and total-with-spares', () => {
 
 // 예비 비율은 시리즈별 % (올림): IFR·IEA·MMF 5% · MPF 7% (오너 지침 2026-08-19, IFR/IEA 5%로 재조정).
 test('spare rate is series-specific (IFR/IEA/MMF 5%, MPF 7%)', () => {
-  const IF015R = MODELS.find(m => m.id === 'IF015R');
-  const IE015A = MODELS.find(m => m.id === 'IE015A');
+  const IF015R = MODELS.find(m => m.id === 'IF015RM');   // IFR 은 IF015R-M(옛 IF015R 삭제, DEC-269)
+  const IE015A = MODELS.find(m => m.id === 'IE015AE');   // IEA 는 IE015A-E(옛 IE015A 삭제, DEC-269)
   const MM009F = MODELS.find(m => m.id === 'MM009F');
   const MP008F = MODELS.find(m => m.id === 'MP008F');
   const man = (m, c, r) => computeConfig(m, 0, 0, { mode: 'manual', cols: c, rows: r }).spares;
@@ -368,20 +368,10 @@ test('Gbic 포워드/백워드(gbicFB)로 Gbic 수량 2배 (SBOX 이중화와 �
 
 test('IFR/IEA specs match Samsung series brochures (IFR 220805 / IEA 220113)', () => {
   const pick = id => MODELS.find(m => m.id === id);
-  // IEA 브로셔 실측 (per-cabinet): 무게/최대W/평균W/피크·최대 밝기.
-  const IE015A = pick('IE015A'), IE020A = pick('IE020A'), IE025A = pick('IE025A'), IE040A = pick('IE040A');
-  assert.deepEqual([IE015A.weight, IE015A.maxPower, IE015A.typicalPower], [11.8, 190, 105]);
-  assert.deepEqual([IE020A.weight, IE020A.maxPower, IE020A.typicalPower], [12.4, 190, 105]);
-  assert.deepEqual([IE025A.weight, IE025A.maxPower, IE025A.typicalPower], [10.8, 180, 60]);
-  assert.deepEqual([IE040A.weight, IE040A.maxPower, IE040A.typicalPower], [10.8, 180, 60]);
-  assert.deepEqual([IE040A.brightnessPeak, IE040A.brightnessReduced], [800, 500]);
-  // IFR 브로셔 전력(무게는 브로셔 신뢰도 낮아 IF015R만 실측 11.8, IF020R/040R 무게는 미입력).
-  const IF015R = pick('IF015R'), IF020R = pick('IF020R'), IF025R = pick('IF025R'), IF040R = pick('IF040R');
-  assert.equal(IF015R.weight, 11.8);                         // configurator 실측 유지(브로셔 12.4 아님)
-  assert.deepEqual([IF015R.maxPower, IF015R.typicalPower], [360, 117]);
-  assert.deepEqual([IF020R.maxPower, IF020R.typicalPower, IF020R.weight], [260, 87, null]);
-  assert.deepEqual([IF025R.maxPower, IF025R.typicalPower], [260, 87]);
-  assert.deepEqual([IF040R.maxPower, IF040R.typicalPower, IF040R.weight], [260, 87, null]);
+  // IEA 구형 IE015A · IE020A · IE025A · IE040A · IE020A-E 는 단종 · 판매 안 함으로 삭제했다(DEC-269).
+  for (const id of ['IE015A', 'IE020A', 'IE025A', 'IE040A', 'IE020AE', 'MM012F']) assert.equal(pick(id), undefined, id);
+  // IFR 구형 IF015R · IF020R · IF025R · IF040R 은 단종으로 삭제했다(DEC-269).
+  for (const id of ['IF015R', 'IF020R', 'IF025R', 'IF040R']) assert.equal(pick(id), undefined, id);
 });
 
 test('BDM far-viewer distance = 화면 세로 × (2 × %EH) (2.5% → ×5)', () => {
@@ -406,7 +396,7 @@ test('brightnessMax uses operating "최대" (reduced when present, else peak)', 
 
 test('MMF P0.9375 (사양서 기준) / P1.25 (configurator export)', () => {
   const MM009F = MODELS.find(m => m.id === 'MM009F');
-  const MM012F = MODELS.find(m => m.id === 'MM012F');
+  const MM012F = MODELS.find(m => m.id === 'MM012FS');   // 옛 MM012F 삭제(DEC-269) — 같은 캐비닛 · 해상도의 MM012F-S
   // geometry / resolution (cabinet 600x337.5, pitch-derived) — matches Samsung export.
   assert.deepEqual({ p: MM009F.pitch, w: MM009F.resW, h: MM009F.resH }, { p: 0.9375, w: 640, h: 360 });
   assert.deepEqual({ p: MM012F.pitch, w: MM012F.resW, h: MM012F.resH }, { p: 1.25, w: 480, h: 270 });
@@ -414,7 +404,6 @@ test('MMF P0.9375 (사양서 기준) / P1.25 (configurator export)', () => {
   //   통합 LED 사양서 값 85.8/55W를 쓴다 — configurator export(94.6/37W)와 의도적으로 다르다.
   assert.deepEqual({ w: MM009F.weight, max: MM009F.maxPower, typ: MM009F.typicalPower }, { w: 5.1, max: 85.8, typ: 55 });
   assert.equal(MM009F.dataStatus, 'derived', 'configurator와 다른 값이므로 검증(verified) 표시를 달지 않는다');
-  assert.deepEqual({ w: MM012F.weight, max: MM012F.maxPower, typ: MM012F.typicalPower }, { w: 5.1, max: 92.8, typ: 41.5 });
 
   // MM009F 12x6: 367.2 kg(export 동일), 최대 85.8×72 = 6177.6 W, 평균 55×72 = 3960 W, 2 S-Box (7680x2160).
   //   (configurator export는 6811.2 W / 2664 W — DEC-152로 사양서 값을 채택)
@@ -425,11 +414,9 @@ test('MMF P0.9375 (사양서 기준) / P1.25 (configurator export)', () => {
   assert.equal(a.sbox, 2);
   assert.equal(a.brightnessMax, 600);
 
-  // MM012F 8x8 export: 326.4 kg, 5939.2 W max, 2656 W typ, 1 S-Box (3840x2160).
+  // 8x8 = 3840x2160 → S-Box 1 (옛 MM012F export 와 같은 해상도). 무게 · 전력은 MM012F-S 자체 값.
   const b = computeConfig(MM012F, 4800, 2700, { mode: 'manual', cols: 8, rows: 8 });
-  assert.ok(Math.abs(b.weightKg - 326.4) < 0.1, `weight=${b.weightKg}`);
-  assert.ok(Math.abs(b.maxW - 5939.2) < 0.1, `max=${b.maxW}`);
-  assert.ok(Math.abs(b.typW - 2656) < 0.1, `typ=${b.typW}`);
+  assert.equal(b.resW, 3840); assert.equal(b.resH, 2160);
   assert.equal(b.sbox, 1);
 });
 
@@ -656,7 +643,7 @@ test('IF015R-M (IFR-M 신규): 스펙·기본 CS4F(동선, Gbic 없음)·광선�
 // 통합 LED 사양서(2026-09-29) 운영 상태 — 'new' = 신규 운영(NEW 표시), 'discontinued' = 단종(기본 목록에서 숨김).
 test('lifecycle: 신규 운영 / 단종 모델 표시 (DEC-152 · DEC-153 · DEC-154)', () => {
   const ids = v => MODELS.filter(m => m.lifecycle === v).map(m => m.id).sort();
-  assert.deepEqual(ids('new'), ['IE015AE', 'IE020AE', 'IF015RM', 'MM012FS', 'MM015FS']);
-  assert.deepEqual(ids('discontinued'), ['IE015A', 'IF015R', 'MM012F', 'MM015F']);
+  assert.deepEqual(ids('new'), ['IE015AE', 'IF015RM', 'MM012FS', 'MM015FS']);
+  assert.deepEqual(ids('discontinued'), ['MM015F']);   // 재고 판매용으로만 남김(DEC-269)
   for (const m of MODELS) assert.ok([undefined, 'new', 'discontinued'].includes(m.lifecycle), m.id);
 });
