@@ -17,6 +17,15 @@ export function bdmFarViewerM(imageHeightMm, ehPercent) {
   return (imageHeightMm / 1000) * 2 * ehPercent;
 }
 
+/**
+ * BDM 역산(DEC-258) — 가장 먼 시청자 거리(mm)에서 글자가 화면 세로의 %EH 일 때 읽히려면 필요한 화면 세로(mm).
+ *   bdmFarViewerM 의 역함수다: IH = FV ÷ (2 × %EH). 유효하지 않으면 0.
+ */
+export function bdmImageHeightForMm(farViewerMm, ehPercent) {
+  if (!(farViewerMm > 0) || !(ehPercent > 0)) return 0;
+  return farViewerMm / (2 * ehPercent);
+}
+
 /** Largest 16:9 resolution (in whole pixels) that fits inside w x h. */
 export function fit169(w, h) {
   if (!(w > 0) || !(h > 0)) return { w: 0, h: 0 };
