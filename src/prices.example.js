@@ -30,7 +30,12 @@ export const PRICES = {
 
   // 4) 설치 인건비: { costPerM2, sellPerM2, highWorkMultiplier } (원/㎡). 면적(㎡)에 자동 곱셈.
   //    highWorkMultiplier: '고소작업' 체크 시 설치비에 곱하는 할증 배수(예: 1.4 = +40%). 현장별 편차 큼 — 필요 시 조정.
-  install: null, // 예: { costPerM2: 0, sellPerM2: 0, highWorkMultiplier: 1.4 }
+  //    bySeries: 제품군마다 단가가 다르면 제품군 코드별로 넣습니다(DEC-272). 넣은 제품군은 그 값을, 나머지는 위 공통 값을 씁니다.
+  //      제품군 코드 — MPF: 'MP' · MMF/MMF-S: 'MM' · IFR-M: 'IFM' · IEA-E: 'IEE'.
+  //      제품군 칸에 할증 배수를 넣지 않으면 공통 highWorkMultiplier 를 씁니다(할증이 이미 단가에 들어 있으면 1 로).
+  install: null, // 예: { costPerM2: 0, sellPerM2: 0, highWorkMultiplier: 1.4,
+                 //       bySeries: { MP: { costPerM2: 0, sellPerM2: 0 }, MM: { costPerM2: 0, sellPerM2: 0 },
+                 //                   IFM: { costPerM2: 0, sellPerM2: 0 }, IEE: { costPerM2: 0, sellPerM2: 0 } } }
 
   // 5) 기구 키트: 품번 → { cost, sell } (원/EA). 수량은 삼성 configurator 규칙으로 자동 산출(07 산출 스펙 참고).
   //    이 칸이 있으면 06 견적에 키트 줄이 생기고, 단가를 넣지 않은 품번은 '—'(미설정)로 표시됩니다.

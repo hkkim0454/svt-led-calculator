@@ -3,7 +3,7 @@
 // All formulas verified against Samsung official configurator (MP012F, 2026-07-23).
 
 // 기구 키트 자료(품번 · 선택표)만 읽는다. 모델 목록(MODELS)은 쓰지 않는다(DEC-260).
-import { MECH_KITS, POWER_GROUP } from './models.js?v=565';
+import { MECH_KITS, POWER_GROUP } from './models.js?v=566';
 
 export const WATT_TO_BTU = 3.412142;   // W -> BTU/hr
 export const MM_PER_INCH = 25.4;
@@ -401,6 +401,32 @@ export function panelPriceFor(model, prices) {
   return borrowed ? { price: borrowed, fromId: alias } : { price: null, fromId: null };
 }
 
+
+/**
+ * 설치 인건비 ㎡단가 — 제품군(series)별 단가가 있으면 그것을, 없으면 공통 단가를 돌려준다(DEC-272).
+ * install = { costPerM2, sellPerM2, highWorkMultiplier, bySeries: { IFM: { costPerM2, sellPerM2, highWorkMultiplier? }, ... } }
+ * 제품군 항목이 있으면 그 항목의 cost/sell 만 쓴다(빈 값은 공통 단가로 채우지 않고 null = 미설정).
+ * 할증 배수는 제품군 항목에 없으면 공통 값을 쓴다. install 이 없으면 null.
+ */
+export function installRates(install, series) {
+  if (!install) return null;
+  const s = series != null ? install.bySeries?.[series] : null;
+  if (s) {
+    return {
+      costPerM2: s.costPerM2 ?? null,
+      sellPerM2: s.sellPerM2 ?? null,
+      highWorkMultiplier: s.highWorkMultiplier ?? install.highWorkMultiplier ?? null,
+      series,
+    };
+  }
+  return {
+    costPerM2: install.costPerM2 ?? null,
+    sellPerM2: install.sellPerM2 ?? null,
+    highWorkMultiplier: install.highWorkMultiplier ?? null,
+    series: null,
+  };
+}
+
 /**
  * 원가/견적가 산출 (품목별). 실제 단가(prices)는 인자로만 받는다 — engine.js엔 가격을 하드코딩하지 않는다.
  * prices 구조는 prices.example.js 참고. prices가 없으면(공개 배포 등) null 반환 → UI에서 06 카드 숨김.
@@ -440,11 +466,13 @@ export function computeQuote(model, config, prices, opts = {}) {
 
   // 4) 설치 인건비 — 면적(㎡) × ㎡단가. 고소작업(opts.highWork) 시 할증배수(highWorkMultiplier) 적용.
   //    간접비 산출의 '노무비' 기준으로 쓰기 위해 설치 원가금액을 laborCost로 보관한다.
+  //    제품군별 단가(install.bySeries[model.series])가 있으면 그 값을 쓴다(DEC-272).
   let laborCost = 0;
-  if (config.areaM2 > 0 && prices.install) {
-    const mult = (opts.highWork && prices.install.highWorkMultiplier > 0) ? prices.install.highWorkMultiplier : 1;
-    const uc = prices.install.costPerM2 != null ? prices.install.costPerM2 * mult : null;
-    const us = prices.install.sellPerM2 != null ? prices.install.sellPerM2 * mult : null;
+  const inst = installRates(prices.install, model?.series);
+  if (config.areaM2 > 0 && inst) {
+    const mult = (opts.highWork && inst.highWorkMultiplier > 0) ? inst.highWorkMultiplier : 1;
+    const uc = inst.costPerM2 != null ? inst.costPerM2 * mult : null;
+    const us = inst.sellPerM2 != null ? inst.sellPerM2 * mult : null;
     add('설치 인건비' + (mult > 1 ? ' · 고소작업' : ''), config.areaM2, '㎡', uc, us, mult > 1 ? `고소 할증 ×${mult}` : '');
     laborCost = uc != null ? config.areaM2 * uc : 0;
   }
