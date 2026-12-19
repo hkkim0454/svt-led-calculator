@@ -483,6 +483,8 @@ tr.nofit td{color:var(--muted)}
 .quoteNote{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5}
 .warnText{color:var(--warn)}
 .etcRow{margin-top:14px}
+.etcItems{margin-top:12px}
+.etcItems input{width:96px}
 
 /* ---- Model library rows ---- */
 .modelList{display:flex;flex-direction:column;gap:9px}
