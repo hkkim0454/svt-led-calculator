@@ -5,9 +5,9 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=538';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=538';
-import { seated } from './display-views.js?v=538';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { MODELS } from './models.js?v=539';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=539';
+import { seated } from './display-views.js?v=539';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -48,36 +48,59 @@ export function figLed() {
 }
 
 /**
- * 그림 기준(DEC-241) — 그림이 쓰는 화면 · 좌석 · LED 구성. 값이 없으면 예시(MP012F 4 × 4)다.
- *   screen: { w, h, pixelKind: 'led' | 'lcd', pixelMm, title } mm
- *   seats:  { near, far } mm (없으면 좌석 표시를 하지 않는다)
- *   led:    { name, cols, rows, w, h, pitch } (LED 설계에서 구성한 화면, 없으면 예시)
+ * 그림 기준(DEC-241 · DEC-244) — 그림이 쓰는 화면 · 좌석 · 눈높이 · LED 구성.
+ *   출처(source)는 'led'(LED 설계에서 구성한 화면) · 'display'(디스플레이 계산기 화면) · 'example'(MP012F 4 × 4).
+ *   screen: { w, h, pixelKind: 'led' | 'lcd', pixelMm, title } mm   — pixelMm 이 없으면 가장 가까운 자리 선은 그리지 않는다
+ *   seats:  { near, far } mm — 디스플레이 계산기에 넣은 좌석(없으면 좌석 표시를 하지 않는다)
+ *   eye:    앉은 눈높이 mm — 디스플레이 계산기 값, 없으면 1,200
+ *   led:    { name, cols, rows, w, h, pitch } — 07절 격자. ledGrid=false 면 이 화면에는 캐비닛 구성이 없어 예시로 그린다
  */
 export function exampleBasis() {
   const led = figLed(), m = led.model;
   return {
-    mine: false,
+    source: 'example', mine: false,
     screen: { w: led.w, h: led.h, pixelKind: 'led', pixelMm: m.pitch, title: `${m.id} ${FIG_LED.cols} × ${FIG_LED.rows}` },
-    seats: null,
-    led: { name: m.id, cols: FIG_LED.cols, rows: FIG_LED.rows, w: led.w, h: led.h, pitch: m.pitch },
+    seats: null, eye: SEATED_EYE_MM,
+    led: { name: m.id, cols: FIG_LED.cols, rows: FIG_LED.rows, w: led.w, h: led.h, pitch: m.pitch }, ledGrid: true,
   };
 }
 const pos = v => Number.isFinite(v) && v > 0;
-/** 저장값(디스플레이 계산기 요약 · LED 설계 화면 요약)을 그림 기준으로 바꾼다. 쓸 수 없는 값은 예시로 채운다. */
-export function basisFrom({ display, ledScreen } = {}) {
-  const ex = exampleBasis(), out = { ...ex, mine: false };
+/** 앉은 눈높이 기본값(mm) — 디스플레이 계산기의 기본 '앉은 눈높이 1.2 m' 와 같다 */
+export const SEATED_EYE_MM = 1200;
+/** LED 설계의 화면 요약을 쓸 수 있는가 */
+const ledOk = l => !!l && pos(+l.w) && pos(+l.h) && pos(+l.cols) && pos(+l.rows);
+/** LED 설계 요약 중 캐비닛 격자를 그릴 수 있는 LED 구성(피치가 있는 LED) */
+const ledGridOf = l => (ledOk(l) && l.kind !== 'signage' && pos(+l.pitch)
+  ? { name: String(l.name || 'LED'), cols: Math.round(+l.cols), rows: Math.round(+l.rows), w: +l.w, h: +l.h, pitch: +l.pitch } : null);
+/** 출처마다 저장값이 있는가 — 없는 출처의 버튼은 끈다 */
+export function basisSources({ display, ledScreen } = {}) {
   const d = display && display.screen;
-  if (d && pos(+d.w) && pos(+d.h)) {
-    out.screen = { w: +d.w, h: +d.h, pixelKind: d.pixelKind === 'lcd' ? 'lcd' : 'led',
-      pixelMm: pos(+d.pixelMm) ? +d.pixelMm : null, title: String(d.title || '') };
+  return { led: ledOk(ledScreen), display: !!d && pos(+d.w) && pos(+d.h), example: true };
+}
+/** 저장값(디스플레이 계산기 요약 · LED 설계 화면 요약)을 고른 출처의 그림 기준으로 바꾼다. 쓸 수 없으면 예시다. */
+export function basisFrom({ display, ledScreen, source = 'led' } = {}) {
+  const ex = exampleBasis(), ok = basisSources({ display, ledScreen });
+  if (source === 'example' || !ok[source]) return ex;
+  const out = { ...ex, source, mine: true };
+  // 좌석 · 눈높이는 어느 출처든 디스플레이 계산기 값(LED 설계에는 좌석 칸이 없다)
+  if (display) {
     const nr = +display.near, fr = +display.far;
     out.seats = pos(nr) && pos(fr) && fr >= nr ? { near: nr, far: fr } : null;
-    out.mine = true;
+    if (pos(+display.eye)) out.eye = +display.eye;
   }
-  const l = ledScreen;
-  if (l && l.kind !== 'signage' && pos(+l.w) && pos(+l.h) && pos(+l.cols) && pos(+l.rows) && pos(+l.pitch)) {
-    out.led = { name: String(l.name || 'LED'), cols: Math.round(+l.cols), rows: Math.round(+l.rows), w: +l.w, h: +l.h, pitch: +l.pitch };
-    out.mine = true;
+  const grid = ledGridOf(ledScreen);
+  if (source === 'led') {
+    const l = ledScreen, signage = l.kind === 'signage';
+    out.screen = { w: +l.w, h: +l.h, pixelKind: signage ? 'lcd' : 'led', pixelMm: !signage && pos(+l.pitch) ? +l.pitch : null,
+      title: `${String(l.name || (signage ? '사이니지' : 'LED'))} ${Math.round(+l.cols)} × ${Math.round(+l.rows)}` };
+    out.led = grid || ex.led; out.ledGrid = !!grid;
+  } else {
+    const d = display.screen;
+    out.screen = { w: +d.w, h: +d.h, pixelKind: d.pixelKind === 'lcd' ? 'lcd' : 'led',
+      pixelMm: pos(+d.pixelMm) ? +d.pixelMm : null, title: String(d.title || '') };
+    // 디스플레이 계산기 화면이 LED 설계에서 가져온 그 화면일 때만 같은 캐비닛 구성을 그린다
+    const same = grid && Math.abs(grid.w - out.screen.w) < 1 && Math.abs(grid.h - out.screen.h) < 1;
+    out.led = same ? grid : ex.led; out.ledGrid = !!same;
   }
   return out;
 }
@@ -91,8 +114,6 @@ export function basisDistances(b = exampleBasis()) {
     c40: diag * diagFactor(FOV_STD.thx), c30: diag * diagFactor(FOV_STD.smpte),
   };
 }
-/** 그림 속 앉은 사람의 눈높이(m) — 디스플레이 계산기의 기본 앉은 눈높이와 같다 */
-const SEATED_EYE_M = 1.2;
 const tickStep = maxM => (maxM > 40 ? 5 : maxM > 16 ? 2 : 1);
 
 /** 01 한 장 요약 — 옆에서 본 방 하나에 세 질문의 거리를 함께 놓는다. */
@@ -117,7 +138,9 @@ export function overviewSvg(b = exampleBasis()) {
   const people = seats ? [seats.near / 1000, seats.far / 1000] : [near ?? far * 0.5, far];
   const ps = Math.min(s, 60);                       // 사람 크기(px/m) — 방이 작아도 너무 크게 그리지 않는다
   // 맨 뒷줄을 먼저(옅게) 그려 맨 앞줄이 위에 오게 한다 — 디스플레이 계산기 측면 보기와 같다
-  [[people[1], 'far'], [people[0], '']].forEach(([m, tone]) => o.push(seated(X(m), floor - SEATED_EYE_M * ps, floor, ps / 1000, tone)));
+  const eyeM = (pos(b.eye) ? b.eye : SEATED_EYE_MM) / 1000;
+  [[people[1], 'far'], [people[0], '']].forEach(([m, tone]) => o.push(seated(X(m), floor - eyeM * ps, floor, ps / 1000, tone)));
+  o.push(T(8, 14, `앉은 눈높이 ${c0(eyeM * 1000)} mm`, 'tfSub tfEyeTag'));   // 왼쪽 위 구석에 작게(오너 지시)
   if (seats) {
     o.push(T(X(people[0]) + 0.36 * ps + 4, floor - 6, `맨 앞줄 ${f2(people[0])} m`, 'tfLbl tfSeatTxt'));
     o.push(T(X(people[1]) + 0.36 * ps + 4, floor - 6, `맨 뒷줄 ${f2(people[1])} m`, 'tfLbl tfSeatTxt'));
@@ -138,7 +161,8 @@ export function overviewSvg(b = exampleBasis()) {
   const lastX = [];
   const mark = (m, cls, a, bb) => {
     const x = X(m);
-    let lv = 0; while (lastX[lv] != null && x - lastX[lv] < 190) lv++;
+    let lv = x < 160 ? 1 : 0;                       // 왼쪽 위 구석은 눈높이 글자 자리
+    while (lastX[lv] != null && x - lastX[lv] < 190) lv++;
     lastX[lv] = x; const y = 24 + lv * 38;
     o.push(L(x, Math.min(top, y - 4), x, floor + 28, `tfMark ${cls}`));
     o.push(T(x + 5, y, a, `tfLbl ${cls}`), T(x + 5, y + 15, bb, 'tfSub'));

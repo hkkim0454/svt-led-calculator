@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=538';
-import { MODELS } from './models.js?v=538';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=538';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=538';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=538';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=538';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=538';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=538';
-import { FIGURES, basisFrom, exampleBasis } from './theory-figures.js?v=538';
+} from './engine.js?v=539';
+import { MODELS } from './models.js?v=539';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=539';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=539';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=539';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=539';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=539';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=539';
+import { FIGURES, basisFrom, basisSources } from './theory-figures.js?v=539';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -139,13 +139,18 @@ if (typeof document !== 'undefined') {
   // 그림 — 숫자는 theory-figures.js 가 계산 모듈 상수로 그린다(DEC-238).
   //   그림 기준(DEC-241): 디스플레이 계산기와 LED 설계 탭이 이 브라우저에 적어 둔 요약을 **읽기만** 해서 그린다.
   //   저장값이 없거나 '표준 예시'를 고르면 예시(MP012F 4 × 4)로 그린다. 표는 예시 조견표 그대로다.
+  //   출처 버튼 세 개(DEC-244): LED 설계(처음 값) · 디스플레이 계산기 · 표준 예시. 좌석 · 눈높이는 디스플레이 계산기 값이다.
   const BASIS_KEY = 'svtled_theory_basis_v1';
   const readJson = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-  const mine = basisFrom({ display: readJson('svtled_display_summary_v1'), ledScreen: readJson('svtled_last_screen_v1') });
-  let pick = (() => { try { return localStorage.getItem(BASIS_KEY); } catch { return null; } })() === 'example' ? 'example' : 'mine';
+  const saved = { display: readJson('svtled_display_summary_v1'), ledScreen: readJson('svtled_last_screen_v1') };
+  const avail = basisSources(saved);
+  const NAMES = { led: 'LED 설계', display: '디스플레이 계산기', example: '표준 예시' };
+  let pick = (() => { try { return localStorage.getItem(BASIS_KEY); } catch { return null; } })();
+  if (!NAMES[pick]) pick = 'led';                                     // 옛 값('mine')이나 처음은 LED 설계
   const fmtMm = v => Math.round(v).toLocaleString('en-US');
   const drawFigures = () => {
-    const useMine = pick === 'mine' && mine.mine, b = useMine ? mine : exampleBasis();
+    const src = avail[pick] ? pick : (['led', 'display'].find(k => avail[k]) || 'example');   // 고른 출처에 값이 없으면 있는 쪽으로
+    const b = basisFrom({ ...saved, source: src });
     for (const fig of document.querySelectorAll('[data-fig]')) {
       const draw = FIGURES[fig.dataset.fig], body = fig.querySelector('.thFigBody');
       if (draw && body) body.innerHTML = draw(b);
@@ -153,18 +158,21 @@ if (typeof document !== 'undefined') {
     const bar = document.getElementById('thBasis');
     if (!bar) return;
     for (const btn of bar.querySelectorAll('[data-basis]')) {
-      const on = btn.dataset.basis === (useMine ? 'mine' : 'example');
+      const k = btn.dataset.basis, on = k === src;
       btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on));
-      if (btn.dataset.basis === 'mine') btn.disabled = !mine.mine;
+      btn.disabled = !avail[k];
+      btn.title = avail[k] ? '' : `${NAMES[k]} 탭을 이 브라우저에서 한 번 열면 고를 수 있습니다`;
     }
     const sc = b.screen, parts = [];
-    if (useMine) {
-      parts.push(`화면: ${sc.title || 'LED'} · ${fmtMm(sc.w)} × ${fmtMm(sc.h)} mm`);
-      if (b.seats) parts.push(`좌석: 맨 앞줄 ${(b.seats.near / 1000).toFixed(2)} m · 맨 뒷줄 ${(b.seats.far / 1000).toFixed(2)} m`);
-      parts.push(`캐비닛 격자: ${b.led.name} ${b.led.cols} × ${b.led.rows}`);
-    } else {
-      parts.push(`표준 예시: ${sc.title} · ${fmtMm(sc.w)} × ${fmtMm(sc.h)} mm`);
-      if (!mine.mine) parts.push('디스플레이 계산기나 LED 설계를 이 브라우저에서 한 번 열면 그 값으로 그립니다');
+    const size = `${fmtMm(sc.w)} × ${fmtMm(sc.h)} mm`;
+    const title = sc.title && !sc.title.includes(' mm') ? `${sc.title} · ${size}` : (sc.title || size);   // 이름에 크기가 있으면 다시 붙이지 않는다
+    parts.push(`화면: ${NAMES[src]} · ${title}`);
+    if (src !== 'example') {
+      parts.push(b.seats ? `좌석: 디스플레이 계산기 · 맨 앞줄 ${(b.seats.near / 1000).toFixed(2)} m · 맨 뒷줄 ${(b.seats.far / 1000).toFixed(2)} m`
+        : '좌석: 디스플레이 계산기에 넣은 값이 없어 표시하지 않습니다');
+      parts.push(b.ledGrid ? `캐비닛 격자: ${b.led.name} ${b.led.cols} × ${b.led.rows}` : '캐비닛 격자: 이 화면은 캐비닛 구성이 없어 예시로 그립니다');
+    } else if (!avail.led && !avail.display) {
+      parts.push('LED 설계나 디스플레이 계산기를 이 브라우저에서 한 번 열면 그 값으로 그립니다');
     }
     document.getElementById('thBasisTxt').textContent = parts.join('  ·  ');
   };
