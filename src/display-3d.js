@@ -9,6 +9,8 @@ import * as THREE from './vendor/three/three.module.min.js';
 const M = mm => mm / 1000;
 const DEG = Math.PI / 180;
 const FOV = 50;                                  // 세로 화각(°). 16:9 창에서 가로 약 80°
+// 확대 · 축소(DEC-250) — 1 이 실제 크기다. 1 이 아니면 글자가 실제와 다르게 보이므로 앱이 '실제 크기 아님'을 반드시 표시한다
+export const ZOOM = { min: 0.6, max: 4, wheel: 0.0012, snap: 0.04 };
 const LOOK = { yaw: 90, pitch: 55, step: 0.25 }; // 둘러보기 한계(°)와 끌기 감도(°/px)
 // 장면 색 — 3D 그림 전용(도면 색은 display.css).
 const COLOR = { bg: 0xe9ecef, floor: 0xcfc9bf, wall: 0xe4e7eb, front: 0xd9dde2, ceil: 0xd8dbe0,
@@ -211,7 +213,7 @@ export function createSeatView(host) {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   } catch {
     host.innerHTML = '<div class="dcSeat3dNo">이 브라우저에서는 3D 를 그릴 수 없습니다(WebGL 꺼짐).</div>';
-    return { ok: false, update() {}, reset() {}, setPeople() {}, setScreen() {}, tilt() {}, getLook() { return null; }, onLook() {} };
+    return { ok: false, update() {}, reset() {}, setPeople() {}, setScreen() {}, tilt() {}, getLook() { return null; }, onLook() {}, getZoom() { return 1; }, onZoom() {}, resetZoom() {} };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
@@ -220,9 +222,9 @@ export function createSeatView(host) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 5, 6); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 200);
   const world = new THREE.Group(); scene.add(world);
-  let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', tone = 'dark', last = null, lookFn = null;
+  let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', tone = 'dark', last = null, lookFn = null, zoom = 1, zoomFn = null;
   // 지금 바라보는 방향(평면) — yaw: 화면 쪽(−z)이 0, 오른쪽(+x)으로 돌면 +(라디안) · hfov: 가로 화각(라디안). (DEC-235)
-  const getLook = () => (base ? { yaw: base.yaw + look.yaw * DEG, hfov: 2 * Math.atan(Math.tan(FOV / 2 * DEG) * camera.aspect) } : null);
+  const getLook = () => (base ? { yaw: base.yaw + look.yaw * DEG, hfov: 2 * Math.atan(Math.tan(FOV / 2 * DEG) * camera.aspect / zoom) } : null);
 
   const draw = () => {
     if (!base) return;
@@ -254,13 +256,42 @@ export function createSeatView(host) {
     if (!drag.touch) el.setPointerCapture(e.pointerId);
   });
   el.addEventListener('pointermove', e => {
-    if (!drag) return;
+    if (!drag || pinch) return;
     look.yaw = drag.yaw - (e.clientX - drag.x) * LOOK.step * (drag.touch ? 1.4 : 1);
     if (!drag.touch) look.pitch = drag.pitch + (e.clientY - drag.y) * LOOK.step;
     clampLook(); draw();
   });
   const end = () => { drag = null; };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+
+  // 확대 · 축소 — LED 설계 3D 뷰와 같은 조작: 휠 = 확대/축소, 두 번 누르기 = 실제 크기로 (DEC-250)
+  //   화각만 좁히고 넓힌다(camera.zoom). 자리 · 눈높이는 그대로다. 1 근처에서는 1 에 붙여 '실제 크기'로 돌아오기 쉽게 한다.
+  function setZoom(z) {
+    let v = Math.max(ZOOM.min, Math.min(ZOOM.max, Number(z) || 1));
+    if (Math.abs(v - 1) < ZOOM.snap) v = 1;
+    if (v === zoom) return;
+    zoom = v; camera.zoom = v; camera.updateProjectionMatrix(); draw(); zoomFn?.(zoom);
+  }
+  let wheelZ = 1;                                   // 붙이기 전의 값 — 휠을 조금씩 굴려도 1 근처를 빠져나갈 수 있게 따로 쌓는다
+  //   휠은 3D 칸을 감싼 상자에서 받는다 — 위에 겹친 작은 평면도 · 확대 표시 위에서 굴려도 페이지가 내려가지 않게 한다
+  (host.parentElement || el).addEventListener('wheel', e => {
+    if (!base) return;
+    e.preventDefault();
+    wheelZ = Math.max(ZOOM.min, Math.min(ZOOM.max, wheelZ * Math.exp(-e.deltaY * ZOOM.wheel)));
+    setZoom(wheelZ);
+  }, { passive: false });
+  el.addEventListener('dblclick', () => { wheelZ = 1; setZoom(1); });
+  // 손가락 둘 벌리기(핀치) — 두 손가락 사이 거리의 비율만큼 확대한다
+  const touches = new Map(); let pinch = null;
+  const gap = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size === 2) { pinch = { d: gap(), z: zoom }; drag = null; } });
+  el.addEventListener('pointermove', e => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size === 2 && pinch.d > 0) { wheelZ = Math.max(ZOOM.min, Math.min(ZOOM.max, pinch.z * gap() / pinch.d)); setZoom(wheelZ); }
+  });
+  const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift);
 
   function update(spec) {
     last = spec;
@@ -352,5 +383,6 @@ export function createSeatView(host) {
   // 고개를 위아래로 deg 만큼 돌린다(버튼용). 한계 ±55° 안에서만.
   function tilt(deg) { look.pitch += deg; clampLook(); draw(); }
 
-  return { ok: true, update, setPeople, setScreen, tilt, getLook, onLook(fn) { lookFn = fn; }, reset() { look = { yaw: 0, pitch: 0 }; draw(); } };
+  return { ok: true, update, setPeople, setScreen, tilt, getLook, onLook(fn) { lookFn = fn; }, reset() { look = { yaw: 0, pitch: 0 }; wheelZ = 1; setZoom(1); draw(); },
+    getZoom: () => zoom, onZoom(fn) { zoomFn = fn; }, resetZoom() { wheelZ = 1; setZoom(1); } };
 }
