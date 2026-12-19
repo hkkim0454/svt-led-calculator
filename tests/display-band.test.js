@@ -70,7 +70,9 @@ test('⑤ 색 — 새 색을 만들지 않고 이미 있는 색 이름표에 농
   const css = src('display.css');
   const a = css.indexOf('/* 읽힘 띠(DEC-231)'), block = css.slice(a, css.indexOf('.dvBandFrame{', a));
   assert.ok(a > 0); assert.doesNotMatch(block.slice(block.indexOf('*/')), /#[0-9A-Fa-f]{3,8}\b/, '띠에 따로 정한 색 값이 있다');
-  for (const v of ['--bdm2', '--warn', '--bdm3', '--danger', '--bdm4', '--panel-solid']) assert.ok(block.includes(`var(${v})`), v);
+  // DEC-255 틸 단색: 띠는 틸 진하기(--bdm2 · --bdm25 · --bdm-pale)와 회색(--bdm4)만 쓴다 — 노랑 · 빨강(--warn · --danger)은 빠졌다
+  for (const v of ['--bdm2', '--bdm25', '--bdm-pale', '--bdm4', '--panel-solid']) assert.ok(block.includes(`var(${v})`), v);
+  for (const v of ['--warn', '--danger']) assert.ok(!block.includes(`var(${v})`), v);
   for (const c of ['g1', 'g8', 'y1', 'y2', 'o1', 'o2', 'r1', 'r4', 'x1']) assert.ok(block.includes(`.dvBand.${c}`), c);
   // 초록 여덟 칸은 농도가 한 칸마다 내려간다(가까울수록 선명)
   const op = [...block.matchAll(/\.dvBand\.g(\d)\{fill-opacity:([\d.]+)\}/g)].map(m => Number(m[2]));

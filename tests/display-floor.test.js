@@ -63,14 +63,14 @@ test('④ 색 — 새 색을 만들지 않고 띠와 같은 색 이름표를 쓴
   const css = src('display.css');
   const a = css.indexOf('/* 바닥 읽힘 색(DEC-234)'), block = css.slice(a, css.indexOf('.dvGrid{', a));
   assert.ok(a > 0); assert.doesNotMatch(block.slice(block.indexOf('*/')), /#[0-9A-Fa-f]{3,8}\b/, '바닥에 따로 정한 색 값이 있다');
-  for (const v of ['--bdm2', '--warn', '--bdm3', '--danger', '--panel-solid']) assert.ok(block.includes(`var(${v})`), v);
+  for (const v of ['--bdm2', '--bdm25', '--bdm-pale', '--bdm4', '--panel-solid']) assert.ok(block.includes(`var(${v})`), v);   // DEC-255 틸 단색
   assert.ok(a > css.indexOf('.dvZone.view{fill:var(--dv-view)}'), '단계 색은 구역 색 뒤에 와야 이긴다');
   const floor = Object.fromEntries([...block.matchAll(/\.dvZone\[data-b="(\w+)"\]\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], Number(m[2])]));
   const band = Object.fromEntries([...css.matchAll(/\.dvBand\.(\w+)\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], Number(m[2])]));
   const order = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'y1', 'y2', 'o1', 'o2'];
   for (const k of order) { assert.ok(floor[k] > 0, k); assert.ok(floor[k] < band[k], `${k}: 바닥 ${floor[k]} 은 띠 ${band[k]} 보다 옅어야 한다`); }
   for (let i = 1; i < 8; i++) assert.ok(floor[order[i]] < floor[order[i - 1]], order[i]);        // 초록은 멀수록 옅다
-  for (let i = 9; i < 12; i++) assert.ok(floor[order[i]] > floor[order[i - 1]], order[i]);       // 주황은 멀수록 진하다
+  for (let i = 10; i < 12; i++) assert.ok(floor[order[i]] < floor[order[i - 1]], order[i]);      // DEC-255: 틸은 멀수록 옅다
   assert.match(block, /\.dvHatch\{pointer-events:none\}/);
   const html = src('display.html');
   assert.match(html, /<li><i class="c"><\/i>색 칸 = 편한 자리 · 권장 거리 안, 가운데 기준 45° 이내 · 색은 왼쪽 띠와 같은 읽힘 단계/);
@@ -123,5 +123,5 @@ test('⑦ 단계 그라데이션(DEC-252) — 같은 단계 색 안은 한 장�
   const fillOp = Object.fromEntries([...css.matchAll(/\.dvZone\[data-b="(\w+)"\]\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], m[2]]));
   const stopOp = Object.fromEntries([...css.matchAll(/\.dvStop\[data-b="(\w+)"\]\{stop-opacity:([\d.]+)\}/g)].map(m => [m[1], m[2]]));
   assert.deepEqual(stopOp, fillOp);
-  for (const v of ['--bdm2', '--warn', '--bdm3', '--danger']) assert.match(css, new RegExp(`\\.dvStop\\[data-b[^{]*\\]\\{stop-color:var\\(${v}\\)`));
+  for (const v of ['--bdm2', '--bdm25', '--bdm-pale', '--bdm4']) assert.match(css, new RegExp(`\\.dvStop\\[data-b[^{]*\\]\\{stop-color:var\\(${v}\\)`));   // DEC-255
 });

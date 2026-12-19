@@ -47,10 +47,11 @@
 /* ── 도면: 측면 · 전면 · 상단 보기 (DEC-208) ────────────────────────────────────────────────
    구역 면은 옅게, 선 · 글자는 LED 설계 탭의 글자색(--ink), 고른 자리만 포인트색. 구역 색 이름표는 여기 한 곳. */
 .dcPage{--dv-comfort:#A9E2C0;--dv-view:#D6F2E1;--dv-out:#F3EBD3;--dv-wall:var(--field-fill);--dv-line:var(--ink);
-  /* BDM 기준선 색(DEC-219) — ×4 최적 삼성 파랑 → ×5 권장 하늘색(DEC-254) → ×6 최대 적정 주황 → ×8 권장하지 않음 회색 */
-  --bdm2:#1428A0;--bdm25:#0A84C6;--bdm3:#D2470C;--bdm4:#7A808A}
+  /* BDM 색(DEC-255, 분석 대시보드형 틸 단색) — 바닥 · 띠는 청록 하나의 진하기(×4 진한 틸 → ×5 중간 틸 → ×6 옅은 틸),
+     범위 밖은 회색. 기준선 · 글자는 중립색이고 ×6 최대 적정 한계선만 주황(--bdm3)이다. */
+  --bdm2:#00695C;--bdm25:#26A69A;--bdm-pale:#80CBC4;--bdm3:#E07A00;--bdm4:#8A9097}
 @media (prefers-color-scheme: dark){
-  .dcPage{--dv-comfort:#1F6B45;--dv-view:#17432F;--dv-out:#4A4230;--bdm2:#7F9CFF;--bdm25:#6CCBFF;--bdm3:#FF9259;--bdm4:#A3A8B0}
+  .dcPage{--dv-comfort:#1F6B45;--dv-view:#17432F;--dv-out:#4A4230;--bdm2:#3FD1BE;--bdm25:#2A9D90;--bdm-pale:#1F6F67;--bdm3:#FFA040;--bdm4:#A3A8B0}
 }
 .dcViews{display:grid;gap:12px}
 .dcViews[hidden]{display:none}
@@ -77,16 +78,16 @@
 .dvZone[data-b]{fill:var(--bdm2)}
 .dvZone[data-b="g1"]{fill-opacity:.8}.dvZone[data-b="g2"]{fill-opacity:.72}.dvZone[data-b="g3"]{fill-opacity:.64}.dvZone[data-b="g4"]{fill-opacity:.56}
 .dvZone[data-b="g5"]{fill-opacity:.48}.dvZone[data-b="g6"]{fill-opacity:.4}.dvZone[data-b="g7"]{fill-opacity:.32}.dvZone[data-b="g8"]{fill-opacity:.24}
-.dvZone[data-b^="y"]{fill:var(--warn)}.dvZone[data-b="y1"]{fill-opacity:.24}.dvZone[data-b="y2"]{fill-opacity:.36}
-.dvZone[data-b^="o"]{fill:var(--bdm3)}.dvZone[data-b="o1"]{fill-opacity:.46}.dvZone[data-b="o2"]{fill-opacity:.56}
-.dvZone[data-b^="r"]{fill:var(--danger);fill-opacity:.56}
+.dvZone[data-b^="y"]{fill:var(--bdm25)}.dvZone[data-b="y1"]{fill-opacity:.36}.dvZone[data-b="y2"]{fill-opacity:.32}
+.dvZone[data-b^="o"]{fill:var(--bdm-pale)}.dvZone[data-b="o1"]{fill-opacity:.3}.dvZone[data-b="o2"]{fill-opacity:.26}
+.dvZone[data-b^="r"]{fill:var(--bdm4);fill-opacity:.3}
 /* 같은 단계 안을 잇는 그라데이션 멈춤점(DEC-252) — 위 칸 색 · 진하기와 같은 값 */
 .dvStop[data-b]{stop-color:var(--bdm2)}
 .dvStop[data-b="g1"]{stop-opacity:.8}.dvStop[data-b="g2"]{stop-opacity:.72}.dvStop[data-b="g3"]{stop-opacity:.64}.dvStop[data-b="g4"]{stop-opacity:.56}
 .dvStop[data-b="g5"]{stop-opacity:.48}.dvStop[data-b="g6"]{stop-opacity:.4}.dvStop[data-b="g7"]{stop-opacity:.32}.dvStop[data-b="g8"]{stop-opacity:.24}
-.dvStop[data-b^="y"]{stop-color:var(--warn)}.dvStop[data-b="y1"]{stop-opacity:.24}.dvStop[data-b="y2"]{stop-opacity:.36}
-.dvStop[data-b^="o"]{stop-color:var(--bdm3)}.dvStop[data-b="o1"]{stop-opacity:.46}.dvStop[data-b="o2"]{stop-opacity:.56}
-.dvStop[data-b^="r"]{stop-color:var(--danger);stop-opacity:.56}
+.dvStop[data-b^="y"]{stop-color:var(--bdm25)}.dvStop[data-b="y1"]{stop-opacity:.36}.dvStop[data-b="y2"]{stop-opacity:.32}
+.dvStop[data-b^="o"]{stop-color:var(--bdm-pale)}.dvStop[data-b="o1"]{stop-opacity:.3}.dvStop[data-b="o2"]{stop-opacity:.26}
+.dvStop[data-b^="r"]{stop-color:var(--bdm4);stop-opacity:.3}
 .dvHatch{pointer-events:none}
 .dvHatchWash{fill:var(--panel-solid);fill-opacity:.5}
 .dvHatchLine{fill:var(--panel-solid);fill-opacity:.9}
@@ -103,11 +104,12 @@
 .dvDimLine.key{stroke:var(--dv-line);stroke-width:1.8}
 .dvDim{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
 /* BDM 기준선(DEC-216) — 화면 세로 × 4 · 5 · 6 · 8. × 6(판정 기준과 같은 선)만 굵게 */
-.dvBdm{stroke:var(--bdm-c,var(--dv-line));stroke-width:2;stroke-dasharray:8 4}
-.dvBdm.key{stroke-width:2.6}
-.dvBdmLbl{font-size:10.5px;font-weight:800;fill:var(--bdm-c,var(--ink));font-variant-numeric:tabular-nums;
+/* 분석 대시보드형(DEC-255): 선 · 글자는 중립색(색은 데이터에만), ×6 한계선만 주황 실선 */
+.dvBdm{stroke:var(--ink-2);stroke-width:1.3;stroke-dasharray:6 4;opacity:.8}
+.dvBdm.key{stroke:var(--bdm3);stroke-width:2.4;stroke-dasharray:none;opacity:1}
+.dvBdmLbl{font-size:10.5px;font-weight:800;fill:var(--ink);font-variant-numeric:tabular-nums;
   paint-order:stroke;stroke:var(--panel-solid);stroke-width:3px;stroke-linejoin:round}
-.dvBdmDim{font-size:11px;font-weight:700;fill:var(--bdm-c,var(--ink));font-variant-numeric:tabular-nums}
+.dvBdmDim{font-size:11px;font-weight:700;fill:var(--ink);font-variant-numeric:tabular-nums}
 .dvBdmDim.key{font-weight:800}
 /* 읽힘 띠(DEC-231) — 상단 보기 세로축. 초록(가까움 · 작은 글자도 읽힘)에서 한 칸(×0.5)마다 옅어지고,
    ×4 부터 주황 · ×5 부터 짙은 주황 · ×6 부터 빨강 · ×8 밖은 회색이다. 등급 경계는 BDM 기준선과 같다.
@@ -117,10 +119,10 @@
 .dvBand{fill:var(--bdm2);stroke:var(--panel-solid);stroke-width:.6}
 .dvBand.g1{fill-opacity:1}.dvBand.g2{fill-opacity:.9}.dvBand.g3{fill-opacity:.8}.dvBand.g4{fill-opacity:.7}
 .dvBand.g5{fill-opacity:.6}.dvBand.g6{fill-opacity:.5}.dvBand.g7{fill-opacity:.4}.dvBand.g8{fill-opacity:.3}
-.dvBand.y1,.dvBand.y2{fill:var(--warn)}.dvBand.y1{fill-opacity:.4}.dvBand.y2{fill-opacity:.65}
-.dvBand.o1,.dvBand.o2{fill:var(--bdm3)}.dvBand.o1{fill-opacity:.8}.dvBand.o2{fill-opacity:1}
-.dvBand.r1,.dvBand.r2,.dvBand.r3,.dvBand.r4{fill:var(--danger)}
-.dvBand.r1{fill-opacity:.7}.dvBand.r2{fill-opacity:.8}.dvBand.r3{fill-opacity:.9}.dvBand.r4{fill-opacity:1}
+.dvBand.y1,.dvBand.y2{fill:var(--bdm25)}.dvBand.y1{fill-opacity:.9}.dvBand.y2{fill-opacity:.75}
+.dvBand.o1,.dvBand.o2{fill:var(--bdm-pale)}.dvBand.o1{fill-opacity:.9}.dvBand.o2{fill-opacity:.7}
+.dvBand.r1,.dvBand.r2,.dvBand.r3,.dvBand.r4{fill:var(--bdm4)}
+.dvBand.r1{fill-opacity:.35}.dvBand.r2{fill-opacity:.4}.dvBand.r3{fill-opacity:.45}.dvBand.r4{fill-opacity:.5}
 .dvBand.x1{fill:var(--bdm4)}
 .dvBandFrame{fill:none;stroke:var(--dv-line);stroke-width:.8}
 .dvBandTick{stroke:var(--dv-line);stroke-width:1;stroke-dasharray:2 3;opacity:.5}
@@ -209,14 +211,16 @@
 .dcBdm thead th{font-size:11px;color:var(--muted);font-weight:700}
 .dcBdm tr.key th,.dcBdm tr.key td{font-weight:800}
 .dcBdm tr.out th,.dcBdm tr.out td{color:var(--muted)}
-.dcBdm tbody th{color:var(--bdm-c,var(--ink))}
-.dcBdmSw{display:inline-block;width:14px;height:0;margin-right:6px;vertical-align:middle;border-top:3px dashed var(--bdm-c,var(--dv-line))}
+.dcBdm tbody th{color:var(--ink)}
+.dcBdmSw{display:inline-block;width:14px;height:0;margin-right:6px;vertical-align:middle;border-top:2px dashed var(--ink-2)}
+tr.bdm3 .dcBdmSw{border-top:3px solid var(--bdm3)}
 .dcBdm tr.seat th,.dcBdm tr.seat td{background:var(--panel)}
 .dcEnd{display:block;margin-top:2px;font-weight:700;color:var(--ink)}
 .dcEnd.warn{color:var(--vp-cond-ink)}
 .dcEnd.out{color:var(--vp-no-ink)}
 .dcBdmNote{font-size:11.5px;color:var(--muted);line-height:1.5}
-.dcLegend i.bdm{height:0;border:0;border-top:2.4px dashed var(--bdm-c,var(--dv-line));border-radius:0}
+.dcLegend i.bdm{height:0;border:0;border-top:2px dashed var(--ink-2);border-radius:0}
+.dcLegend i.bdm.bdm3{border-top:2.6px solid var(--bdm3)}
 .dcLegend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12px;color:var(--ink-2);line-height:1.45}
 .dcLegend li{display:flex;gap:8px;align-items:center}
 .dcLegend i{flex:none;width:18px;height:12px;border-radius:3px;border:1px solid var(--line);box-sizing:border-box}
