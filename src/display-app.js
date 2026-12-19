@@ -3,9 +3,10 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=553';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=553';
-import { createSeatView } from './display-3d.js?v=553';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=554';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=554';
+import { createSeatView } from './display-3d.js?v=554';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=554';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -15,6 +16,7 @@ const fmt = (n, d = 0) => Number(n).toLocaleString('ko-KR', { maximumFractionDig
 const m2 = mm => fmt(mm / 1000, 2);
 
 const STATE_KEY = 'svtled_display_v1';     // 이 탭의 입력값(새로 고쳐도 남게)
+const LED_SEATS_KEY = 'svtdc_led_seats_v1'; // '공간 가져오기'를 누른 때의 LED 설계 좌석 배치 값 — 이 탭이 따로 보관한다(DEC-259)
 const LED_LAST_KEY = 'svtled_last_v1';     // LED 설계의 마지막 상태 — **읽기만** 한다
 const LED_SCREEN_KEY = 'svtled_last_screen_v1';   // LED 설계가 적어 둔 '지금 구성한 화면' 요약 — **읽기만** 한다(DEC-211)
 const SUMMARY_KEY = 'svtled_display_summary_v1';   // 기술 근거 탭이 그림에 쓰는 '지금 화면 · 좌석' 요약(DEC-241) — 이 탭이 쓰고 기술 근거는 읽기만 한다
@@ -24,6 +26,7 @@ const FIELDS = ['dcRoomW', 'dcRoomD', 'dcCeiling', 'dcNear', 'dcFar', 'dcEye', '
 const STANDALONE = SIGNAGE_MODELS.filter(m => m.category === 'standalone_signage'
   && m.physical.widthMm != null && m.physical.heightMm != null);
 let applied = null;                         // LED 설계에서 가져온 화면 { kind, name, cols, rows, w, h } — 크기를 손으로 바꾸면 이름표만 사라진다
+let ledSeats = null;                        // 가져온 LED 설계 좌석(의자 · 테이블). '좌석 배치'가 'LED 설계와 같게'일 때만 쓴다(DEC-259)
 let pick = null;                            // 상단 보기에서 고른 자리 { x, d } (mm). 저장하지 않는다.
 /**
  * 사이니지 한 대의 픽셀 간격(mm) — 바깥 크기(베젤 포함)가 아니라, 화면 대각과 해상도의 화면비로 구한 유효 화면 세로 ÷ 세로 해상도.
@@ -142,7 +145,9 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, layout, nearLimi
   if (scr.w > roomW) notes.push(`화면 가로(${m2(scr.w)} m)가 방 가로(${m2(roomW)} m)보다 넓습니다.`);
   note.hidden = !notes.length; note.textContent = notes.join(' ');
   if (pick && (Math.abs(pick.x) > roomW / 2 || pick.d > roomD)) pick = null;      // 방이 줄어 자리가 밖으로 나가면 지운다
-  const p = { roomW, roomD, ceiling, screenW: scr.w, screenH: scr.h, bottom, near, far, eye, seatSpan, layout, pick, nearLimit };
+  if (layout === 'led' && !ledSeats) notes.push("가져온 좌석이 없어 일자형 회의실로 그렸습니다. 'LED 설계에서 공간 가져오기'를 누르면 LED 설계의 좌석이 그대로 들어옵니다.");
+  note.hidden = !notes.length; note.textContent = notes.join(' ');
+  const p = { roomW, roomD, ceiling, screenW: scr.w, screenH: scr.h, bottom, near, far, eye, seatSpan, layout, pick, nearLimit, ledSeats };
   $('#dcViews').hidden = false;
   $('#dcSide').innerHTML = sideViewSvg(p);
   $('#dcFront').innerHTML = frontViewSvg(p);
@@ -241,9 +246,23 @@ function importFromLed() {
   if (Number(s.baseHeight) >= 0) $('#dcBottom').value = String(Math.round(Number(s.baseHeight)));
   // 좌석 배치도 LED 설계의 용도에 맞춘다(DEC-248) — 회의실이면 테이블 모양까지, 그 밖(강의실 · 강당 등)은 교육장
   if (typeof s.roomType === 'string') $('#dcLayout').value = s.roomType === 'meeting' ? (s.roomOpts?.tableShape === 'v' ? 'meetingV' : 'meeting') : 'class';
-  const hasD = Number(s.spaceD) > 0;                       // LED 설계에서 깊이를 비워 두었으면(자동) 지금 값을 그대로 둔다
+  let hasD = Number(s.spaceD) > 0;                         // LED 설계에서 깊이를 비워 두었으면(자동) 지금 값을 그대로 둔다
   if (hasD) $('#dcRoomD').value = String(Number(s.spaceD) / 1000);
-  note.textContent = `가져왔습니다: 가로 ${m2(s.spaceW)} m${hasD ? ` · 깊이 ${m2(s.spaceD)} m` : ''} · 천장 ${m2(s.spaceH)} m · 하단 ${fmt(s.baseHeight || 0)} mm`;
+  // 회의실 계열 · 강의실이면 좌석을 LED 설계 그대로 가져온다(DEC-259) — 누른 때의 값을 보관하고, 방 깊이와 시청 범위도 실제 좌석에 맞춘다
+  const snap = ledSeatSnapshot(s);
+  ledSeats = snap ? ledSeatLayout(snap) : null;
+  try { localStorage.setItem(LED_SEATS_KEY, JSON.stringify(ledSeats ? snap : null)); } catch { /* 비공개 창 */ }
+  let seatNote = '';
+  if (ledSeats) {
+    const cm = v => String(Math.round(v / 10) / 100);
+    $('#dcLayout').value = 'led'; pick = null;
+    $('#dcRoomD').value = cm(ledSeats.roomD); hasD = true; s = { ...s, spaceD: ledSeats.roomD };
+    $('#dcNear').value = cm(ledSeats.near); $('#dcFar').value = cm(ledSeats.far); $('#dcSeatSpan').value = cm(ledSeats.span);
+    seatNote = ` · 좌석 ${ledSeats.chairs.length}개를 LED 설계 그대로 가져와 시청 범위를 ${cm(ledSeats.near)}~${cm(ledSeats.far)} m, 좌석 폭을 ${cm(ledSeats.span)} m 로 맞췄습니다`;
+  } else if (typeof s.roomType === 'string' && s.roomType !== 'meeting' && s.roomType !== 'classroom') {
+    seatNote = ' · 이 용도의 좌석은 아직 그대로 가져오지 못해 교육장 배치로 그립니다';
+  }
+  note.textContent = `가져왔습니다: 가로 ${m2(s.spaceW)} m${hasD ? ` · 깊이 ${m2(s.spaceD)} m` : ''} · 천장 ${m2(s.spaceH)} m · 하단 ${fmt(s.baseHeight || 0)} mm${seatNote}`;
   // 공간을 가져오면 LED 설계에서 구성한 화면도 함께 적용한다(DEC-236, 오너 지시 '같이 연동되게').
   //   저장된 화면이 없으면 공간만 가져오고 02 칸은 건드리지 않는다. 화면만 따로 적용하는 버튼은 그대로 있다.
   if (hasLedScreen()) { applyLedScreen(); note.textContent += ' · 구성한 화면도 함께 적용했습니다'; return; }
@@ -295,6 +314,7 @@ $('#dcModel').innerHTML = STANDALONE.map(m =>
   `<option value="${esc(m.modelCode)}">${esc(m.model)} · ${inchOf(m)}인치</option>`).join('');
 $('#dcModel').value = (STANDALONE.find(m => inchOf(m) === 65) || STANDALONE[0])?.modelCode || '';
 restoreState();
+try { ledSeats = ledSeatLayout(JSON.parse(localStorage.getItem(LED_SEATS_KEY) || 'null')); } catch { ledSeats = null; }
 // 좌석 배치를 바꾸면 고른 자리는 지운다 — 그 자리에 의자가 없을 수 있다(DEC-248)
 $('#dcLayout').addEventListener('change', () => { pick = null; });
 // 'change' 는 칸에서 포커스가 빠질 때 다시 온다. 값이 마지막으로 그린 때와 같으면 다시 그리지 않는다 —

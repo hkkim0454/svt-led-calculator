@@ -132,7 +132,8 @@ test('⑦ 새 페이지 — 화면 버전이 LED 설계와 같고, 스크립트�
 test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계의 저장값은 읽기만 한다', () => {
   const app = read('../src/display-app.js'), calc = read('../src/display-calc.js');
   const imports = [...app.matchAll(/from '\.\/([a-z0-9-]+)\.js/g)].map(m => m[1]);
-  assert.deepEqual(imports.sort(), ['display-3d', 'display-calc', 'display-views', 'signage-data']);   // 도면 모듈(DEC-208) · 자리 3D(DEC-221)
+  // 도면 모듈(DEC-208) · 자리 3D(DEC-221) · LED 설계 좌석 가져오기(DEC-259 — 좌석 '배치 계산'만 같은 함수를 쓴다. 3D · 화면 코드는 여전히 불러오지 않는다)
+  assert.deepEqual(imports.sort(), ['display-3d', 'display-calc', 'display-led-seats', 'display-views', 'signage-data']);
   // 자리 3D 는 저장소 안의 Three.js 만 불러온다 — LED 설계 탭의 3D(render3d-gl · 가구 · 공간 디자인)를 쓰지 않는다
   const d3 = read('../src/display-3d.js');
   assert.deepEqual([...d3.matchAll(/^import .* from '([^']+)';$/gm)].map(m => m[1]), ['./vendor/three/three.module.min.js']);
@@ -142,7 +143,8 @@ test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계
   assert.match(app, /const LED_LAST_KEY = 'svtled_last_v1';/);
   assert.doesNotMatch(app, /setItem\(LED_LAST_KEY/);
   // 쓰는 곳은 이 탭의 상태와, 기술 근거 탭이 그림에 쓰는 이 탭의 화면 · 좌석 요약 두 곳이다(DEC-241). LED 설계의 키에는 쓰지 않는다.
-  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 2, '쓰는 곳은 이 탭의 상태 · 요약 두 곳');
+  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 3, '쓰는 곳은 이 탭의 상태 · 요약 · 가져온 좌석(DEC-259) 세 곳');
+  assert.match(app, /localStorage\.setItem\(LED_SEATS_KEY,/);
   assert.match(app, /localStorage\.setItem\(STATE_KEY,/);
   assert.match(app, /localStorage\.setItem\(SUMMARY_KEY,/);
   assert.match(app, /const SUMMARY_KEY = 'svtled_display_summary_v1'/);
@@ -167,7 +169,7 @@ test('⑨ LED 설계에서 구성한 화면 적용 — LED 설계가 적어 둔 
   assert.match(app, /const LED_SCREEN_KEY = 'svtled_last_screen_v1';/);
   assert.match(led, /const LAST_SCREEN_KEY = 'svtled_last_screen_v1';/);
   assert.doesNotMatch(app, /setItem\(LED_SCREEN_KEY|removeItem\(/);
-  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 2);   // 이 탭의 상태 · 요약(DEC-241)
+  assert.equal([...app.matchAll(/localStorage\.setItem\(/g)].length, 3);   // 이 탭의 상태 · 요약(DEC-241) · 가져온 좌석(DEC-259)
   // 적용: 종류를 LED 로, 실제 설치 크기를 0.1mm 까지 그대로, 하단 높이도 함께
   const ap = app.slice(app.indexOf('function applyLedScreen()'), app.indexOf("$('#dcModel').innerHTML"));
   assert.match(ap, /\$\('#dcKind'\)\.value = 'led';/);
