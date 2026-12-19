@@ -77,7 +77,7 @@ function screenCanvas(spec, tone = 'dark', maxW = 2048) {
     return (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 72;
   };
   const koH = glyphH('한', 500), enH = glyphH('H', 500);
-  const rows = [...spec.samples].reverse();        // 2% → 4%
+  const rows = [...spec.samples].sort((a, b) => b.eh - a.eh);   // 4% → 2% — 큰 글자가 위(뒷줄에서 앞사람 머리에 덜 가려진다, DEC-243)
   const groups = ratio > 3 ? [rows.slice(0, 2), rows.slice(2)] : [rows];
   const areaR = visW ? visX - 5 * u : W - pad, gap = 5 * t;
   const colW = (areaR - pad - gap * (groups.length - 1)) / groups.length;
@@ -105,7 +105,8 @@ function screenCanvas(spec, tone = 'dark', maxW = 2048) {
   });
   // 오른쪽 그림 — 글자 크기별로 읽히는 최대 거리
   if (visW && dark) {                              // 화면을 가운데 둔 거리 호
-    const cx = visX + visW / 2, cy = 80 * u, maxR = Math.min(visW / 2, 48 * u), top = Math.max(...rows.map(s => s.eh));
+    // 그림은 화면 위쪽 절반에 둔다 — 뒷줄에서는 화면 아래쪽이 앞사람 머리에 가려지기 때문이다(DEC-243)
+    const cx = visX + visW / 2, cy = 56 * u, maxR = Math.min(visW / 2, 31 * u), top = Math.max(...rows.map(s => s.eh));
     const glow = g.createRadialGradient(cx, cy, 0, cx, cy, maxR * 1.25);
     glow.addColorStop(0, 'rgba(76,151,255,.34)'); glow.addColorStop(1, 'rgba(76,151,255,0)');
     g.fillStyle = glow; g.fillRect(0, 0, W, H);
@@ -119,13 +120,13 @@ function screenCanvas(spec, tone = 'dark', maxW = 2048) {
       g.fillStyle = color; g.fillText(text, cx, cy - r + 0.7 * u);
     }
     g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(cx - maxR * 0.22, cy - 0.5 * u, maxR * 0.44, u, 0.5 * u); g.fill();
-    font(600, 1.9 * u); g.fillStyle = T.sub; g.fillText('글자 크기별로 읽히는 최대 거리', cx, 86.2 * u);
+    font(600, 1.9 * u); g.fillStyle = T.sub; g.fillText('글자 크기별로 읽히는 최대 거리', cx, 61.6 * u);
     g.textAlign = 'left';
   } else if (visW) {                               // 거리 막대
     const top = Math.max(...rows.map(s => s.eh));
     font(700, 2.2 * u); g.fillStyle = T.ink; g.fillText('읽히는 최대 거리', visX, 27.8 * u);
     rows.forEach((s, i) => {
-      const y = (33 + i * 11.5) * u;
+      const y = (32 + i * 8.6) * u;
       font(700, 2.0 * u); g.fillStyle = T.sub; g.fillText(`${s.eh}% · BDM ×${s.eh * 2}`, visX, y + 1.4 * u);
       g.fillStyle = 'rgba(20,24,30,.07)'; g.fillRect(visX, y + 2.8 * u, visW, 3.6 * u);
       g.fillStyle = T.label[s.id] || T.sub; g.fillRect(visX, y + 2.8 * u, visW * s.eh / top, 3.6 * u);
