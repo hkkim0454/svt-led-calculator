@@ -93,7 +93,7 @@ test('⑦ 도면 · 3D — 가져온 좌석 그대로 그리고, 처음 자리�
 });
 
 test('⑧ 가져온 좌석이 없으면 일자형 회의실로 그린다. 기존 세 배치는 그대로', () => {
-  assert.deepEqual(SEAT_LAYOUTS, ['meeting', 'meetingV', 'class']);
+  assert.deepEqual(SEAT_LAYOUTS, ['meeting', 'meetingV', 'meetingU', 'class']);   // U자형 추가(DEC-262)
   assert.equal(layoutOf({ layout: 'led' }), 'meeting');
   assert.equal(layoutOf({ layout: 'led', ledSeats: { chairs: [] } }), 'meeting');
   for (const l of SEAT_LAYOUTS) assert.equal(layoutOf({ layout: l, ledSeats: { chairs: [{ x: 0, z: 1, face: 0 }] } }), l);
