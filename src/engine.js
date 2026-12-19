@@ -2,6 +2,9 @@
 // No DOM, no side effects. Importable from both browser (ESM) and Node (--test).
 // All formulas verified against Samsung official configurator (MP012F, 2026-07-23).
 
+// 기구 키트 자료(품번 · 선택표)만 읽는다. 모델 목록(MODELS)은 쓰지 않는다(DEC-260).
+import { MECH_KITS, POWER_GROUP } from './models.js?v=555';
+
 export const WATT_TO_BTU = 3.412142;   // W -> BTU/hr
 export const MM_PER_INCH = 25.4;
 export const RATIO_169 = 16 / 9;
@@ -41,6 +44,7 @@ export const DEFAULTS = Object.freeze({
 });
 
 // 예비 캐비닛 비율(시리즈별, 올림): IFR·IEA·MMF 5% · MPF 7% (오너 지침 2026-08-19, IFR/IEA 5%로 재조정).
+//   MPF 는 64대까지 삼성 고정 표(SPARE_TIERS)를 쓰고 65대부터 이 비율을 쓴다(DEC-260).
 export const SPARE_RATES = Object.freeze({ IF: 0.05, IFM: 0.05, IE: 0.05, MM: 0.05, MP: 0.07 });
 
 // LED 구조틀 여백(좌우상하 각 변, mm): IFR·IFR-M·IEA 30mm · MMF·MPF 50mm (오너 확인 2026-09-10).
@@ -60,9 +64,18 @@ export function spareRateForSeries(series) {
  */
 export function spareCount(series, total, opts = {}) {
   if (!(total > 0)) return 0;
+  // 사용자 지정 비율이 없고 시리즈에 삼성 고정 표가 있으면, 표 범위 안에서는 표 값을 쓴다(DEC-260).
+  const tiers = opts.spareRate == null ? SPARE_TIERS[series] : null;
+  if (tiers && total < tiers.upTo) return tiers.steps.filter(([min]) => total >= min).pop()[1];
   const rate = opts.spareRate ?? spareRateForSeries(series);
   return Math.ceil(total * rate - 1e-9);
 }
+
+// 예비 캐비닛 고정 표 — 삼성 configurator 값(MPF, 오너 결정 2026-12-19 · DEC-260).
+//   [최소 대수, 예비 대수]. upTo(65대) 이상은 시리즈 비율(MPF 7%)을 올림한다. 삼성 240가지 배열과 일치.
+export const SPARE_TIERS = Object.freeze({
+  MP: { upTo: 65, steps: [[1, 1], [10, 2], [26, 3], [37, 4], [50, 5]] },
+});
 
 /** Resolution per cabinet: explicit if provided, else derived from size / pitch. */
 export function cabinetResolution(model) {
@@ -355,6 +368,7 @@ export function computeConfig(model, spaceW, spaceH, opts = {}) {
 
   return {
     cols, rows, fits, total, spares, totalWithSpares,
+    kits: fits ? mechanicalKits(model, cols, rows) : null,   // 기구 키트(DEC-260)
     actualW, actualH, areaM2, diagIn, bdm25M, bdm30M,
     resW, resH, pixels,
     res169W, res169H, is169, diag169In,
@@ -506,8 +520,52 @@ export function bom(model, total, opts = {}) {
     totalCabinets: total + spares,
     sbox: model.sbox ?? null,
     sboxQty,
-    jitQty: null,    // TODO(SPEC:BOM): define Jig count rule
+    jitQty: (opts.cols > 0 && opts.rows > 0) ? (mechanicalKits(model, opts.cols, opts.rows)?.jig?.qty ?? null) : null,
   };
+}
+
+/**
+ * 기구 키트(Frame Kit · Deco Kit · 설치 지그 · 전원선 키트) — 삼성 LED configurator 규칙(DEC-260).
+ *   자료(품번 · 선택표 · 데코 표)는 models.js 의 MECH_KITS · POWER_GROUP 에 있다. 규칙이 확인되지 않은
+ *   시리즈는 null 을 돌려준다(가짜 수치 금지). 항목별로도 확인되지 않은 것은 null 이다.
+ *   반환: { frame: [{part, qty}]|null, deco: [{part, qty}], jig: {part, qty}|null,
+ *          powerCord: {part, qty110, qty220}|null }
+ */
+export function mechanicalKits(model, cols, rows) {
+  const k = MECH_KITS[model?.series];
+  const c = Math.floor(cols), r = Math.floor(rows);
+  if (!k || !(c > 0) || !(r > 0)) return null;
+  const add = (list, part, qty) => {
+    if (!(qty > 0)) return;
+    const hit = list.find(x => x.part === part);
+    if (hit) hit.qty += qty; else list.push({ part, qty });
+  };
+  // 프레임 키트: 고른 크기 n 으로 세로를 n 칸씩 덮고(가로는 n 칸마다 1개), 남은 세로 칸은 그 크기 키트로 한 줄 덮는다.
+  let frame = null;
+  const n = Number(k.frameChoice[r - 1]?.[c - 1]);
+  if (n > 0) {
+    frame = [];
+    const q = Math.floor(r / n), rem = r % n;
+    add(frame, `VG-LFF${n}${n}${k.frameSuffix}`, q * Math.ceil(c / n));
+    if (rem) add(frame, `VG-LFF${rem}${rem}${k.frameSuffix}`, Math.ceil(c / rem));
+  }
+  // 데코 키트: 표 범위(std) 안은 표 그대로, 넘는 1칸마다 연장 부품 1개.
+  const std = k.decoStd;
+  let tc = c, tr = r, ext = 0;
+  if (c > std && r > std) { tc = std; tr = std; ext = Math.max(c, r) - std; }
+  else if (c > std) { tc = std; ext = c - std; }
+  else if (r > std) { tr = std; ext = r - std; }
+  const deco = [];
+  for (const [size, qty] of k.decoTable[tc][tr]) add(deco, size === 'E' ? k.decoExt : `VG-LFF${size}${size}${k.decoSuffix}`, qty);
+  add(deco, k.decoExt, ext);
+  const jig = k.jig ? { part: k.jig.part, qty: Math.ceil((c * r) / k.jig.perCabinets) } : null;
+  const pg = POWER_GROUP[model.id];
+  const powerCord = pg ? {
+    part: 'VG-WR00PKIT',
+    qty110: Math.ceil(Math.ceil((c * r) / pg.v110) / 6),
+    qty220: Math.ceil(Math.ceil((c * r) / pg.v220) / 5),
+  } : null;
+  return { frame, deco, jig, powerCord };
 }
 
 // LED 가로 위치 — 앞벽 위에서 LED 를 좌우로 옮긴다(오너 요청 2026-10-19).
