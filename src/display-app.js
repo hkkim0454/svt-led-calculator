@@ -3,10 +3,10 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=559';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=559';
-import { createSeatView } from './display-3d.js?v=559';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=559';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=560';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=560';
+import { createSeatView } from './display-3d.js?v=560';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=560';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -51,7 +51,7 @@ function currentScreen() {
     if (!m) return null;
     const r = m.display?.resolution;
     return { w: m.physical.widthMm, h: m.physical.heightMm, inch: inchOf(m), kindLabel: '삼성 사이니지',
-      title: `${m.model} · ${inchOf(m)}인치`, res: r?.width ? `${fmt(r.width)} × ${fmt(r.height)}` : null,
+      title: `${inchOf(m)}인치`, res: r?.width ? `${fmt(r.width)} × ${fmt(r.height)}` : null,
       pixelKind: 'lcd', pixelMm: signagePixelMm(m), resLabel: r?.label || null };
   }
   if (kind === 'inch') {
@@ -63,7 +63,8 @@ function currentScreen() {
   }
   const w = num($('#dcLedW').value), h = num($('#dcLedH').value);
   if (!(w > 0 && h > 0)) return null;
-  const led = { pixelKind: 'led', pixelMm: num($('#dcLedPitch').value), resLabel: null };
+  // 피치는 손으로 넣지 않는다 — 'LED 설계에서 구성한 화면 적용'으로 가져온 값만 쓰고, 없으면 그 판정을 하지 않는다(DEC-266)
+  const led = { pixelKind: 'led', pixelMm: Number(applied?.pitch) > 0 ? Number(applied.pitch) : null, resLabel: null };
   // LED 설계에서 가져온 사이니지 비디오월은 LCD 다 — 피치 칸이 아니라 패널의 픽셀 간격으로 판정한다(DEC-227).
   const lcdWall = a => (a && a.kind === 'signage' && a.pixelMm > 0) ? { pixelKind: 'lcd', pixelMm: a.pixelMm, resLabel: a.resLabel || null } : led;
   const a = (applied && applied.w === w && applied.h === h) ? applied : null;   // 가져온 크기 그대로일 때만 이름을 보인다
@@ -79,6 +80,11 @@ function render() {
   for (const [id, kind] of [['#dcKindSignage', 'signage'], ['#dcKindInch', 'inch'], ['#dcKindLed', 'led']]) {
     $(id).hidden = $('#dcKind').value !== kind;
   }
+  // 피치 안내(DEC-266) — 칸 대신 글자 한 줄. 가져온 값이 있으면 그 값을, 없으면 판정하지 않는다는 사실을 적는다
+  $('#dcPitchNote').textContent = Number(applied?.pitch) > 0
+    ? `피치 ${applied.pitch} mm — LED 설계에서 가져온 값으로 '가장 가까운 자리'를 판정합니다(피치 × 3 m).`
+    : applied?.kind === 'signage' ? "LED 설계에서 가져온 사이니지 화면입니다. '가장 가까운 자리'는 패널의 픽셀 간격으로 판정합니다."
+    : "피치 정보가 없어 '가장 가까운 자리에서 픽셀이 보이는지'는 판정하지 않습니다. 'LED 설계에서 구성한 화면 적용'을 누르면 피치가 함께 들어옵니다.";
   const roomW = num($('#dcRoomW').value) * 1000;
   const spanIn = $('#dcSeatSpan').value.trim();
   // 좌석 배치(DEC-248) — 회의실 일자형은 테이블 양옆에 앉으므로, 좌석 폭을 비웠을 때의 자동값이 테이블 기준이다
@@ -106,7 +112,7 @@ function render() {
     $('#dcViews').hidden = true;
     return;
   }
-  const nearLimit = res.values.nearLimit;
+  const nearKnown = res.values.nearLimit != null, nearLimit = nearKnown ? res.values.nearLimit : NEAR_UNKNOWN_MM;
   renderViews({ scr, roomW, near, far, bottom, seatSpan, layout, nearLimit, ceiling: num($('#dcCeiling').value) * 1000, eye: num($('#dcEye').value) * 1000 });
   try {
     localStorage.setItem(SUMMARY_KEY, JSON.stringify({
@@ -115,11 +121,11 @@ function render() {
     }));
   } catch { /* 비공개 창 */ }
   err.hidden = true;
-  score.textContent = `${res.checks.length}가지 중 ${res.passed}가지 충족`;
-  score.classList.toggle('ok', res.passed === res.checks.length);
-  score.classList.toggle('warn', res.passed !== res.checks.length);
-  list.innerHTML = res.checks.map(c => `<li class="dcCheck ${c.pass ? 'ok' : 'warn'}" data-check="${c.id}">`
-    + `<span class="dcPill">${c.pass ? '충족' : '확인 필요'}</span>`
+  score.textContent = `${res.total}가지 중 ${res.passed}가지 충족`;
+  score.classList.toggle('ok', res.passed === res.total);
+  score.classList.toggle('warn', res.passed !== res.total);
+  list.innerHTML = res.checks.map(c => `<li class="dcCheck ${c.skipped ? 'skip' : c.pass ? 'ok' : 'warn'}" data-check="${c.id}">`
+    + `<span class="dcPill">${c.skipped ? '판정 안 함' : c.pass ? '충족' : '확인 필요'}</span>`
     + `<span class="dcCheckTxt"><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></span></li>`).join('');
 
   const top = res.values.top, rg = viewRanges({ screenH: scr.h, near, far, roomW, nearLimit });
@@ -128,11 +134,11 @@ function render() {
     metric('화면 크기', `${m2(scr.w)} × ${m2(scr.h)}`, 'm', true)
     + metric('대각', scr.inch != null ? fmt(scr.inch, 1) : '—', '인치')
     + metric('화면 위끝', m2(top), 'm')
-    + metric('권장 자리', `${m2(rg.recNear)} ~ ${m2(rg.recFar)}`, 'm');
+    + metric('권장 자리', nearKnown ? `${m2(rg.recNear)} ~ ${m2(rg.recFar)}` : `~ ${m2(rg.recFar)}`, 'm');
   const lines = [
     `${esc(scr.kindLabel)} ${esc(scr.title)} · 가로 ${m2(scr.w)} × 세로 ${m2(scr.h)} m${scr.res ? ` · ${esc(scr.res)}` : ''}`,
     `설치 높이: 하단 ${m2(bottom)} m · 상단 ${m2(top)} m`,
-    `권장 자리: 화면에서 ${m2(rg.recNear)} ~ ${m2(rg.recFar)} m · 맨 앞 ${m2(near)} m · 맨 뒤 ${m2(far)} m`,
+    `권장 자리: 화면에서 ${nearKnown ? `${m2(rg.recNear)} ~ ${m2(rg.recFar)} m` : `${m2(rg.recFar)} m 까지(가까운 쪽 한계는 피치 정보가 없어 정하지 않음)`} · 맨 앞 ${m2(near)} m · 맨 뒤 ${m2(far)} m`,
     `좌우 폭(편한 45° / 볼 수 있는 60°): 맨 앞 ±${m2(rg.front.comfort)} / ±${m2(rg.front.view)} m · 맨 뒤 ±${m2(rg.back.comfort)} / ±${m2(rg.back.view)} m`,
   ];
   $('#dcSummary').innerHTML = lines.map((t, i) => `<li><i>(${i + 1})</i><span>${t}</span></li>`).join('');
@@ -223,13 +229,15 @@ function restoreState() {
     const a = s._applied;
     if (a && typeof a.name === 'string' && Number(a.w) > 0 && Number(a.h) > 0) {
       applied = { kind: a.kind === 'signage' ? 'signage' : 'led', name: a.name, cols: Number(a.cols) || 1, rows: Number(a.rows) || 1, w: Number(a.w), h: Number(a.h),
-        pixelMm: Number(a.pixelMm) > 0 ? Number(a.pixelMm) : null, resLabel: typeof a.resLabel === 'string' ? a.resLabel : null };
+        pixelMm: Number(a.pixelMm) > 0 ? Number(a.pixelMm) : null, resLabel: typeof a.resLabel === 'string' ? a.resLabel : null,
+        pitch: Number(a.pitch) > 0 ? Number(a.pitch) : null };
     }
     for (const id of FIELDS) {
       const el = $('#' + id);
       if (!el || typeof s[id] !== 'string') continue;
-      if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === s[id])) continue;
-      el.value = s[id];
+      const v = id === 'dcModel' ? (SIZE_CODE[s[id]] || s[id]) : s[id];   // 예전에 모델로 저장한 선택은 같은 인치로 이어받는다(DEC-266)
+      if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === v)) continue;
+      el.value = v;
     }
   } catch { /* 저장값이 깨졌으면 기본값으로 */ }
 }
@@ -289,7 +297,7 @@ function applyLedScreen() {
   const w = Math.round(Number(s.w) * 10) / 10, h = Math.round(Number(s.h) * 10) / 10;
   const kind = s.kind === 'signage' ? 'signage' : 'led';
   applied = { kind, name: String(s.name || (kind === 'led' ? 'LED' : '사이니지')), cols: Number(s.cols) || 1, rows: Number(s.rows) || 1, w, h,
-    pixelMm: null, resLabel: null };
+    pixelMm: null, resLabel: null, pitch: kind === 'led' && Number(s.pitch) > 0 ? Number(s.pitch) : null };
   // 사이니지 비디오월: 패널 한 장의 세로(= 전체 세로 ÷ 단 수)와 바깥 세로가 1mm 안으로 같은 삼성 모델을 찾아 그 픽셀 간격을 쓴다.
   //   찾지 못하면 피치 칸의 값으로 판정하고, 안내 문구로 알린다.
   let wallNote = '';
@@ -298,9 +306,9 @@ function applyLedScreen() {
     const m = SIGNAGE_MODELS.find(x => x.physical?.heightMm != null && Math.abs(x.physical.heightMm - panelH) <= 1 && signagePixelMm(x));
     if (m) {
       applied.pixelMm = signagePixelMm(m); applied.resLabel = m.display.resolution.label || null;
-      wallNote = ` · LCD 패널 픽셀 간격 ${fmt(applied.pixelMm, 3)} mm 로 판정합니다(피치 칸은 쓰지 않습니다)`;
+      wallNote = ` · LCD 패널 픽셀 간격 ${fmt(applied.pixelMm, 3)} mm 로 판정합니다`;
     } else {
-      wallNote = ' · 패널 해상도를 찾지 못해 피치 칸의 값으로 판정합니다. 픽셀 간격을 확인해 주세요';
+      wallNote = " · 패널 해상도를 찾지 못해 '가장 가까운 자리' 판정은 하지 않습니다";
     }
   }
   $('#dcKind').value = 'led';
@@ -312,9 +320,12 @@ function applyLedScreen() {
   saveState(); render();
 }
 
-$('#dcModel').innerHTML = STANDALONE.map(m =>
-  `<option value="${esc(m.modelCode)}">${esc(m.model)} · ${inchOf(m)}인치</option>`).join('');
-$('#dcModel').value = (STANDALONE.find(m => inchOf(m) === 65) || STANDALONE[0])?.modelCode || '';
+// 사이니지는 인치만 고른다(DEC-266, 오너: '모델명 빼고 그냥 인치만') — 같은 인치의 모델은 바깥 크기와 해상도가 같아 판정이 달라지지 않는다.
+//   인치마다 목록의 첫 모델을 대표로 쓰고, 예전에 저장된 모델 코드는 같은 인치의 대표로 옮긴다.
+const SIZES = [...new Map([...STANDALONE].reverse().map(m => [inchOf(m), m])).values()].sort((a, b) => inchOf(a) - inchOf(b));
+const SIZE_CODE = Object.fromEntries(STANDALONE.map(m => [m.modelCode, SIZES.find(x => inchOf(x) === inchOf(m))?.modelCode]));
+$('#dcModel').innerHTML = SIZES.map(m => `<option value="${esc(m.modelCode)}">${inchOf(m)}인치</option>`).join('');
+$('#dcModel').value = (SIZES.find(m => inchOf(m) === 65) || SIZES[0])?.modelCode || '';
 restoreState();
 try { ledSeats = ledSeatLayout(JSON.parse(localStorage.getItem(LED_SEATS_KEY) || 'null')); } catch { ledSeats = null; }
 // 좌석 배치를 바꾸면 고른 자리는 지운다 — 그 자리에 의자가 없을 수 있다(DEC-248)
