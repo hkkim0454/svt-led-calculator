@@ -3,7 +3,7 @@
 // All formulas verified against Samsung official configurator (MP012F, 2026-07-23).
 
 // 기구 키트 자료(품번 · 선택표)만 읽는다. 모델 목록(MODELS)은 쓰지 않는다(DEC-260).
-import { MECH_KITS, POWER_GROUP } from './models.js?v=557';
+import { MECH_KITS, POWER_GROUP } from './models.js?v=558';
 
 export const WATT_TO_BTU = 3.412142;   // W -> BTU/hr
 export const MM_PER_INCH = 25.4;
@@ -540,10 +540,11 @@ export function bom(model, total, opts = {}) {
  * 기구 키트(Frame Kit · Deco Kit · 설치 지그 · 전원선 키트) — 삼성 LED configurator 규칙(DEC-260).
  *   자료(품번 · 선택표 · 데코 표)는 models.js 의 MECH_KITS · POWER_GROUP 에 있다. 규칙이 확인되지 않은
  *   시리즈는 null 을 돌려준다(가짜 수치 금지). 항목별로도 확인되지 않은 것은 null 이다.
- *   반환: { frame: [{part, qty}]|null, deco: [{part, qty}], jig: {part, qty}|null,
+ *   반환: { frame: [{part, qty}]|null, deco: [{part, qty}]|null(IFR · IEA 는 데코 키트 없음), jig: {part, qty}|null,
  *          powerCord: {part, qty110, qty220}|null }
  */
 export function mechanicalKits(model, cols, rows) {
+  // IFR · IEA(IF · IFM · IE · IEE)는 띠 규칙(frameRule 'bands', DEC-263) — bandKits() 참조.
   const k = MECH_KITS[model?.series];
   const c = Math.floor(cols), r = Math.floor(rows);
   if (!k || !(c > 0) || !(r > 0)) return null;
@@ -552,6 +553,7 @@ export function mechanicalKits(model, cols, rows) {
     const hit = list.find(x => x.part === part);
     if (hit) hit.qty += qty; else list.push({ part, qty });
   };
+  if (k.frameRule === 'bands') return bandKits(model, k, c, r, add);
   // 프레임 키트: 고른 크기 n 으로 세로를 n 칸씩 덮고(가로는 n 칸마다 1개), 남은 세로 칸은 그 크기 키트로 한 줄 덮는다.
   let frame = null;
   const n = Number(k.frameChoice[r - 1]?.[c - 1]);
@@ -585,6 +587,56 @@ export function mechanicalKits(model, cols, rows) {
     qty220: Math.ceil(Math.ceil((c * r) / pg.v220) / 5),
   } : null;
   return { frame, deco, jig, powerCord };
+}
+
+/**
+ * 세로 캐비닛 수를 높이 띠(큰 것부터)로 나눈 개수 — IFR · IEA 규칙(DEC-263).
+ *   큰 높이로 먼저 나누되, 남는 칸이 다음 높이보다 작으면(0 은 제외) 큰 띠를 하나 덜 쓰고 남는 칸에 합쳐 넘긴다.
+ *   앞 띠에서 넘어온 칸이 지금 높이보다 작고, 앞 높이 띠를 쓸 여유가 있었으면 앞 높이 한 칸을 되돌려 더한다.
+ */
+function splitRowsIntoBands(rows, heights) {
+  const out = [];
+  let carry = 0, prevTotal = 0;
+  heights.forEach((h, i) => {
+    const prevH = i > 0 ? heights[i - 1] : 0, nextH = heights[i + 1] || 0;
+    let total = rows;
+    if (i > 0) {
+      total = carry;
+      if (carry > 0 && carry < h && Math.floor(prevTotal / prevH) > 0) total += prevH;
+    }
+    let count = Math.floor(total / h);
+    const left = total % h;
+    if (nextH && left > 0 && left < nextH && count > 0) { count -= 1; carry = left + h; }
+    else carry = left;
+    prevTotal = total;
+    out.push(count);
+  });
+  return out;
+}
+
+/** IFR · IEA 기구 키트: 띠별 프레임 키트 + S-Box 대수만큼의 지그. 데코 · 전원선 키트는 없다(null). */
+function bandKits(model, k, c, r, add) {
+  let frame = null;
+  if (c <= k.frameMax && r <= k.frameMax) {
+    frame = [];
+    const heights = k.bands.map(b => b[0]);
+    const part = (w, h) => (w === 1 && h === 1 ? 'VG-LFR11SWL' : `VG-LFR${w}${h}FWL`);
+    splitRowsIntoBands(r, heights).forEach((n, i) => {
+      if (!n) return;
+      const [h, widths] = k.bands[i];
+      const [wide, narrow] = widths;
+      if (narrow) {
+        const left = c % wide;
+        const full = left > narrow ? Math.ceil(c / wide) : Math.floor(c / wide);
+        add(frame, part(wide, h), full * n);
+        if (left > 0 && left <= narrow) add(frame, part(narrow, h), n);
+      } else add(frame, part(wide, h), Math.ceil(c / wide) * n);
+    });
+  }
+  const { resW, resH } = cabinetResolution(model);
+  const sb = sboxCount(model, c * resW, r * resH);
+  const jig = sb > 0 ? { part: k.jig.part, qty: sb } : null;
+  return { frame, deco: null, jig, powerCord: null };
 }
 
 // LED 가로 위치 — 앞벽 위에서 LED 를 좌우로 옮긴다(오너 요청 2026-10-19).

@@ -39,7 +39,8 @@ export const PRICES = {
     // MPF 프레임 키트: 'VG-LFF11SWW' ~ 'VG-LFF66SWW' · 데코 키트: 'VG-LFF11SDW' ~ 'VG-LFF66SDW', 연장 'VG-LFF11SEW'
     // 'VG-LFF33SWW': { cost: 0, sell: 0 },
     // MMF 프레임 키트: 'VG-LFF11SWG' ~ 'VG-LFF88SWG' · 데코 키트: 'VG-LFF11SDG' ~ 'VG-LFF88SDG', 연장 'VG-LFF11SEG'
-    // 설치 지그: 'CY-WJFPWP'(MPF) · 'CY-WJFNGP'(MMF) · 전원선 키트: 'VG-WR00PKIT'
+    // IFR · IEA 프레임 키트: 'VG-LFR84FWL' · 'VG-LFR44FWL' · 'VG-LFR53FWL' · 'VG-LFR33FWL' · 'VG-LFR52FWL' · 'VG-LFR11SWL'
+    // 설치 지그: 'CY-WJFPWP'(MPF) · 'CY-WJFNGP'(MMF) · 'CY-LJRNLS'(IFR · IEA) · 전원선 키트: 'VG-WR00PKIT'
   },
 
   // 6) 기타 자재(케이블·배관 등): 자동 수량규칙이 없어 화면에서 직접 금액 입력.
