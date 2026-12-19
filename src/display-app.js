@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=540';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=540';
-import { createSeatView } from './display-3d.js?v=540';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=541';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=541';
+import { createSeatView } from './display-3d.js?v=541';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -66,9 +66,9 @@ function currentScreen() {
   const a = (applied && applied.w === w && applied.h === h) ? applied : null;   // 가져온 크기 그대로일 때만 이름을 보인다
   if (a) {
     return { w, h, inch: diagonalInches(w, h), kindLabel: a.kind === 'signage' ? '사이니지' : 'LED',
-      title: `${a.name} ${fmt(a.cols)} × ${fmt(a.rows)} · ${fmt(w)} × ${fmt(h)} mm`, res: null, ...lcdWall(a) };
+      title: `${a.name}(${fmt(a.cols)}×${fmt(a.rows)}) ${fmt(diagonalInches(w, h))}인치 ${fmt(w)} × ${fmt(h)} mm`, res: null, ...lcdWall(a) };   // 오너 지정 형식(DEC-246)
   }
-  return { w, h, inch: diagonalInches(w, h), kindLabel: 'LED', title: `LED ${fmt(w)} × ${fmt(h)} mm`, res: null, ...led };
+  return { w, h, inch: diagonalInches(w, h), kindLabel: 'LED', title: `LED ${fmt(diagonalInches(w, h))}인치 ${fmt(w)} × ${fmt(h)} mm`, res: null, ...led };
 }
 
 function render() {

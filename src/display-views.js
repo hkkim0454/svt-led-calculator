@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=540';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=541';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -55,8 +55,15 @@ export function sideViewSvg(p = {}) {
   const X = d => ox + d * s, Y = h => floorY - h * s;
   const rg = viewRanges({ screenH, near, far, nearLimit });
   const o = [open(VW, VH, `측면 보기. 화면 아래 ${f2(bottom)}m, 위 ${f2(top)}m, 눈높이 ${f2(eye)}m`)];
+  // 바닥 띠 색(DEC-246) — 상단 보기 바닥과 같은 규칙: 권장 범위 안은 화면 세로의 몇 배인지에 따른 읽힘 단계 색(data-b),
+  //   권장 범위 밖은 한 가지 색(out). 단계 경계는 상단 보기와 같은 bdmBands 다.
   const b0 = Math.min(rg.recNear, roomD), b1 = Math.min(rg.recFar, roomD);
-  if (b1 > b0) o.push(rect(X(b0), Y(ceiling), (b1 - b0) * s, ceiling * s, 'dvZone view'));
+  const zone = (d0, d1, cls, extra = '') => { if (d1 > d0 + 1e-6) o.push(rect(X(d0), Y(ceiling), (d1 - d0) * s, ceiling * s, cls, extra)); };
+  for (const b of bdmBands({ screenH, roomD })) {
+    zone(b.d0, Math.min(b.d1, b0), 'dvZone out');
+    zone(Math.max(b.d0, b0), Math.min(b.d1, b1), 'dvZone view', ` data-b="${b.grade}${b.level}"`);
+    zone(Math.max(b.d0, b1), b.d1, 'dvZone out');
+  }
   o.push(rect(X(0), Y(ceiling), roomD * s, ceiling * s, 'dvRoom'));
   const lookUp = Math.max(0, Math.atan((top - eye) / near) * DEG);
   for (const [d, cls] of [[far, 'dvSight far'], [near, 'dvSight']]) {

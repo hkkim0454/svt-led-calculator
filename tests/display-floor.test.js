@@ -47,7 +47,7 @@ test('② 빗금 — 볼 수 있는 자리(45 ~ 60°) 칸마다 같은 자리에
   assert.equal(zones(big).filter(g => g.zone === 'view').length, [...big.matchAll(/class="dvHatch"/g)].length);
 });
 
-test('③ 그리는 순서 — 바탕을 먼저 깔고 칸을 칠한다. 누르는 면(dvHit)은 맨 위에 그대로 있고, 측면 보기는 바뀌지 않는다', () => {
+test('③ 그리는 순서 — 바탕을 먼저 깔고 칸을 칠한다. 누르는 면(dvHit)은 맨 위에 그대로 있다. 측면 보기는 같은 단계 색 띠를 쓴다(DEC-246)', () => {
   const svg = planViewSvg(ROOM);
   const back = svg.indexOf('class="dvFloorBack"'), zone = svg.indexOf('class="dvZone '), grid = svg.indexOf('class="dvGrid"');
   assert.ok(back > 0 && back < zone && zone < grid);
@@ -55,8 +55,8 @@ test('③ 그리는 순서 — 바탕을 먼저 깔고 칸을 칠한다. 누르�
   assert.match(svg, /class="dvHit"\/><\/svg>$/);
   assert.match(svg, /data-cx="[\d.]+" data-oy="[\d.]+" data-s="[\d.e-]+" data-room-w="6000" data-room-d="5000"/);
   const side = sideViewSvg({ roomD: 5000, ceiling: 2700, screenH: s65.h, bottom: 1000, near: 1800, far: 4500, eye: 1200, nearLimit: 1300 });
-  assert.match(side, /class="dvZone view"/);
-  assert.doesNotMatch(side, /data-b=|dvHatch|dvFloorBack/);
+  assert.match(side, /class="dvZone view" data-b="g\d"/);
+  assert.doesNotMatch(side, /dvHatch|dvFloorBack/);
 });
 
 test('④ 색 — 새 색을 만들지 않고 띠와 같은 색 이름표를 쓴다. 바닥은 띠보다 옅고, 범례가 색 칸과 빗금 칸을 설명한다', () => {
@@ -77,4 +77,25 @@ test('④ 색 — 새 색을 만들지 않고 띠와 같은 색 이름표를 쓴
   assert.match(html, /<li><i class="v"><\/i>빗금 칸 = 볼 수 있는 자리 · 권장 거리 안, 45 ~ 60°/);
   assert.match(html, /<li><i class="o"><\/i>권장 범위 밖/);
   assert.doesNotMatch(css, /color-mix\(/);
+});
+
+test('⑤ 측면 보기 색 띠(DEC-246) — 상단 보기와 같은 bdmBands 경계 · 권장 범위 안만 단계 색, 밖은 out, 방 깊이를 빈틈없이 덮는다', () => {
+  const p = { roomD: 8000, ceiling: 2700, screenH: s65.h, bottom: 1000, near: 1800, far: 6000, eye: 1200, nearLimit: 1300 };
+  const side = sideViewSvg(p);
+  const zs = [...side.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" class="dvZone (view|out)"(?: data-b="([a-z]\d)")?\/>/g)]
+    .map(m => ({ x: +m[1], w: +m[2], cls: m[3], b: m[4] }));
+  assert.ok(zs.length >= 6);
+  for (const z of zs) assert.equal(z.cls === 'view', !!z.b);
+  const grades = new Set(zs.filter(z => z.b).map(z => z.b[0]));
+  for (const g of ['g', 'y', 'o']) assert.ok(grades.has(g), g);      // 8 m 방, 65인치: × 4 · × 5 · × 6 단계가 모두 보인다
+  zs.sort((a, b) => a.x - b.x);
+  for (let i = 1; i < zs.length; i++) assert.ok(Math.abs(zs[i].x - (zs[i - 1].x + zs[i - 1].w)) < 0.2, '띠 사이에 빈틈이 없다');
+  assert.doesNotMatch(side, /NaN|undefined/);
+});
+
+test('⑥ 03 제목 — LED 설계 화면은 "모델(가로×세로) N인치 W × H mm", LED 직접 입력은 "LED N인치 W × H mm" (DEC-246)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../src/display-app.js', import.meta.url), 'utf8');
+  assert.match(src, /`\$\{a\.name\}\(\$\{fmt\(a\.cols\)\}×\$\{fmt\(a\.rows\)\}\) \$\{fmt\(diagonalInches\(w, h\)\)\}인치 \$\{fmt\(w\)\} × \$\{fmt\(h\)\} mm`/);
+  assert.match(src, /`LED \$\{fmt\(diagonalInches\(w, h\)\)\}인치 \$\{fmt\(w\)\} × \$\{fmt\(h\)\} mm`/);
 });
