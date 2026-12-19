@@ -5,9 +5,9 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=543';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=543';
-import { seated } from './display-views.js?v=543';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { MODELS } from './models.js?v=544';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=544';
+import { seated } from './display-views.js?v=544';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -53,6 +53,7 @@ export function figLed() {
  *   screen: { w, h, pixelKind: 'led' | 'lcd', pixelMm, title } mm   — pixelMm 이 없으면 가장 가까운 자리 선은 그리지 않는다
  *   seats:  { near, far } mm — 디스플레이 계산기에 넣은 좌석(없으면 좌석 표시를 하지 않는다)
  *   eye:    앉은 눈높이 mm — 디스플레이 계산기 값, 없으면 1,200
+ *   bottom: 화면 하단 높이 mm — 디스플레이 계산기 값, 없으면 800(DEC-249)
  *   led:    { name, cols, rows, w, h, pitch } — 07절 격자. ledGrid=false 면 이 화면에는 캐비닛 구성이 없어 예시로 그린다
  */
 export function exampleBasis() {
@@ -60,7 +61,7 @@ export function exampleBasis() {
   return {
     source: 'example', mine: false,
     screen: { w: led.w, h: led.h, pixelKind: 'led', pixelMm: m.pitch, title: `${m.id} ${FIG_LED.cols} × ${FIG_LED.rows}` },
-    seats: null, eye: SEATED_EYE_MM,
+    seats: null, eye: SEATED_EYE_MM, bottom: EXAMPLE_BOTTOM_MM,
     led: { name: m.id, cols: FIG_LED.cols, rows: FIG_LED.rows, w: led.w, h: led.h, pitch: m.pitch }, ledGrid: true,
   };
 }
@@ -87,6 +88,7 @@ export function basisFrom({ display, ledScreen, source = 'led' } = {}) {
     const nr = +display.near, fr = +display.far;
     out.seats = pos(nr) && pos(fr) && fr >= nr ? { near: nr, far: fr } : null;
     if (pos(+display.eye)) out.eye = +display.eye;
+    if (display.bottom != null && Number.isFinite(+display.bottom) && +display.bottom >= 0) out.bottom = +display.bottom;
   }
   const grid = ledGridOf(ledScreen);
   if (source === 'led') {
@@ -117,23 +119,62 @@ export function basisDistances(b = exampleBasis()) {
 const tickStep = maxM => (maxM > 40 ? 5 : maxM > 16 ? 2 : 1);
 
 /** 01 한 장 요약 — 옆에서 본 방 하나에 세 질문의 거리를 함께 놓는다. */
+/** 예시 그림의 화면 하단 높이(mm) — 예전 그림과 같은 0.8 m */
+export const EXAMPLE_BOTTOM_MM = 800;
+/** 글자 폭 어림(px) — 한글 · 기호는 글자 크기만큼, 숫자 · 영문 · 빈칸은 그 0.6 배 */
+const textW = (t, fs) => [...String(t)].reduce((w, ch) => w + (/[\x20-\x7e]/.test(ch) ? 0.6 : 1) * fs, 0);
+
 export function overviewSvg(b = exampleBasis()) {
   const D = basisDistances(b), sc = b.screen, H = D.H, seats = b.seats;
   const near = D.near, far = D.far, limit = D.limit, c40 = D.c40, c30 = D.c30;
   const reach = Math.max(limit, seats ? seats.far / 1000 : 0, c30, near || 0);
-  const maxM = Math.ceil(reach + 1.2), x0 = 64, W = 760, s = (W - x0 - 24) / maxM, X = m => x0 + m * s;
-  const floor = 206, bottom = 0.8, Y = m => floor - m * s, top = 44;
+  // x0 왼쪽은 화면 치수(하단 높이 · 화면 세로) 자리(DEC-249)
+  const x0 = 118, W = 760;
+  const nearSub = sc.pixelKind === 'led'
+    ? `피치 ${f2(sc.pixelMm)} mm × ${DC_RULES.ledNearK}` : `픽셀 간격 ${f2(sc.pixelMm)} mm × ${c0(DC_RULES.nearArcMin)}`;
+  const ms = [];
+  if (near != null) ms.push([near, 'tfOk', `② 가장 가까운 자리 ${f2(near)} m`, nearSub]);
+  ms.push([far, 'tfAcc', `① 권장 시청거리 ${f2(far)} m`, `화면 세로 × ${BDM_K * HOUSE_EH / 100} (사내 권장)`]);
+  ms.push([limit, 'tfWarn', `최대 적정 ${f2(limit)} m`, `화면 세로 × ${DC_RULES.farFactor}`]);
+  const labW = ([, , a, bb]) => Math.max(textW(a, 12), textW(bb, 11)) + 12;
+  // 이름표가 그림 오른쪽 밖으로 나가지 않을 만큼 거리 축을 늘린다
+  let maxM = Math.ceil(reach + 1.2);
+  const sOf = M => (W - x0 - 24) / M;
+  while (ms.some(m => x0 + m[0] * sOf(maxM) + labW(m) > W - 6) && maxM < reach * 3) maxM++;
+  const s = sOf(maxM), X = m => x0 + m * s;
+  const bottom = (b.bottom != null && b.bottom >= 0 ? b.bottom : EXAMPLE_BOTTOM_MM) / 1000;
+  const floor = 206, Y = m => floor - m * s;
   const o = [];
-  // 편한 시야각 구간(바닥 위로 옅게)
-  const zt = Math.max(Y(2.6), 92);
-  o.push(R(X(c40), zt, (c30 - c40) * s, floor - zt, 'tfZoneComfort'));
-  o.push(T((X(c40) + X(c30)) / 2, zt + 15, `③ 편한 시야각 ${FOV_STD.smpte} ~ ${FOV_STD.thx}°`, 'tfLbl tfOn', 'middle'));
-  o.push(T((X(c40) + X(c30)) / 2, zt + 30, `${f1(c40)} ~ ${f1(c30)} m`, 'tfSub', 'middle'));
+  // 기준선과 이름표 — 가까이 붙으면 아래 줄로 내린다. 세로선은 제 이름표 아래에서 시작해 위 줄 글자를 가로지르지 않는다
+  const labels = [];
+  ms.sort((p, q) => p[0] - q[0]).forEach(([m, cls, a, bb]) => {
+    const x = X(m), w = labW([m, cls, a, bb]);
+    // 앞서 놓은 이름표가 이 선 위치까지 뻗어 있으면 그보다 아래 줄에 놓는다
+    let lv = x < 200 ? 1 : 0;                       // 왼쪽 위 구석은 눈높이 글자 자리
+    for (const lb of labels) if (lb.x1 > x) lv = Math.max(lv, lb.lv + 1);
+    const y = 24 + lv * 38;
+    labels.push({ x0: x, x1: x + w, y1: y + 19, lv });
+    o.push(L(x, y + 20, x, floor + 28, `tfMark ${cls}`));
+    o.push(T(x + 5, y, a, `tfLbl ${cls}`), T(x + 5, y + 15, bb, 'tfSub'));
+  });
+  // 편한 시야각 구간(바닥 위로 옅게) — 위쪽은 겹치는 이름표 아래로 내린다
+  let zt = Math.max(Y(2.6), 92);
+  for (const lb of labels) if (lb.x1 > X(c40) && lb.x0 < X(c30)) zt = Math.max(zt, lb.y1 + 8);
+  zt = Math.min(zt, floor - 40);
+  o.unshift(R(X(c40), zt, (c30 - c40) * s, floor - zt, 'tfZoneComfort'));
+  o.push(T((X(c40) + X(c30)) / 2, zt + 15, `③ 편한 시야각 ${FOV_STD.smpte} ~ ${FOV_STD.thx}°`, 'tfLbl tfOn tfHalo', 'middle'));
+  o.push(T((X(c40) + X(c30)) / 2, zt + 30, `${f1(c40)} ~ ${f1(c30)} m`, 'tfSub tfHalo', 'middle'));
   // 벽 · 바닥 · 화면(화면 높이는 실제 비율, 그림 위쪽을 넘으면 줄여 그린다)
   o.push(L(x0, floor, W - 16, floor, 'tfFloor'), L(x0, floor, x0, Math.max(Y(3.2), 20), 'tfWall'));
   const sTop = Math.max(Y(bottom + H), 20), sBot = Math.min(Y(bottom), floor - 8);
   o.push(R(x0 - 2, sTop, 7, Math.max(sBot - sTop, 6), 'tfScreen', 2));
-  o.push(T(x0 - 10, (sTop + sBot) / 2 + 4, '화면', 'tfLbl', 'end'));
+  // 화면 치수 — 화면 왼쪽에 작게: 바닥 → 화면 하단, 화면 하단 → 상단 (DEC-248, 오너 지시)
+  const dx = x0 - 12;
+  o.push(L(dx, floor, dx, sBot, 'tfDim'), L(dx - 3, floor, dx + 3, floor, 'tfDim'), L(dx - 3, sBot, dx + 3, sBot, 'tfDim'));
+  o.push(L(dx, sBot, dx, sTop, 'tfDim'), L(dx - 3, sTop, dx + 3, sTop, 'tfDim'));
+  const hy = (sTop + sBot) / 2 - 4, by = Math.max((sBot + floor) / 2 - 4, hy + 28);
+  o.push(T(dx - 5, hy, '화면 세로', 'tfSub tfDimTxt', 'end'), T(dx - 5, hy + 13, `${f2(H)} m`, 'tfSub tfDimTxt', 'end'));
+  o.push(T(dx - 5, by, '하단 높이', 'tfSub tfDimTxt', 'end'), T(dx - 5, by + 13, `${f2(bottom)} m`, 'tfSub tfDimTxt', 'end'));
   // 앉은 사람: 입력값이면 실제 맨 앞줄 · 맨 뒷줄, 예시면 기준 거리
   const people = seats ? [seats.near / 1000, seats.far / 1000] : [near ?? far * 0.5, far];
   const ps = Math.min(s, 60);                       // 사람 크기(px/m) — 방이 작아도 너무 크게 그리지 않는다
@@ -142,38 +183,22 @@ export function overviewSvg(b = exampleBasis()) {
   [[people[1], 'far'], [people[0], '']].forEach(([m, tone]) => o.push(seated(X(m), floor - eyeM * ps, floor, ps / 1000, tone)));
   o.push(T(8, 14, `앉은 눈높이 ${c0(eyeM * 1000)} mm`, 'tfSub tfEyeTag'));   // 왼쪽 위 구석에 작게(오너 지시)
   if (seats) {
-    o.push(T(X(people[0]) + 0.36 * ps + 4, floor - 6, `맨 앞줄 ${f2(people[0])} m`, 'tfLbl tfSeatTxt'));
-    o.push(T(X(people[1]) + 0.36 * ps + 4, floor - 6, `맨 뒷줄 ${f2(people[1])} m`, 'tfLbl tfSeatTxt'));
+    o.push(T(X(people[0]) + 0.36 * ps + 4, floor - 6, `맨 앞줄 ${f2(people[0])} m`, 'tfLbl tfSeatTxt tfHalo'));
+    o.push(T(X(people[1]) + 0.36 * ps + 4, floor - 6, `맨 뒷줄 ${f2(people[1])} m`, 'tfLbl tfSeatTxt tfHalo'));
   }
-  // 바닥 아래 거리 띠
-  const band = (a, bb, cls, label) => {
+  // 바닥 아래 거리 띠 — 글자가 띠보다 넓으면 짧은 글로, 그래도 넓으면 쓰지 않는다(경계선과 겹치지 않게)
+  const band = (a, bb, cls, ...labelsTxt) => {
     if (!(bb > a)) return;
     const w = (bb - a) * s;
     o.push(R(X(a), floor + 8, w, 20, cls, 3));
-    if (w > 70) o.push(T(X(a) + w / 2, floor + 22, label, 'tfBandTxt', 'middle'));
+    const t = labelsTxt.find(l => textW(l, 11) + 10 <= w);
+    if (t) o.push(T(X(a) + w / 2, floor + 22, t, 'tfBandTxt', 'middle'));
   };
   const nb = near != null ? Math.min(near, far) : 0;
-  band(0, nb, 'tfBandBad', '픽셀이 보임');
-  band(nb, far, 'tfBandOk', near != null ? '픽셀이 보이지 않고 글자가 읽힘' : '글자가 읽힘');
-  band(far, limit, 'tfBandWarn', '× 5 ~ × 6');
+  band(0, nb, 'tfBandBad', '픽셀이 보임', '픽셀');
+  band(nb, far, 'tfBandOk', ...(near != null ? ['픽셀이 보이지 않고 글자가 읽힘', '글자가 읽힘'] : ['글자가 읽힘']));
+  band(far, limit, 'tfBandWarn', '× 5 ~ × 6', '×5~6');
   band(limit, maxM, 'tfBandOut', '권장하지 않음');
-  // 기준선과 이름표 — 가까이 붙으면 아래 줄로 내린다
-  const lastX = [];
-  const mark = (m, cls, a, bb) => {
-    const x = X(m);
-    let lv = x < 160 ? 1 : 0;                       // 왼쪽 위 구석은 눈높이 글자 자리
-    while (lastX[lv] != null && x - lastX[lv] < 190) lv++;
-    lastX[lv] = x; const y = 24 + lv * 38;
-    o.push(L(x, Math.min(top, y - 4), x, floor + 28, `tfMark ${cls}`));
-    o.push(T(x + 5, y, a, `tfLbl ${cls}`), T(x + 5, y + 15, bb, 'tfSub'));
-  };
-  const nearSub = sc.pixelKind === 'led'
-    ? `피치 ${f2(sc.pixelMm)} mm × ${DC_RULES.ledNearK}` : `픽셀 간격 ${f2(sc.pixelMm)} mm × ${c0(DC_RULES.nearArcMin)}`;
-  const ms = [];
-  if (near != null) ms.push([near, 'tfOk', `② 가장 가까운 자리 ${f2(near)} m`, nearSub]);
-  ms.push([far, 'tfAcc', `① 권장 시청거리 ${f2(far)} m`, `화면 세로 × ${BDM_K * HOUSE_EH / 100} (사내 권장)`]);
-  ms.push([limit, 'tfWarn', `최대 적정 ${f2(limit)} m`, `화면 세로 × ${DC_RULES.farFactor}`]);
-  ms.sort((p, q) => p[0] - q[0]).forEach(m => mark(...m));
   // 거리 눈금
   const st = tickStep(maxM);
   for (let m = 0; m <= maxM; m += st) {

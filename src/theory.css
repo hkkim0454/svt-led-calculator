@@ -75,13 +75,13 @@
 .tfTxt{font-size:13px;fill:var(--ink)} .tfLbl{font-size:12px;font-weight:700;fill:var(--ink)}
 .tfSub{font-size:11px;fill:var(--muted)} .tfBandTxt{font-size:11px;font-weight:700;fill:var(--ink)}
 .tfSegTxt{font-size:11px;font-weight:700;fill:var(--ink)} .tfCabTxt{font-size:11px;fill:var(--ink-2)}
-.tfAxis,.tfTick{stroke:var(--muted);stroke-width:1} .tfDim{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.tfAxis,.tfTick{stroke:var(--muted);stroke-width:1} .tfHalo{paint-order:stroke;stroke:var(--field-fill);stroke-width:4px;stroke-linejoin:round} .tfDim{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
 .tfFloor{stroke:var(--ink-2);stroke-width:1.5} .tfWall{fill:var(--line)} .tfOn{fill:var(--ink)}
 .tfScreen{fill:var(--ink)} .tfScreenFace{fill:var(--panel-solid);stroke:var(--ink-2);stroke-width:1.5}
 .tfZoneComfort{fill:var(--ink-2);fill-opacity:.12}
 .tfBandBad{fill:var(--warn);fill-opacity:.18} .tfBandOk{fill:var(--ok);fill-opacity:.2}
 .tfBandWarn{fill:var(--accent);fill-opacity:.16} .tfBandOut{fill:var(--muted);fill-opacity:.16}
-.tfMark{stroke-width:2;stroke-dasharray:5 3} .tfMark.tfKey,.tfKey{stroke-width:3;stroke-dasharray:none}
+.tfDim{stroke:var(--muted);stroke-width:1} .tfMark{stroke-width:2;stroke-dasharray:5 3} .tfMark.tfKey,.tfKey{stroke-width:3;stroke-dasharray:none}
 /* 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림 함수(seated)를 쓴다(DEC-242). 맨 뒷줄(far)은 옅게. */
 .thFig .dvPerson{fill:var(--ink-2);stroke:var(--ink-2);stroke-width:.8;stroke-linejoin:round}
 .thFig .dvHead{fill:var(--ink-2)}

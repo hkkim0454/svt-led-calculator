@@ -171,3 +171,28 @@ test('⑬ 출처 버튼 — LED 설계 = LED 설계 화면 · 격자, 좌석 · 
   assert.match(js, /includes\(' mm'\)/);
   assert.match(js, /if \(!NAMES\[pick\]\) pick = 'led';/);
 });
+
+test('⑭ 01 요약 화면 치수 — 하단 높이 · 화면 세로를 작게 적고, 하단 높이는 디스플레이 계산기 값(없으면 0.80 m) (DEC-249)', () => {
+  const ex = FIGURES.overview();
+  assert.match(ex, /하단 높이<\/text>[^]*?0\.80 m</);
+  assert.match(ex, /화면 세로<\/text>[^]*?1\.81 m</);
+  const led = { name: 'IF015R-M', kind: 'led', cols: 10, rows: 3, w: 8064, h: 1361, pitch: 1.5 };
+  const display = { screen: { w: 8064, h: 1361, pixelKind: 'led', pixelMm: 1.5, title: 'x' }, near: 1800, far: 4500, eye: 1200, bottom: 1000 };
+  const b = basisFrom({ display, ledScreen: led, source: 'led' });
+  assert.equal(b.bottom, 1000);
+  const svgTxt = FIGURES.overview(b);
+  assert.match(svgTxt, /하단 높이<\/text>[^]*?1\.00 m</);
+  assert.match(svgTxt, /화면 세로<\/text>[^]*?1\.36 m</);
+  assert.equal(basisFrom({ display: { ...display, bottom: 0 }, ledScreen: led }).bottom, 0);
+  assert.equal(basisFrom({ display: { ...display, bottom: undefined }, ledScreen: led }).bottom, 800);
+});
+
+test('⑮ 01 요약 이름표 — 그림 오른쪽 밖으로 나가지 않는다(가장 긴 이름표 기준 어림) (DEC-249)', () => {
+  const led = { name: 'MP012F', kind: 'led', cols: 7, rows: 6, w: 5645, h: 2722, pitch: 1.26 };
+  const display = { screen: { w: 5645, h: 2722, pixelKind: 'led', pixelMm: 1.26, title: 'x' }, near: 4000, far: 14000, eye: 1200, bottom: 600 };
+  const svgTxt = FIGURES.overview(basisFrom({ display, ledScreen: led }));
+  const m = svgTxt.match(/class="tfLbl tfWarn" x="([\d.]+)"[^>]*>최대 적정 ([\d.]+) m</);
+  assert.ok(m, '최대 적정 이름표');
+  // "최대 적정 16.33 m" ≈ 12px × (4 한글 + 0.6 × 8) + 12 여유 ≈ 117px
+  assert.ok(+m[1] + 117 <= 760, `x=${m[1]}`);
+});
