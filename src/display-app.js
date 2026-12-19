@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=544';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=544';
-import { createSeatView } from './display-3d.js?v=544';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=545';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=545';
+import { createSeatView } from './display-3d.js?v=545';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -176,6 +176,7 @@ function renderSeat3d(p) {
   $('#dcMiniPlan').innerHTML = seat3d.ok ? miniPlanSvg(spec) : '';
   seat3d.onLook(drawMiniLook);
   drawMiniLook(seat3d.getLook());
+  seat3d.onZoom(drawZoomNote);
   for (const b of $('#dcSeat3dCtl').querySelectorAll('[data-move],[data-preset]')) {
     b.disabled = !seatCtx || !(b.dataset.move ? seatMove(p, spec.seat, b.dataset.move) : seatPreset(p, b.dataset.preset));
   }
@@ -335,6 +336,13 @@ $('#dcApplyLed').addEventListener('click', applyLedScreen);
 $('#dcPlan').addEventListener('click', e => { const p = pickFromEvent(e); if (p) { pick = p; render(); } });
 $('#dcPickClear').addEventListener('click', () => { pick = null; render(); });
 $('#dcSeat3dReset').addEventListener('click', () => seat3d?.reset());
+// 확대 · 축소한 동안에는 '실제 크기 아님'을 반드시 보인다 — 글자가 실제보다 크게(작게) 보이면 %EH 판단이 틀어진다 (DEC-250)
+function drawZoomNote(z) {
+  const off = Math.abs(z - 1) < 1e-6;
+  $('#dcZoomNote').hidden = off;
+  if (!off) $('#dcZoomTxt').textContent = `${z > 1 ? '확대' : '축소'} ×${fmt(z, z < 1 ? 2 : 1)} · 실제 크기 아님`;
+}
+$('#dcZoomReset').addEventListener('click', () => seat3d?.resetZoom());
 // 작은 평면도 접고 펴기 — 좁은 화면(휴대폰)은 접힌 채로 시작한다. 고른 상태는 저장하지 않는다 (DEC-245)
 function setMiniFold(off) {
   $('#dcMiniPlan').parentElement.classList.toggle('miniOff', off);

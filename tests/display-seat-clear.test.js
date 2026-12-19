@@ -45,7 +45,7 @@ test('④ 작은 평면도 — 살짝 비치고(올리면 또렷), 접는 버튼
   assert.match(css, /\.dcSeat3dWrap\.miniOff \.dcMiniPlan\{display:none\}/);
   assert.match(css, /\.dcSeat3dWrap\.miniOff \.dcMiniFold\{right:10px\}/);
   assert.match(css, /\.dcMiniPlan:empty \+ \.dcMiniFold\{display:none\}/);      // 3D 가 없으면 버튼도 없다
-  assert.match(html, /id="dcMiniPlan"[^>]*><\/div><button type="button" class="dcMiniFold" id="dcMiniFold" aria-controls="dcMiniPlan" aria-expanded="true">평면도 접기<\/button><\/div>/);
+  assert.match(html, /id="dcMiniPlan"[^>]*><\/div><button type="button" class="dcMiniFold" id="dcMiniFold" aria-controls="dcMiniPlan" aria-expanded="true">평면도 접기<\/button>/);   // 바로 뒤에는 확대 표시(DEC-250)가 온다 — 평면도와 버튼이 붙어 있는 것만 지킨다
   assert.match(app, /setMiniFold\(window\.matchMedia\?\.\('\(max-width: 640px\)'\)\.matches \?\? false\);/);
   assert.match(app, /b\.textContent = off \? '평면도 보기' : '평면도 접기'; b\.setAttribute\('aria-expanded', String\(!off\)\);/);
   const fn = app.slice(app.indexOf('function setMiniFold'), app.indexOf('// 작은 평면도를 누르면'));
