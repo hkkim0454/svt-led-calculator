@@ -26,7 +26,8 @@ test('① MP012F 240가지 배열 — 프레임 · 데코 · 지그 · 예비 ·
 });
 
 test('② MM012F 160가지 배열 — 프레임 · 데코 · 지그(= S-Box 대수) · 예비(5%) · 전원선이 삼성 값과 같다', () => {
-  const m = model('MM012F');
+  // 표본은 MM012F 로 모았다. MM012F 는 판매 안 함으로 삭제했으므로(DEC-269) 같은 시리즈 · 같은 캐비닛 해상도의 MM012F-S 로 대조한다.
+  const m = model('MM012FS');
   assert.equal(FX.cases.MM012F.length, 160);
   for (const [c, r, frame, deco, jig, spare, p110, p220] of FX.cases.MM012F) {
     const k = mechanicalKits(m, c, r), at = `${c}x${r}`;
@@ -116,7 +117,7 @@ for (const id of ['IF015RM', 'IE015AE']) {
 
 test('⑩ IFR · IEA 네 시리즈(IF · IFM · IE · IEE)가 같은 띠 규칙을 쓴다 — 4×4 = 44FWL 1 · 10×6 = 84FWL 1 · 52FWL 2 … (DEC-263)', () => {
   for (const s of ['IF', 'IFM', 'IE', 'IEE']) assert.equal(MECH_KITS[s].frameRule, 'bands', s);
-  for (const id of ['IF015R', 'IF020R', 'IE025A', 'IE020AE']) {
+  for (const id of ['IF015RM', 'IE015AE']) {
     assert.deepEqual(asMap(mechanicalKits(model(id), 4, 4).frame), { 'VG-LFR44FWL': 1 }, id);
   }
   // 1×1 만 SWL, 나머지는 FWL

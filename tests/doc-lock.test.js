@@ -60,7 +60,7 @@ test('연결 — MPF·MMF 제안서는 사양 쪽부터, LCD 제품가이드는 
     assert.equal(d.images.length, 4, `${id}: 사진 4장`);
     assert.equal(d.catalog, null, `${id}: 이 모델은 제품가이드에 없다`);
   }
-  for (const id of ['MM009F', 'MM012F', 'MM015F']) {
+  for (const id of ['MM009F', 'MM015F']) {
     assert.equal(docsFor(id).proposal.page, 13, `${id}: MMF 사양 쪽`);
     assert.equal(docsFor(id).catalog.page, 3, `${id}: 제품가이드는 그대로`);
   }

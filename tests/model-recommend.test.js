@@ -156,7 +156,7 @@ test('후보 자격은 카탈로그 정보(onSale · 단종)로만 — 피치 �
   }
   // 범위 밖 피치라도 onSale 이면 후보가 된다(P0.7 신제품 · P2.0 제품).
   const p07 = clone('MP008F', { id: 'P07NEW', pitch: 0.7, onSale: true });
-  const p20 = clone('IE020AE', { id: 'P20ON', onSale: true, lifecycle: 'new' });
+  const p20 = clone('IE015AE', { id: 'P20ON', pitch: 2.0, onSale: true, lifecycle: 'new' });
   assert.equal(isAvailableModel(p07), true);
   assert.equal(isAvailableModel(p20), true);
   const r = run([p07], { nearestViewerMm: 4100 });
@@ -264,10 +264,13 @@ test('마지막은 굵은 피치 — 같은 캐비닛 · 같은 효율이면 불
 
 // ── 필수 조건 · 탈락 이유 ─────────────────────────────────────────────────
 test('필수 조건 — 탈락 이유를 돌려준다', () => {
-  const r = run([byId('IF015R'), byId('IF020R'), byId('MP016F'), { id: 'X' }, byId('IF015RM')]);
+  // 단종 · 판매 안 함 모델은 실제 목록에서 지웠으므로(DEC-269) 같은 성질의 사본으로 확인한다.
+  const old = clone('IE015AE', { id: 'OLD15', onSale: false, lifecycle: 'discontinued' });
+  const p20 = clone('IE015AE', { id: 'P20OFF', pitch: 2.0, onSale: false, lifecycle: undefined });
+  const r = run([old, p20, byId('MP016F'), { id: 'X' }, byId('IF015RM')]);
   const why = Object.fromEntries(r.rejected.map(x => [x.modelId, x.reason]));
-  assert.equal(why.IF015R, REJECT.NOT_AVAILABLE);      // 단종
-  assert.equal(why.IF020R, REJECT.NOT_AVAILABLE);      // 판매 범위 밖(P2.0)
+  assert.equal(why.OLD15, REJECT.NOT_AVAILABLE);       // 단종
+  assert.equal(why.P20OFF, REJECT.NOT_AVAILABLE);      // 판매 범위 밖(P2.0)
   assert.equal(why.MP016F, REJECT.NEAR_VIEW_UNSAFE);   // 1.68 × 2.5 = 4.2 m > 4.1 m
   assert.equal(why.X, REJECT.NOT_LED_PRODUCT);
   assert.deepEqual(ids(r), ['IF015RM']);
@@ -275,7 +278,7 @@ test('필수 조건 — 탈락 이유를 돌려준다', () => {
   assert.equal(run([byId('IF015RM')], { requested: { w: 500, h: 300 } }).rejected[0].reason, REJECT.NO_ARRAY);
   assert.equal(run([byId('IF015RM')], { room: { W: 3800, H: 3800, ledBottom: 1000 } }).rejected[0].reason, REJECT.EXCEEDS_WALL);
   assert.equal(run([byId('IF015RM')], { room: { W: 14000, H: 3000, ledBottom: 1000 } }).rejected[0].reason, REJECT.EXCEEDS_WALL);
-  assert.equal(isAvailableModel(byId('MM012F')), false);
+  assert.equal(isAvailableModel(byId('MM015F')), false);   // 재고 판매용으로 남겼지만 단종(기본 목록 밖)
   assert.equal(isAvailableModel(byId('MM012FS')), true);
 });
 
