@@ -141,3 +141,9 @@ test('⑫ 07 산출 스펙에는 전원선 키트 줄이 없다 — 수량 계�
   assert.doesNotMatch(app, /k: '전원선 키트'/);
   assert.ok(mechanicalKits(model('MP012F'), 7, 6).powerCord.qty220 > 0);
 });
+
+test('⑫ 견적 키트 줄에 "삼성 규칙" 표기를 붙이지 않는다 (DEC-277)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /kit\('[^']+', [^)]*'삼성 규칙'\)/);
+});

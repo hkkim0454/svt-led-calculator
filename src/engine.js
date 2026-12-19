@@ -3,7 +3,7 @@
 // All formulas verified against Samsung official configurator (MP012F, 2026-07-23).
 
 // 기구 키트 자료(품번 · 선택표)만 읽는다. 모델 목록(MODELS)은 쓰지 않는다(DEC-260).
-import { MECH_KITS, POWER_GROUP } from './models.js?v=570';
+import { MECH_KITS, POWER_GROUP } from './models.js?v=571';
 
 export const WATT_TO_BTU = 3.412142;   // W -> BTU/hr
 export const MM_PER_INCH = 25.4;
@@ -483,9 +483,9 @@ export function computeQuote(model, config, prices, opts = {}) {
   if (prices.kits && config.kits) {
     const kp = prices.kits, k = config.kits;
     const kit = (label, item, note) => { const pr = kp[item.part]; add(`${label} · ${item.part}`, item.qty, 'EA', pr?.cost ?? null, pr?.sell ?? null, note); };
-    for (const it of k.frame || []) kit('프레임 키트', it, '삼성 규칙');
-    for (const it of k.deco || []) kit('데코 키트', it, '삼성 규칙');
-    if (k.jig) kit('설치 지그', k.jig, '삼성 규칙');
+    for (const it of k.frame || []) kit('프레임 키트', it, '');
+    for (const it of k.deco || []) kit('데코 키트', it, '');
+    if (k.jig) kit('설치 지그', k.jig, '');
   }
 
   // 6) 기타 품목(배관 · 배선 등, DEC-273) — 가격표 etcItems 의 품목별 '수량 × 단가' + 비율 품목.
