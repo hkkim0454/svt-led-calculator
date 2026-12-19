@@ -34,13 +34,13 @@ export const PRICES = {
 
   // 5) 기구 키트: 품번 → { cost, sell } (원/EA). 수량은 삼성 configurator 규칙으로 자동 산출(07 산출 스펙 참고).
   //    이 칸이 있으면 06 견적에 키트 줄이 생기고, 단가를 넣지 않은 품번은 '—'(미설정)로 표시됩니다.
-  //    전원선 키트(VG-WR00PKIT)는 북미 외 지역은 구매가 필요 없어, 단가를 넣은 경우에만 견적에 들어갑니다(220V 수량).
+  //    전원선 키트(VG-WR00PKIT)는 제품 기본 포함이라 견적에 넣지 않습니다(단가를 넣어도 무시, DEC-267).
   kits: {
     // MPF 프레임 키트: 'VG-LFF11SWW' ~ 'VG-LFF66SWW' · 데코 키트: 'VG-LFF11SDW' ~ 'VG-LFF66SDW', 연장 'VG-LFF11SEW'
     // 'VG-LFF33SWW': { cost: 0, sell: 0 },
     // MMF 프레임 키트: 'VG-LFF11SWG' ~ 'VG-LFF88SWG' · 데코 키트: 'VG-LFF11SDG' ~ 'VG-LFF88SDG', 연장 'VG-LFF11SEG'
     // IFR · IEA 프레임 키트: 'VG-LFR84FWL' · 'VG-LFR44FWL' · 'VG-LFR53FWL' · 'VG-LFR33FWL' · 'VG-LFR52FWL' · 'VG-LFR11SWL'
-    // 설치 지그: 'CY-WJFPWP'(MPF) · 'CY-WJFNGP'(MMF) · 'CY-LJRNLS'(IFR · IEA) · 전원선 키트: 'VG-WR00PKIT'
+    // 설치 지그: 'CY-WJFPWP'(MPF) · 'CY-WJFNGP'(MMF) · 'CY-LJRNLS'(IFR · IEA)
   },
 
   // 6) 기타 자재(케이블·배관 등): 자동 수량규칙이 없어 화면에서 직접 금액 입력.

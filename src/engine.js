@@ -3,7 +3,7 @@
 // All formulas verified against Samsung official configurator (MP012F, 2026-07-23).
 
 // 기구 키트 자료(품번 · 선택표)만 읽는다. 모델 목록(MODELS)은 쓰지 않는다(DEC-260).
-import { MECH_KITS, POWER_GROUP } from './models.js?v=560';
+import { MECH_KITS, POWER_GROUP } from './models.js?v=561';
 
 export const WATT_TO_BTU = 3.412142;   // W -> BTU/hr
 export const MM_PER_INCH = 25.4;
@@ -451,14 +451,13 @@ export function computeQuote(model, config, prices, opts = {}) {
 
   // 5) 기구 키트(DEC-261) — 수량은 mechanicalKits()(삼성 configurator 규칙), 단가는 가격표 prices.kits[품번].
   //    가격표에 kits 칸이 없으면(옛 가격표) 줄을 만들지 않는다. 칸이 있는데 품번 단가가 없으면 '—'로 보여 미설정을 알린다.
-  //    전원선 키트(VG-WR00PKIT)는 삼성 안내상 북미 외 지역은 구매가 필요 없어, 가격표에 단가를 넣은 경우에만 220V 수량으로 넣는다.
+  //    전원선 키트(VG-WR00PKIT)는 제품 기본 포함이라 견적에 넣지 않는다(오너 확인 2026-12-19, DEC-267). 수량 계산은 삼성 대조용으로만 남는다.
   if (prices.kits && config.kits) {
     const kp = prices.kits, k = config.kits;
     const kit = (label, item, note) => { const pr = kp[item.part]; add(`${label} · ${item.part}`, item.qty, 'EA', pr?.cost ?? null, pr?.sell ?? null, note); };
     for (const it of k.frame || []) kit('프레임 키트', it, '삼성 규칙');
     for (const it of k.deco || []) kit('데코 키트', it, '삼성 규칙');
     if (k.jig) kit('설치 지그', k.jig, '삼성 규칙');
-    if (k.powerCord && kp[k.powerCord.part]) kit('전원선 키트', { part: k.powerCord.part, qty: k.powerCord.qty220 }, '220V 기준');
   }
 
   // 6) 기타 자재(케이블·배관 등) — 수량규칙 없음, 수동 입력 lump.
