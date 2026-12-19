@@ -161,8 +161,16 @@
 .dcCtlGrp .seg button{min-height:28px;padding:4px 12px}
 .dcSeat3dWrap{position:relative}
 .dcMiniPlan{position:absolute;right:10px;bottom:10px;width:clamp(96px,20%,190px);padding:6px;border-radius:10px;
-  background:var(--panel-solid);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;opacity:.94}
+  background:var(--panel-solid);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;opacity:.8;transition:opacity .15s}
+.dcMiniPlan:hover{opacity:1}                 /* 평소에는 살짝 비치고, 올리면 또렷하다(DEC-245) */
 .dcMiniPlan:empty{display:none}
+/* 평면도 접고 펴기 — 펼쳤을 때는 평면도 왼쪽 아래, 접으면 그 자리(오른쪽 아래)에 버튼만 남는다(DEC-245) */
+.dcMiniFold{position:absolute;right:calc(10px + clamp(96px,20%,190px) + 8px);bottom:10px;min-height:28px;padding:5px 11px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel-solid);color:var(--ink);font-size:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:.9;cursor:pointer}
+.dcMiniFold:hover{opacity:1}
+.dcSeat3dWrap.miniOff .dcMiniPlan{display:none}
+.dcSeat3dWrap.miniOff .dcMiniFold{right:10px}
+.dcMiniPlan:empty + .dcMiniFold{display:none}
 .dcMiniSvg{display:block;width:100%;height:auto}
 .dvMiniRoom{fill:none;stroke:var(--muted);stroke-width:1.2;vector-effect:non-scaling-stroke}
 .dvMiniScr{fill:var(--ink)}

@@ -15,12 +15,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import * as THREE from './vendor/three/three.module.min.js';
-import { u } from './gl-model.js?v=539';
-import { createMaterialLibrary } from './materials-gl.js?v=539';
-import { PART_MATERIAL, PART_FINISH, PART_FINISH_ALIASES, finishForPart } from './materials.js?v=539';
-import { GRADE_COLORS } from './viewangle.js?v=539';
-import { createGeometryCache } from './geometry-gl.js?v=539';
-import { resolveFurnitureForDesign } from './furniture-routing.js?v=539';
+import { u } from './gl-model.js?v=540';
+import { createMaterialLibrary } from './materials-gl.js?v=540';
+import { PART_MATERIAL, PART_FINISH, PART_FINISH_ALIASES, finishForPart } from './materials.js?v=540';
+import { GRADE_COLORS } from './viewangle.js?v=540';
+import { createGeometryCache } from './geometry-gl.js?v=540';
+import { resolveFurnitureForDesign } from './furniture-routing.js?v=540';
 import {
   credenzaFinishForDesign,
   avFinishForDesign,
@@ -30,13 +30,13 @@ import {
   trainingFinishForDesign,
   auditoriumSurfaceFinish,
   ideationSurfaceFinish,
-} from './design-finish.js?v=539';
+} from './design-finish.js?v=540';
 import {
   FURNITURE_COLORS, DIMS, FURNITURE_ASSETS,
   assetFor, assetParts, assetKey, createConferenceTable, createCorporateTable, fitsCorporateTable,
   createBoardroomTable,
   createLargeUTable,
-} from './furniture-assets.js?v=539';
+} from './furniture-assets.js?v=540';
 
 const DEG = Math.PI / 180;
 

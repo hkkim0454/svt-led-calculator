@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=539';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance } from './display-calc.js?v=540';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -369,11 +369,20 @@ export function seatPreset(p, kind) {
   return null;
 }
 
+// 의자 c 가 자리 seat 과 화면 가운데(x=0, z=0) 사이의 시선 위에 있는가
+function blocksSight(seat, c) {
+  if (!(seat.d > 0) || !(c.z > 0) || c.z >= seat.d - 1) return false;
+  return Math.abs(c.x - seat.x * c.z / seat.d) < SIGHT_BLOCK_HALF;
+}
+
 /**
  * @param {object} p { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick, nearLimit } mm
  * @returns {{seat:{x:number,d:number,picked:boolean}, camera:{x,y,z}, target:{x,y,z}, room:{w,d,h},
  *   screen:{w,h,bottom}, chairs:Array<{x:number,z:number}>, samples:Array, info:object}|null}
  */
+/** 시선을 가리는 앞사람의 폭(mm): 내 자리와 화면 가운데를 잇는 선에서 좌우 이 거리 안에 앉은 사람 (표시 전용, DEC-245) */
+export const SIGHT_BLOCK_HALF = 330;
+
 export function seatViewSpec(p = {}) {
   const { roomW, roomD, ceiling, screenW, screenH, bottom, near, far, eye, seatSpan, pick, nearLimit } = p;
   if (!(roomW > 0 && roomD > 0 && ceiling > 0 && screenW > 0 && screenH > 0 && near > 0 && far >= near)) return null;
@@ -386,7 +395,8 @@ export function seatViewSpec(p = {}) {
   return {
     seat, camera: { x: seat.x, y: e, z: seat.d }, target: { x: 0, y: b + screenH / 2, z: 0 },
     room: { w: roomW, d: roomD, h: ceiling }, screen: { w: screenW, h: screenH, bottom: b },
-    chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e })), viewerBody: VIEWER3D,
+    // block: 내 자리와 화면 사이에서 시선을 가리는 사람 — 3D 가 옅게 그린다(판정에는 쓰지 않는다, DEC-245)
+    chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e, ...(blocksSight(seat, c) ? { block: true } : {}) })), viewerBody: VIEWER3D,
     // 글자 견본 — h: 글자 높이(mm) · far: 그 크기가 읽히는 최대 거리(mm, BDM)
     samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100, far: bdmDistance(screenH, s.eh) })),
     info: seatInfo({ x: seat.x, d: seat.d, screenW, screenH, nearLimit }),

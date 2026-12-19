@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=539';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=539';
-import { createSeatView } from './display-3d.js?v=539';
+import { screenFromInches, diagonalInches, defaultSeatSpan, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=540';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=540';
+import { createSeatView } from './display-3d.js?v=540';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -326,6 +326,13 @@ $('#dcApplyLed').addEventListener('click', applyLedScreen);
 $('#dcPlan').addEventListener('click', e => { const p = pickFromEvent(e); if (p) { pick = p; render(); } });
 $('#dcPickClear').addEventListener('click', () => { pick = null; render(); });
 $('#dcSeat3dReset').addEventListener('click', () => seat3d?.reset());
+// 작은 평면도 접고 펴기 — 좁은 화면(휴대폰)은 접힌 채로 시작한다. 고른 상태는 저장하지 않는다 (DEC-245)
+function setMiniFold(off) {
+  $('#dcMiniPlan').parentElement.classList.toggle('miniOff', off);
+  const b = $('#dcMiniFold'); b.textContent = off ? '평면도 보기' : '평면도 접기'; b.setAttribute('aria-expanded', String(!off));
+}
+$('#dcMiniFold').addEventListener('click', () => setMiniFold(!$('#dcMiniPlan').parentElement.classList.contains('miniOff')));
+setMiniFold(window.matchMedia?.('(max-width: 640px)').matches ?? false);
 // 작은 평면도를 누르면 가장 가까운 의자로 옮겨 앉는다 — viewBox 가 mm 그대로라 SVG 좌표 = 방 좌표 (DEC-233)
 $('#dcMiniPlan').addEventListener('click', e => {
   const svg = $('#dcMiniPlan svg');
