@@ -2,8 +2,11 @@
    카드 · 카드 제목 · 묶음 제목 · 표 · 단계 바로가기 · 바닥글은 styles.css 의 부품을 그대로 쓴다.
    여기에는 글 읽기에 필요한 배치만 둔다. 화면 색은 새로 만들지 않고 변수만 쓴다(인쇄용 테두리 #ccc 는 styles.css 와 같다).
    맨 위 탭은 다른 두 페이지와 같은 자리에 두려고 건드리지 않는다. */
-.thMain{display:flex;flex-direction:column;gap:18px;max-width:1120px;margin:0 auto}
-.thPage .stepNav{grid-template-columns:repeat(10,minmax(0,1fr));max-width:1120px;margin-left:auto;margin-right:auto}
+/* 폭은 LED 설계 화면과 같다(.wrap 안을 다 쓴다 — 1920 화면에서 1,636px, DEC-247). 그림 · 표 · 타일은 넓게 쓰고,
+   긴 글 문단만 읽기 좋게 줄 길이를 72em 으로 제한한다. */
+.thMain{display:flex;flex-direction:column;gap:18px}
+.thPage .stepNav{grid-template-columns:repeat(10,minmax(0,1fr))}
+.thLead,.thNote,.thList{max-width:72em}
 
 /* 본문 글 · 메모 */
 .thLead{margin:0 0 14px;font-size:14px;line-height:1.75;color:var(--ink-2)}
@@ -68,7 +71,7 @@
 .thFig{margin:14px 0;padding:12px;border-radius:var(--r-inner);background:var(--field-fill);border:1px solid var(--line)}
 .thFigBody{overflow-x:auto}
 .thFig figcaption{margin-top:8px;font-size:12px;line-height:1.55;color:var(--muted)}
-.tfSvg{display:block;width:100%;height:auto;min-width:520px;font-family:var(--sans)}
+.tfSvg{display:block;width:100%;height:auto;min-width:520px;max-width:1060px;margin:0 auto;font-family:var(--sans)}   /* 그림은 폭 760 기준으로 그렸다 — 칸이 넓어져도 글자가 커지지 않게 이전 크기(1,060px)에서 멈춘다(DEC-247) */
 .tfTxt{font-size:13px;fill:var(--ink)} .tfLbl{font-size:12px;font-weight:700;fill:var(--ink)}
 .tfSub{font-size:11px;fill:var(--muted)} .tfBandTxt{font-size:11px;font-weight:700;fill:var(--ink)}
 .tfSegTxt{font-size:11px;font-weight:700;fill:var(--ink)} .tfCabTxt{font-size:11px;fill:var(--ink-2)}

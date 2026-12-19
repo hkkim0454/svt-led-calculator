@@ -1,6 +1,6 @@
 // theory-page.test.js — '기술 근거' 탭(theory.html · theory.js) 계약. (DEC-224)
 //   ① 세 페이지의 맨 위 탭 · 화면 버전 ② 코드 값이 계산 모듈 상수와 같음 ③ 표의 숫자를 공식으로 다시 계산
-//   ④ 삼성 실측 대조 ⑤ 가격 · 고객 정보 없음 ⑥ 단계 바로가기와 카드 짝
+//   ④ 삼성 실측 대조 ⑤ 가격 · 고객 정보 없음 ⑥ 단계 바로가기와 카드 짝 ⑦ 폭(LED 설계와 같음, DEC-247)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -171,4 +171,18 @@ test('⑥ 단계 바로가기 열 개와 카드 열 개가 짝을 이루고, 공
   assert.deepEqual([...new Set([...css.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0]))], ['#ccc']);
   // 이 페이지에는 입력 칸이 없다(읽기 전용)
   assert.doesNotMatch(html, /<input|<select|<textarea/);
+});
+
+test('⑦ 폭은 LED 설계 화면과 같다 — 본문 · 단계 바로가기는 .wrap 을 다 쓰고, 그림은 1,060px 에서 멈추며, 긴 글은 72em 으로 제한한다 (DEC-247)', () => {
+  const css = readFileSync(new URL('../src/theory.css', import.meta.url), 'utf8');
+  const rule = sel => (css.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`)) || [])[2] || '';
+  assert.match(rule('.thMain'), /display:flex/);
+  assert.doesNotMatch(rule('.thMain'), /max-width/);
+  assert.doesNotMatch(rule('.thPage .stepNav'), /max-width/);
+  assert.match(rule('.tfSvg'), /max-width:1060px/);
+  assert.match(rule('.tfSvg'), /margin:0 auto/);
+  assert.match(rule('.thLead,.thNote,.thList'), /max-width:72em/);
+  // 같은 .wrap 안에 둔다 — LED 설계(index.html)와 같은 바깥 틀
+  const html = readFileSync(new URL('../src/theory.html', import.meta.url), 'utf8');
+  assert.match(html, /<div class="wrap">/);
 });
