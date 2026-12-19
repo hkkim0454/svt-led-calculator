@@ -47,7 +47,7 @@ test('④ 글자 견본의 크기 규칙은 바탕과 상관없이 같다 — �
   assert.match(g3, /const koH = glyphH\('한', 500\), enH = glyphH\('H', 500\);/);
   assert.match(g3, /const px = H \* s\.eh \/ 100, top = y;/);
   assert.match(g3, /g\.font = `500 \$\{\(px \* 100 \/ unit\)\.toFixed\(1\)\}px \$\{family\}`;/);
-  assert.match(g3, /const rows = \[\.\.\.spec\.samples\]\.reverse\(\);/);
+  assert.match(g3, /const rows = \[\.\.\.spec\.samples\]\.sort\(\(a, b\) => b\.eh - a\.eh\);/);   // 큰 글자가 위(DEC-243)
   assert.match(g3, /g\.fillText\(`BDM ×\$\{s\.eh \* 2\}`/);
 });
 
