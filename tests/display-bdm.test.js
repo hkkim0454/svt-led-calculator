@@ -90,16 +90,16 @@ test('⑥ 수치 표 — 기준선 넷과 맨 앞줄 · 맨 뒷줄, 방 밖 표�
   for (const id of ['bdm2', 'bdm25', 'bdm3', 'bdm4']) assert.match(html, new RegExp(`<i class="bdm ${id}"></i>BDM ×`));
 });
 
-test('⑦ 색 구분 — ×4 삼성 파랑 · ×5 하늘색(DEC-254, 예전 초록 · 파랑) · ×6 주황 · ×8 회색, 선 · 이름 · 거리 · 표 · 범례가 같은 색 이름표를 쓴다 (DEC-219)', () => {
+test('⑦ 색 구분 — DEC-255 틸 단색: ×4 진한 틸 · ×5 중간 틸 · ×6 주황(한계선) · ×8 회색, 네 색 이름표는 모두 다르다 (DEC-219)', () => {
   const css = read('../src/display.css');
   const light = css.match(/\.dcPage\{[^}]*\}/)[0];
-  const want = { bdm2: '#1428A0', bdm25: '#0A84C6', bdm3: '#D2470C', bdm4: '#7A808A' };
+  const want = { bdm2: '#00695C', bdm25: '#26A69A', bdm3: '#E07A00', bdm4: '#8A9097' };
   for (const [k, v] of Object.entries(want)) {
     assert.match(light, new RegExp(`--${k}:${v}`));
     assert.match(css, new RegExp(`\\.${k}\\{--bdm-c:var\\(--${k}\\)\\}`));
   }
   assert.equal(new Set(Object.values(want)).size, 4, '네 색이 모두 달라야 한다');
-  assert.match(css, /prefers-color-scheme: dark[\s\S]*--bdm2:#[0-9A-F]{6};--bdm25:#[0-9A-F]{6};--bdm3:#[0-9A-F]{6};--bdm4:#[0-9A-F]{6}/);
+  assert.match(css, /prefers-color-scheme: dark[\s\S]*--bdm2:#[0-9A-F]{6};--bdm25:#[0-9A-F]{6};(?:--bdm-pale:#[0-9A-F]{6};)?--bdm3:#[0-9A-F]{6};--bdm4:#[0-9A-F]{6}/);
   const svg = planViewSvg({ ...P, roomW: 12000, roomD: 14000, seatSpan: defaultSeatSpan(12000) });
   for (const id of ['bdm2', 'bdm25', 'bdm3', 'bdm4']) {
     assert.match(svg, new RegExp(`class="dvBdm ${id}`));

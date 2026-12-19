@@ -47,10 +47,10 @@
   .thMain{max-width:none}
   .thEq{background:none;border:1px solid #ccc}
 }
-/* BDM 기준 색(DEC-254) — 디스플레이 계산기(display.css .dcPage)와 같은 값: ×4 삼성 파랑 · ×5 하늘색 · ×6 주황 · ×8 회색.
+/* BDM 기준 색(DEC-254 → DEC-255 틸 단색) — 디스플레이 계산기(display.css .dcPage)와 같은 값: 띠는 틸 진하기 · ×6 한계선만 주황 · 선 · 글자는 중립색.
    두 탭의 BDM 그림이 같은 색으로 보이게 여기서 같은 값을 선언한다(검사가 두 파일 값이 같은지 확인). */
-.thPage{--bdm2:#1428A0;--bdm25:#0A84C6;--bdm3:#D2470C;--bdm4:#7A808A}
-@media (prefers-color-scheme: dark){ .thPage{--bdm2:#7F9CFF;--bdm25:#6CCBFF;--bdm3:#FF9259;--bdm4:#A3A8B0} }
+.thPage{--bdm2:#00695C;--bdm25:#26A69A;--bdm-pale:#80CBC4;--bdm3:#E07A00;--bdm4:#8A9097}
+@media (prefers-color-scheme: dark){ .thPage{--bdm2:#3FD1BE;--bdm25:#2A9D90;--bdm-pale:#1F6F67;--bdm3:#FFA040;--bdm4:#A3A8B0} }
 /* ── 그림 · 핵심 상자 · 숫자 타일 · 설계 순서 (DEC-238) ─────────────────────────
    색은 styles.css 변수만 쓴다. BDM 색은 디스플레이 계산기와 같은 뜻: 2% 초록 · 2.5% 파랑 · 3% 주황 · 4% 회색. */
 .thKey{display:flex;gap:10px;align-items:flex-start;margin:2px 0 14px;padding:10px 14px;border-radius:var(--r-inner);
@@ -105,12 +105,12 @@
 .tfAccDot{fill:var(--accent)} .tfOkDot{fill:var(--ok)}
 .tfCab{fill:var(--accent-tint);stroke:var(--accent);stroke-width:1} .tfCabOut{fill:none;stroke:var(--ink);stroke-width:2}
 /* 색 이름 — 선은 stroke, 면은 fill 로 같은 색 */
-line.tfOk{stroke:var(--ok)} line.bdm2{stroke:var(--bdm2)} line.tfAcc{stroke:var(--accent)} line.bdm25{stroke:var(--bdm25)}
-line.tfWarn{stroke:var(--warn)} line.bdm3{stroke:var(--bdm3)} line.bdm4{stroke:var(--bdm4)}
-rect.bdm2,circle.bdm2{fill:var(--bdm2)} rect.bdm25,circle.bdm25{fill:var(--bdm25)}
-rect.bdm3,circle.bdm3{fill:var(--bdm3)} rect.bdm4,circle.bdm4{fill:var(--bdm4)}
-text.tfOk{fill:var(--ok)} text.bdm2{fill:var(--bdm2)} text.tfAcc{fill:var(--accent)} text.bdm25{fill:var(--bdm25)}
-text.tfWarn{fill:var(--warn)} text.bdm3{fill:var(--bdm3)} text.bdm4{fill:var(--bdm4)}
+line.tfOk{stroke:var(--ok)} line.bdm2,line.bdm25,line.bdm4{stroke:var(--ink-2)} line.tfAcc{stroke:var(--accent)}
+line.tfWarn{stroke:var(--warn)} line.bdm3{stroke:var(--bdm3);stroke-width:2.4;stroke-dasharray:none}
+rect.bdm2{fill:var(--bdm2)} rect.bdm25{fill:var(--bdm25)} circle.bdm2,circle.bdm25,circle.bdm4{fill:var(--ink-2)}
+rect.bdm3{fill:var(--bdm-pale)} circle.bdm3{fill:var(--bdm3)} rect.bdm4{fill:var(--bdm4);fill-opacity:.45}
+text.tfOk{fill:var(--ok)} text.bdm2,text.bdm25,text.bdm4{fill:var(--ink)} text.tfAcc{fill:var(--accent)}
+text.tfWarn{fill:var(--warn)} text.bdm3{fill:var(--ink)}
 .thBasis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-inner);
   background:var(--panel-solid);border:1px solid var(--line);font-size:13px;color:var(--ink)}
 .thBasis > b{font-size:12px;color:var(--muted)}
