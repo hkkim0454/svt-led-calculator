@@ -16,8 +16,8 @@
 // 이 파일은 **모델과 무관한 물리 크기**만 정한다. 캐비닛 맞춤(실제 설치 크기)은 engine.js 가 한다.
 //   여기서 캐비닛 단위로 맞추지(snap) 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { auditoriumLedSize, AUDITORIUM_LED_TOP_CLEAR } from './room-presets.js?v=550';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=550';
+import { auditoriumLedSize, AUDITORIUM_LED_TOP_CLEAR } from './room-presets.js?v=551';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=551';
 
 /**
  * 용도별 계수 — 한 곳에만 둔다. V1 에서는 넷 다 같지만, V2 에서 공간별로 고칠 수 있게 표로 남긴다.
@@ -56,6 +56,20 @@ export function farthestViewerMm(layout) {
     if (VIEWER_ITEM_TYPES.includes(it.type) && Number.isFinite(it.z) && it.z > far) far = it.z;
   }
   return far;
+}
+
+/**
+ * 시청 자리의 앞뒤 범위(DEC-256) — LED 벽에서 가장 가까운 · 가장 먼 시청 자리의 거리(mm)와 자리 수.
+ *   배치의 z 는 LED 벽에서 잰 깊이다. 시청 자리가 없으면 null.
+ */
+export function viewerRangeMm(layout) {
+  const items = layout && Array.isArray(layout.items) ? layout.items : [];
+  let near = Infinity, far = 0, count = 0;
+  for (const it of items) {
+    if (!VIEWER_ITEM_TYPES.includes(it.type) || !Number.isFinite(it.z) || !(it.z > 0)) continue;
+    count++; if (it.z < near) near = it.z; if (it.z > far) far = it.z;
+  }
+  return count ? { near, far, count } : null;
 }
 
 /**

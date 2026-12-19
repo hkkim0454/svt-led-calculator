@@ -1,35 +1,35 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=550';
-import { MODELS } from './models.js?v=550';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=551';
+import { MODELS } from './models.js?v=551';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=550';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=551';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=550';
-import { recommendLedSize, farthestViewerMm, recommendationUiState } from './led-recommend.js?v=550';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=551';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=551';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=550';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=550';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=551';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=551';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=550';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=551';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=550';
-import { createViewerGL } from './render3d-gl.js?v=550';
+} from './room-presets.js?v=551';
+import { createViewerGL } from './render3d-gl.js?v=551';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=550';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=550';
-import { normalizeDesign, designsFor } from './room-design.js?v=550';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=550';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=550';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=550';
-import { ledImageFit } from './led-image.js?v=550';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=550';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=550';
-import { steppedValue } from './num-step.js?v=550';
-import { pickStep } from './step-pick.js?v=550';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=551';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=551';
+import { normalizeDesign, designsFor } from './room-design.js?v=551';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=551';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=551';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=551';
+import { ledImageFit } from './led-image.js?v=551';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=551';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=551';
+import { steppedValue } from './num-step.js?v=551';
+import { pickStep } from './step-pick.js?v=551';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -1402,6 +1402,7 @@ function renderPreview3D() {
   //   좌표·개수는 건드리지 않는다(새 배열에 grade만 더한다). 계산은 viewangle.js에 있다.
   // 지운 의자는 그림에서만 뺀다(배치는 그대로). 배치가 새로 만들어졌으면 기록을 비운다.
   seatEdit = reconcileSeatEdit(seatEdit, lay.items);
+  saveLastScreen();   // 공간 타입 · 좌석 수 · 지운 의자가 바뀌면 기술 자료가 읽는 좌석 범위도 새로 적는다(DEC-256)
   const removedN = removedSeatCount(lay.items, seatEdit.removed);
   let items = removeSeats(lay.items, seatEdit.removed), viewSummary = null;
   if (pv3dShow.viewAngle) {
@@ -2127,7 +2128,7 @@ function ledLayoutInfo() {
     const lay = layoutRoom(roomTypeId, roomOpts, { W: sW, D, ledBottom: baseH, design: designId });
     const lastRowZ = Number(lay?.placed?.firstRowZ) > 0
       ? lay.placed.firstRowZ + (lay.placed.rows - 1) * lay.placed.pitchZ : 0;
-    ledLayoutMemo = { key, info: { lastRowZ, farViewerMm: farthestViewerMm(lay) } };
+    ledLayoutMemo = { key, info: { lastRowZ, farViewerMm: farthestViewerMm(lay), lay } };
   }
   return { sW, sH, D, baseH, ...ledLayoutMemo.info };
 }
@@ -4259,8 +4260,19 @@ const LAST_KEY = 'svtled_last_v1';
 //   구성 복원에는 쓰지 않는다(복원은 LAST_KEY). 이 브라우저의 다른 화면이 '지금 구성한 화면'을 읽어 갈 수 있게 적어 둘 뿐이다.
 //   크기는 화면에 보이는 값과 같은 계산(computeConfig · computeSvFit)에서 온다 — 여기서 새로 계산하지 않는다.
 const LAST_SCREEN_KEY = 'svtled_last_screen_v1';
+// 3D 공간 배치의 시청 자리 범위(DEC-256) — 기술 자료 그림의 '맨 앞줄 · 맨 뒷줄'로 읽어 간다.
+//   배치는 LED 크기 판단과 같은 계산(ledLayoutInfo)을 쓰고, 3D 에서 지운 의자는 뺀다. 의자 중심의 깊이(LED 벽 기준)다.
+function ledSeatRange() {
+  try {
+    const { lay, D, sW } = ledLayoutInfo();
+    if (!lay) return null;
+    const items = removeSeats(lay.items, reconcileSeatEdit(seatEdit, lay.items).removed);
+    const v = viewerRangeMm({ items });
+    return v ? { near: Math.round(v.near), far: Math.round(v.far), count: v.count, roomType: roomTypeId, roomW: sW, roomD: D } : null;
+  } catch { return null; }
+}
 function lastScreenSummary() {
-  const base = { baseHeight: num($('#baseHeight')?.value), spaceW: spaceWmm(), spaceH: spaceHmm() };
+  const base = { baseHeight: num($('#baseHeight')?.value), spaceW: spaceWmm(), spaceH: spaceHmm(), seats: ledSeatRange() };
   if (svCode) {
     const f = computeSvFit();
     if (!f || f.pw == null || f.ph == null) return null;
