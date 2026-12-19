@@ -303,3 +303,21 @@ export function seatBdm({ d, screenH } = {}) {
   if (!pos(d) || !pos(screenH)) return null;
   return { multiple: d / screenH, ehPercent: d / (screenH * 200) * 100 };
 }
+
+/**
+ * 글꼴 크기(pt)를 화면 세로 대비 글자 높이(%EH)로 바꾸는 기준 (DEC-253).
+ *   - 16:9 슬라이드(세로 540pt = 19.05cm, 파워포인트 와이드 기본)를 화면에 가득 띄운다고 본다.
+ *     화면이 16:9 보다 가로로 길면 슬라이드는 세로를 채우고, 세로로 길면 가로를 채운다.
+ *   - 글자 높이는 한글 한 글자의 높이로 본다: 글꼴 크기의 87%(본문 고딕체 실측, 오너 결정 '한글 글자 높이 기준').
+ *   영문 대문자는 이보다 낮아(약 71%) 같은 pt 라도 덜 읽힌다 — 그 차이는 이 환산에 넣지 않는다.
+ */
+export const PT_RULE = Object.freeze({ slidePt: 540, aspect: 16 / 9, glyph: 0.87 });
+/** 화면에 보일 글꼴 크기 사다리(pt) — 제목부터 각주까지 흔히 쓰는 크기 */
+export const PT_SAMPLES = Object.freeze([44, 32, 24, 18, 14, 10]);
+
+/** 글꼴 크기 pt → 화면 세로 대비 글자 높이(%EH). 화면 크기가 없으면 null. */
+export function ptToEh(pt, screenW, screenH) {
+  if (!(pt > 0) || !(screenW > 0) || !(screenH > 0)) return null;
+  const slideH = Math.min(screenH, screenW / PT_RULE.aspect);
+  return pt / PT_RULE.slidePt * PT_RULE.glyph * slideH / screenH * 100;
+}

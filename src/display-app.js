@@ -3,9 +3,9 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=547';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=547';
-import { createSeatView } from './display-3d.js?v=547';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=548';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=548';
+import { createSeatView } from './display-3d.js?v=548';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -364,6 +364,7 @@ $('#dcSeat3dCtl').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.disabled || !seatCtx) return;
   const { move, preset, tilt, people, screen } = b.dataset;
+  const { sample } = b.dataset;
   if (tilt) { seat3d?.tilt(Number(tilt)); return; }
   if (people) {
     for (const x of $('#dcSeat3dPeople').querySelectorAll('button')) x.classList.toggle('on', x === b);
@@ -372,6 +373,10 @@ $('#dcSeat3dCtl').addEventListener('click', e => {
   if (screen) {                                // 화면 바탕 — 어두운 · 밝은 (DEC-239)
     for (const x of $('#dcSeat3dScreen').querySelectorAll('button')) x.classList.toggle('on', x === b);
     seat3d?.setScreen(screen); return;
+  }
+  if (sample) {                                // 글자 견본 — 글꼴 크기(pt) · %EH (DEC-253)
+    for (const x of $('#dcSeat3dSample').querySelectorAll('button')) x.classList.toggle('on', x === b);
+    seat3d?.setSample(sample); return;
   }
   const next = move ? seatMove(seatCtx.p, seatCtx.seat, move) : preset ? seatPreset(seatCtx.p, preset) : null;
   if (next) { pick = next; render(); }

@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE } from './display-calc.js?v=547';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=548';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -533,6 +533,9 @@ export function seatViewSpec(p = {}) {
     layout: layoutOf(p), tables: lay.tables,
     // 글자 견본 — h: 글자 높이(mm) · far: 그 크기가 읽히는 최대 거리(mm, BDM)
     samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100, far: bdmDistance(screenH, s.eh) })),
+    // 글꼴 크기 사다리(DEC-253) — pt 마다 화면 세로 대비 글자 높이(%EH)와 읽히는 최대 거리(mm)
+    ptGlyph: PT_RULE.glyph,
+    ptSamples: PT_SAMPLES.map(pt => { const eh = ptToEh(pt, screenW, screenH); return { pt, eh, far: bdmDistance(screenH, eh) }; }),
     info: seatInfo({ x: seat.x, d: seat.d, screenW, screenH, nearLimit }),
   };
 }
