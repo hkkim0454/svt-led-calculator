@@ -1,36 +1,36 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=555';
-import { MODELS } from './models.js?v=555';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=556';
+import { MODELS } from './models.js?v=556';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=555';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=556';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=555';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=555';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=555';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=556';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=556';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=556';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=555';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=555';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=556';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=556';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=555';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=556';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=555';
-import { createViewerGL } from './render3d-gl.js?v=555';
+} from './room-presets.js?v=556';
+import { createViewerGL } from './render3d-gl.js?v=556';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=555';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=555';
-import { normalizeDesign, designsFor } from './room-design.js?v=555';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=555';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=555';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=555';
-import { ledImageFit } from './led-image.js?v=555';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=555';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=555';
-import { steppedValue } from './num-step.js?v=555';
-import { pickStep } from './step-pick.js?v=555';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=556';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=556';
+import { normalizeDesign, designsFor } from './room-design.js?v=556';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=556';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=556';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=556';
+import { ledImageFit } from './led-image.js?v=556';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=556';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=556';
+import { steppedValue } from './num-step.js?v=556';
+import { pickStep } from './step-pick.js?v=556';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -2458,7 +2458,7 @@ function renderReadout() {
       return [
         { k: '프레임 키트', v: list(r.kits.frame), u: r.kits.frame ? '' : '50×50 초과 배열' },
         { k: '데코 키트', v: list(r.kits.deco), u: '' },
-        { k: '설치 지그', v: r.kits.jig ? `${esc(r.kits.jig.part)} × ${fmt(r.kits.jig.qty)}` : '<span class="vdash">—</span>', u: r.kits.jig ? '' : 'S-Box 대수 기준(규칙 확인 중)' },
+        { k: '설치 지그', v: r.kits.jig ? `${esc(r.kits.jig.part)} × ${fmt(r.kits.jig.qty)}` : '<span class="vdash">—</span>', u: '' },
         ...(pc ? [{ k: '전원선 키트', v: `${esc(pc.part)}`, u: `110V ${fmt(pc.qty110)} · 220V ${fmt(pc.qty220)}` }] : []),
       ];
     })() : []),
@@ -3428,7 +3428,7 @@ function renderQuote() {
     </tbody></table>
     <div class="quoteNote">
       금액=공급가(VAT 별도). 패널은 예비 포함 수량. 간접비는 원가 기준으로 산출해 견적에만 가산(요율은 가격표에서 조정). ${q.incomplete ? '<b class="warnText">일부 품목은 단가 미설정(—)이라 합계에서 빠졌습니다.</b> ' : ''}
-      프레임 키트 · 데코 키트 · 지그 · 전원선 수량은 07 산출 스펙에 표시됩니다(삼성 configurator 규칙, MPF · MMF). 단가는 아직 가격표에 없으니 기타 자재 칸에 직접 입력하세요.
+      프레임 키트 · 데코 키트 · 지그 수량은 삼성 configurator 규칙으로 자동 산출되며, 가격표에 <code>kits</code>(품번별 단가) 칸이 있으면 위 표에 줄이 생깁니다. 케이블 · 배관 등은 기타 자재 칸에 직접 입력하세요.
     </div>`;
   // 간접비 펼침 상태를 사용자 조작에 맞춰 기억(재렌더 후에도 유지).
   box.querySelector('.indirectDetails')?.addEventListener('toggle', e => { indirectOpen = e.target.open; });

@@ -24,14 +24,14 @@ test('① MP012F 240가지 배열 — 프레임 · 데코 · 지그 · 예비 ·
   }
 });
 
-test('② MM012F 160가지 배열 — 프레임 · 데코 · 예비(5%) · 전원선이 삼성 값과 같다, 지그는 산출하지 않는다', () => {
+test('② MM012F 160가지 배열 — 프레임 · 데코 · 지그(= S-Box 대수) · 예비(5%) · 전원선이 삼성 값과 같다', () => {
   const m = model('MM012F');
   assert.equal(FX.cases.MM012F.length, 160);
-  for (const [c, r, frame, deco, , spare, p110, p220] of FX.cases.MM012F) {
+  for (const [c, r, frame, deco, jig, spare, p110, p220] of FX.cases.MM012F) {
     const k = mechanicalKits(m, c, r), at = `${c}x${r}`;
     assert.deepEqual(asMap(k.frame), frame, `${at} frame`);
     assert.deepEqual(asMap(k.deco), deco, `${at} deco`);
-    assert.equal(k.jig, null, `${at} jig (MMF 지그 = S-Box 대수, 규칙 미확정)`);
+    assert.deepEqual(k.jig, { part: 'CY-WJFNGP', qty: jig }, `${at} jig (= S-Box 대수, DEC-261)`);
     assert.equal(spareCount(m.series, c * r), spare, `${at} spare`);
     assert.equal(k.powerCord.qty110, p110, `${at} 110V`);
     assert.equal(k.powerCord.qty220, p220, `${at} 220V`);
@@ -75,4 +75,24 @@ test('⑥ MPF 예비 캐비닛 — 64대까지 삼성 표, 65대부터 7% 올림
 
 test('⑦ 전원선 묶음 표는 판매 · 등록된 MPF · MMF 모델을 모두 덮는다', () => {
   for (const m of MODELS.filter(x => x.series === 'MP' || x.series === 'MM')) assert.ok(POWER_GROUP[m.id], m.id);
+});
+
+test('⑧ 견적 — 가격표에 kits 칸이 있으면 키트 줄이 생기고, 단가 없는 품번은 미설정(—)으로 남는다 (DEC-261)', async () => {
+  const { computeQuote } = await import('../src/engine.js');
+  const m = model('MP012F');
+  const r = computeConfig(m, 6000, 3400, { mode: 'manual', cols: 7, rows: 6 });
+  const base = { panels: { MP012F: { cost: 1, sell: 2 } }, sbox: {} };
+  // 옛 가격표(kits 없음): 키트 줄 없음
+  assert.equal(computeQuote(m, r, base).lines.some(l => /키트|지그/.test(l.label)), false);
+  // kits 칸 + 프레임 단가만: 프레임은 금액, 데코 · 지그는 미설정, 전원선은 단가가 없으니 줄 없음
+  const q = computeQuote(m, r, { ...base, kits: { 'VG-LFF33SWW': { cost: 100, sell: 150 } } });
+  const f = q.lines.find(l => l.label === '프레임 키트 · VG-LFF33SWW');
+  assert.deepEqual([f.qty, f.cost, f.sell], [6, 600, 900]);
+  assert.equal(q.lines.find(l => l.label === '설치 지그 · CY-WJFPWP').unitCost, null);
+  assert.ok(q.lines.some(l => l.label.startsWith('데코 키트')));
+  assert.equal(q.lines.some(l => l.label.startsWith('전원선')), false);
+  assert.equal(q.incomplete, true);
+  // 전원선 단가를 넣으면 220V 수량으로 들어간다
+  const q2 = computeQuote(m, r, { ...base, kits: { 'VG-WR00PKIT': { cost: 10, sell: 20 } } });
+  assert.equal(q2.lines.find(l => l.label.startsWith('전원선')).qty, r.kits.powerCord.qty220);
 });

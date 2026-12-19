@@ -57,11 +57,12 @@ Flat 캐비닛형만(1차) vs Curved 포함. 현재: **Flat 전용**.
 - 기구 키트 **[확정 2026-12-19, DEC-260]** — 삼성 configurator 실측 MP012F 240 · MM012F 160 배열과 400/400 일치(`tests/fixtures/samsung-kits.json`). 계산은 `engine.js` `mechanicalKits()`, 자료는 `models.js` `MECH_KITS` · `POWER_GROUP`.
   - Frame Kit(MPF VG-LFF11~66SWW · MMF 11~88SWG): 키트 크기 n 을 골라 세로를 n 칸씩(가로 n 칸마다 1개) 덮고, 남은 세로 칸은 그 크기 키트 한 줄. 크기 선택은 삼성 내부 기준값으로 정해지며, 기준값(가격)은 저장하지 않고 50×50 이하 배열의 '고른 크기'만 미리 계산한 표로 둔다. 50 초과는 산출하지 않음(null).
   - Deco Kit(MPF SDW · SEW, MMF SDG · SEG): 6×6(MMF 8×8) 이하는 삼성 표, 넘는 1칸마다 연장 부품 11SEW/11SEG 1개.
-  - 설치 지그: MPF CY-WJFPWP = ceil(캐비닛 ÷ 16). MMF CY-WJFNGP = 삼성 S-Box 대수(규칙 미확정 → null).
+  - 설치 지그: MPF CY-WJFPWP = ceil(캐비닛 ÷ 16). MMF CY-WJFNGP = S-Box 대수(이중화 제외, 영역 타일 규칙 그대로 — 삼성 160배열 일치, DEC-261).
   - 전원선 키트 VG-WR00PKIT: 110V = ceil(ceil(캐비닛 ÷ 묶음110) ÷ 6), 220V = ceil(ceil(캐비닛 ÷ 묶음220) ÷ 5). 묶음은 모델별(MPF 4/8 · MM009F 3/6 · MM012F 4/8 · MM015F 5/10).
-  - IFR · IEA 는 아직 미검증(키트 산출 안 함). 단가는 가격표에 없음(오너가 추후 입력).
+  - IFR · IEA 는 아직 미검증(키트 산출 안 함).
+  - 견적: 가격표 `kits`(품번 → {cost, sell})가 있으면 06 견적에 키트 줄을 넣는다. 단가 없는 품번은 미설정(—). 전원선 키트는 북미 외 구매 불필요(삼성 안내)라 단가가 있을 때만 220V 수량으로 넣는다(DEC-261).
 - ~~S-Box 대수~~ **[확정 2026-07-24]** 영역 타일 방식 `ceil(resW/3840) × ceil(resH/2160)`, 이중화 시 ×2. 데이터시트 확인: **SBB-CS4B = 모델코드 SBB-CS4BPGS**(동일 제품), 박스 최대 4K(3840×2160); **SBB-SNOWAAE**는 최대 8K이나 오너 결정으로 4K로 제한 운용 → 두 박스 공통 3840×2160. 삼성 검증: 42캐비닛(4480×2160) → 2대 일치. CS4B 호환 라인(MPF·IFR·IEA)에 용량 반영, 그 외(MMF 등)는 미상(null). *스페어 S-Box 규칙은 별도 미확정.*
-- Jig 대수: MPF 확정(위 기구 키트 참조, 42캐비닛 = 3). MMF 는 미확정(null).
+- Jig 대수: MPF · MMF 확정(위 기구 키트 참조, MPF 42캐비닛 = 3).
 - 회로 계산(110/208/230V, daisy chain): 미구현(후속).
 
 ### [확정 2026-07-23] 방향 A 채택 — 오너 승인
