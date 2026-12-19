@@ -134,3 +134,9 @@ test('⑪ IFR · IEA 견적 — 데코 · 전원선 줄 없이 프레임 키트 
   assert.ok(names.some(n => /설치 지그 · CY-LJRNLS/.test(n)));
   assert.ok(!names.some(n => /데코 키트|전원선 키트/.test(n)));
 });
+
+test('⑫ 07 산출 스펙에는 전원선 키트 줄이 없다 — 수량 계산은 견적용으로 engine 에 남는다 (DEC-265)', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /k: '전원선 키트'/);
+  assert.ok(mechanicalKits(model('MP012F'), 7, 6).powerCord.qty220 > 0);
+});
