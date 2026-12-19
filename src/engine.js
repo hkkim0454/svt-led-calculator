@@ -3,7 +3,7 @@
 // All formulas verified against Samsung official configurator (MP012F, 2026-07-23).
 
 // 기구 키트 자료(품번 · 선택표)만 읽는다. 모델 목록(MODELS)은 쓰지 않는다(DEC-260).
-import { MECH_KITS, POWER_GROUP } from './models.js?v=567';
+import { MECH_KITS, POWER_GROUP } from './models.js?v=568';
 
 export const WATT_TO_BTU = 3.412142;   // W -> BTU/hr
 export const MM_PER_INCH = 25.4;
@@ -490,7 +490,7 @@ export function computeQuote(model, config, prices, opts = {}) {
 
   // 6) 기타 품목(배관 · 배선 등, DEC-273) — 가격표 etcItems 의 품목별 '수량 × 단가' + 비율 품목.
   //    품목 노무비(labor)는 설치 인건비와 함께 간접비의 노무비 기준에 들어간다.
-  const ei = etcItemLines(prices.etcItems, opts.etcQty);
+  const ei = etcItemLines(prices.etcItems, opts.etcQty, { gbic: config.gbic ?? 0 });
   for (const l of ei.lines) add(l.label, l.qty, l.unit, l.unitCost, l.unitSell, l.note);
   laborCost += ei.laborCost;
 
@@ -524,13 +524,21 @@ export function computeQuote(model, config, prices, opts = {}) {
  * 기타 품목(배관 · 배선 등) 견적 줄 — DEC-273.
  * items(가격표 etcItems)의 두 종류:
  *   수량 품목: { id, name, spec?, unit, cost, sell, labor?: { cost, sell }, defaultQty?, tag? }
- *     수량 = qtyMap[id] ?? defaultQty ?? 0. 0 이면 줄을 만들지 않는다.
+ *     수량 = qtyMap[id] ?? (자동 수량) ?? defaultQty ?? 0. 0 이면 줄을 만들지 않는다.
+ *     자동 수량(DEC-274): auto: 'gbic' 이면 Gbic 세트 수(ctx.gbic) — 오너 규칙 'Gbic 1세트당 광케이블 1본'.
+ *       직접 넣은 수량(qtyMap)이 있으면 그 값이 우선한다.
  *     단가 = 재료비(cost/sell) + 노무비(labor). 노무비 원가 × 수량은 laborCost 로 따로 모은다.
  *   비율 품목: { id, name, pct, of }  — of = 'etc'(위 수량 품목 전체의 재료비) 또는 tag 이름(그 tag 품목의 재료비).
  *     금액 = 기준 재료비 × pct%. 기준 금액이 0 이면 줄을 만들지 않는다.
  * 단가가 빠진 품목은 그 칸을 null(미설정)로 두고, 비율 기준 합계에서는 0 으로 본다.
  */
-export function etcItemLines(items, qtyMap = {}) {
+export function etcItemAutoQty(it, ctx = {}) {
+  if (!it || !it.auto) return null;
+  const v = Number(ctx[it.auto]);
+  return Number.isFinite(v) && v >= 0 ? v : 0;
+}
+
+export function etcItemLines(items, qtyMap = {}, ctx = {}) {
   const lines = [];
   let laborCost = 0;
   if (!Array.isArray(items)) return { lines, laborCost };
@@ -538,7 +546,9 @@ export function etcItemLines(items, qtyMap = {}) {
   const mat = { etc: { cost: 0, sell: 0 } };
   for (const it of items) {
     if (!it || it.pct != null) continue;
-    const q = Number(qtyMap?.[it.id] ?? it.defaultQty ?? 0);
+    const manual = qtyMap?.[it.id];
+    const auto = manual == null ? etcItemAutoQty(it, ctx) : null;
+    const q = Number(manual ?? auto ?? it.defaultQty ?? 0);
     if (!(q > 0)) continue;
     const c = nz(it.cost), s = nz(it.sell);
     const lc = it.labor ? nz(it.labor.cost) : 0, ls = it.labor ? nz(it.labor.sell) : 0;
@@ -546,7 +556,7 @@ export function etcItemLines(items, qtyMap = {}) {
     const us = (s == null || ls == null) ? null : s + ls;
     const label = it.name + (it.spec ? ` (${it.spec})` : '');
     lines.push({ label, qty: q, unit: it.unit || 'EA', unitCost: uc, unitSell: us,
-      note: it.labor ? '기타 · 노무비 포함' : '기타' });
+      note: (auto != null ? `기타 · Gbic ${q}세트 × 1본 자동` : '기타') + (it.labor ? ' · 노무비 포함' : '') });
     laborCost += (lc ?? 0) * q;
     for (const key of ['etc', it.tag].filter(Boolean)) {
       mat[key] ??= { cost: 0, sell: 0 };
