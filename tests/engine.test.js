@@ -237,17 +237,17 @@ test('null weight propagates as null (no fake numbers)', () => {
   assert.ok(r.resW > 0);            // geometry still computed
 });
 
-test('bom spare defaults to 5% rounded up (owner rule 2026-07-26)', () => {
+test('bom spare — MPF 42대는 삼성 고정 표로 4대 (DEC-260, 옛 7% 규칙은 3대)', () => {
   const b = bom(MP012F, 42);
-  assert.equal(b.spares, 3);        // ceil(42 * 0.05) = ceil(2.1) = 3
-  assert.equal(b.totalCabinets, 45);
+  assert.equal(b.spares, 4);        // 삼성 표 37~49대 → 4 (삼성 configurator 기준값과 일치)
+  assert.equal(b.totalCabinets, 46);
 });
 
 test('computeConfig exposes spares and total-with-spares', () => {
   const r = computeConfig(MP012F, 6000, 3400, { mode: 'manual', cols: 7, rows: 6 });
   assert.equal(r.total, 42);
-  assert.equal(r.spares, 3);            // MPF 7%: ceil(42 * 0.07) = ceil(2.94) = 3
-  assert.equal(r.totalWithSpares, 45);
+  assert.equal(r.spares, 4);            // MPF 삼성 표(DEC-260): 37~49대 → 4
+  assert.equal(r.totalWithSpares, 46);
 });
 
 // 예비 비율은 시리즈별 % (올림): IFR·IEA·MMF 5% · MPF 7% (오너 지침 2026-08-19, IFR/IEA 5%로 재조정).
@@ -444,12 +444,12 @@ test('computeQuote: 품목별 원가/견적/마진 (가짜 단가)', () => {
   };
   // 예비 SBOX는 이 테스트에서 0으로 두어 패널/설치 검증에 집중(예비 SBOX는 별도 테스트).
   const r = computeConfig(MP012F, 6000, 3400, { mode: 'manual', cols: 7, rows: 6, sboxSpares: 0 });
-  // 42 캐비닛, MP 예비율 7% → 예비 3 → 총 45. SBOX 2대. MPF는 CS4BPGS → Gbic 3 SET(=6 EA).
+  // 42 캐비닛, MPF 삼성 예비 표(DEC-260) → 예비 4 → 총 46. SBOX 2대. MPF는 CS4BPGS → Gbic 3 SET(=6 EA).
   const q = computeQuote(MP012F, r, P);
   const panel = q.lines.find(l => l.label.includes('LED 패널'));
-  assert.equal(panel.qty, 45, `panel qty=${panel.qty}`);      // 예비 포함
-  assert.equal(panel.cost, 45000);
-  assert.equal(panel.sell, 67500);
+  assert.equal(panel.qty, 46, `panel qty=${panel.qty}`);      // 예비 포함
+  assert.equal(panel.cost, 46000);
+  assert.equal(panel.sell, 69000);
   const sbox = q.lines.find(l => l.label.includes('S-BOX'));
   assert.equal(sbox.qty, 2);
   assert.equal(sbox.cost, 400);
@@ -460,8 +460,8 @@ test('computeQuote: 품목별 원가/견적/마진 (가짜 단가)', () => {
   const inst = q.lines.find(l => l.label.includes('설치'));
   assert.ok(Math.abs(inst.cost - r.areaM2 * 10) < 1e-6);
   // 합계·마진
-  assert.ok(Math.abs(q.totalCost - (45000 + 400 + 300 + r.areaM2 * 10)) < 1e-6);
-  assert.ok(Math.abs(q.totalSell - (67500 + 600 + 450 + r.areaM2 * 20)) < 1e-6);
+  assert.ok(Math.abs(q.totalCost - (46000 + 400 + 300 + r.areaM2 * 10)) < 1e-6);
+  assert.ok(Math.abs(q.totalSell - (69000 + 600 + 450 + r.areaM2 * 20)) < 1e-6);
   assert.ok(Math.abs(q.margin - (q.totalSell - q.totalCost) / q.totalSell) < 1e-9);
   assert.equal(q.incomplete, false);
 });
