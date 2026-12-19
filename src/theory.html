@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Theory</title>
-<link rel="stylesheet" href="./styles.css?v=561"/>
-<link rel="stylesheet" href="./site-tabs.css?v=561"/>
-<link rel="stylesheet" href="./theory.css?v=561"/>
+<link rel="stylesheet" href="./styles.css?v=562"/>
+<link rel="stylesheet" href="./site-tabs.css?v=562"/>
+<link rel="stylesheet" href="./theory.css?v=562"/>
 </head>
 <body class="thPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -224,7 +224,7 @@
         </tbody>
       </table></div>
       <p class="thNote">삼성 공식 설계 도구가 보여 주는 값과 계산값이 일치합니다. 삼성의 'Optimal Viewing Distance'는 1분각 거리입니다. 콘텐츠 1/2 · 1/3 열은 3항의 축소 규칙(거리 × 2 · × 3)을 적용한 값입니다.</p>
-      <figure class="thFig" data-fig="pitchBars"><div class="thFigBody"></div><figcaption>피치별 최소 시청거리. 막대는 1분각 계산값(표의 1:1 거리), 세로 선은 추천 기준(피치 × 3)입니다. 내 화면은 파란 글자로 표시합니다.</figcaption></figure>
+      <figure class="thFig" data-fig="pitchBars"><div class="thFigBody"></div><figcaption>피치별 최소 시청거리. 막대는 1분각 계산값(표의 1:1 거리)으로, 삼성 · Extron 기준과 같은 값입니다. 세로 선은 추천 기준(피치 × 3)입니다. 내 화면은 파란 글자로 표시합니다.</figcaption></figure>
 
       <div class="grpTitle"><b>2</b>LCD · 사이니지 · 모니터<span>해상도로 계산</span></div>
       <div class="thEq">PPI = 대각 해상도 ÷ 대각 인치          거리 = (1 ÷ PPI) ÷ tan(1분각)</div>
@@ -265,6 +265,14 @@
         </tbody>
       </table></div>
       <p class="thNote">이 값보다 촘촘한 화면은 그 거리에서 눈이 차이를 구별하지 못합니다. 사내 엑셀의 같은 표(57 · 28 · 19 · 16 · 14 · 9.5 …)는 손으로 넣은 어림값이라 공식값보다 2 ~ 9% 작습니다(10절 ⑭).</p>
+
+      <div class="grpTitle"><b>6</b>Extron 비디오월 가이드와 비교<span>비교 근거 · 판정은 바꾸지 않음</span></div>
+      <p class="thLead">Extron 의 비디오월 설계 가이드도 '픽셀 간격이 1분각보다 작게 보이는 거리부터 픽셀이 보이지 않는다'는 같은 원리로 가장 가까운 자리를 정합니다.</p>
+      <div class="tableWrap thNarrow"><table>
+        <thead><tr><th>항목</th><th>Extron 비디오월 가이드</th><th>이 도구</th></tr></thead>
+        <tbody id="thExtronNear"></tbody>
+      </table></div>
+      <p class="thNote">LCD · 사이니지 기준은 Extron · 삼성과 같습니다. LED 기준(피치 × <span data-k="dcLedNear">3</span>)은 1분각 계산값보다 약 <span data-k="exNearGap">13</span>% 가까운 자리까지 허용하는 실무 기준입니다(출처: 10절의 Extron 비디오월 가이드).</p>
     </section>
 
     <!-- ───────────────────────── 05 시야각 ───────────────────────── -->
@@ -316,6 +324,15 @@
           <tr><td class="name">25 mm</td><td>9 m</td><td>9.5분</td><td>모자랍니다</td></tr>
         </tbody>
       </table></div>
+
+      <div class="grpTitle"><b>1</b>Extron 비디오월 가이드와 비교<span>가장 먼 시청자 기준</span></div>
+      <p class="thLead">Extron 은 글자 크기를 정할 때 이 도구와 마찬가지로 가장 먼 시청자를 기준으로 삼습니다. 글자가 15 ~ 20분각 이상으로 보이면 오래 보아도 눈이 덜 피로하다고 안내합니다.</p>
+      <div class="tableWrap thNarrow"><table>
+        <thead><tr><th>기준</th><th>보이는 각도</th><th>거리로 바꾸면</th></tr></thead>
+        <tbody id="thExtronText"></tbody>
+      </table></div>
+      <p class="thNote">BDM 의 <span data-k="exBdmArc">17.2</span>분각은 Extron 권장 범위(<span data-k="exTextMin">15</span> ~ <span data-k="exTextMax">20</span>분) 안에 있습니다. 따라서 BDM 기준을 만족하는 화면은 Extron 기준으로도 글자가 충분히 큽니다(출처: 10절의 Extron 비디오월 가이드).</p>
+      <figure class="thFig" data-fig="legibilityScale"><div class="thFigBody"></div><figcaption>글자 각도 눈금. 띠는 Extron 기준, 세로 선은 BDM 과 Extron 어림 규칙입니다. 아래 줄은 그 각도가 되는 거리 ÷ 글자 높이입니다.</figcaption></figure>
     </section>
 
     <!-- ───────────────────────── 07 LED 화면 ───────────────────────── -->
@@ -529,6 +546,7 @@
         <li>삼성디스플레이 사이니지 크기 선택 안내 <a href="https://pid.samsungdisplay.com/en/learning-center/blog/how-to-choose-signage-size" target="_blank" rel="noopener">pid.samsungdisplay.com</a></li>
         <li>삼성 LED 설계 도구 <a href="https://display-configurator.biz.samsung.com/" target="_blank" rel="noopener">display-configurator.biz.samsung.com</a> (2026-07-23 MP012F · MP008F 실측)</li>
         <li>THX 권장 시청 거리 표 · THX 40° · 28° · 올려다보기 15°, SMPTE 30° 인용 정리 <a href="https://en.wikipedia.org/wiki/Optimum_HDTV_viewing_distance" target="_blank" rel="noopener">Wikipedia · Optimum HDTV viewing distance</a></li>
+        <li>Extron <i>Videowall Systems Design Guide</i> 3판(2022, Rev E) 「Pixel Density」 · 「Font Size and Legibility」 장 <a href="https://www.extron.com/article/videowallsysdg" target="_blank" rel="noopener">extron.com</a> (다운로드는 Extron 계정 로그인 필요. 4절 · 6절의 비교 근거로만 쓰고, 원문 문장과 그림은 옮기지 않았습니다.)</li>
         <li>사내 자료: 「LED 피치 별 적정거리 설계 기준」(2026-03-24) · 「디스플레이 크기 설계 기준」(2026-08-06) · 「디스플레이 산출」(엑셀, 시트 8개)</li>
       </ul>
       <p class="thNote">사내 자료의 가격 정보와 고객 · 현장 이름은 이 화면에 싣지 않습니다. 표준 원문(ANSI/INFOCOMM V202.01:2016)은 직접 대조하지 않았습니다.
@@ -537,11 +555,11 @@
 
     <div class="footnote">
       <strong>기술 자료</strong>: 읽기 전용 문서입니다. 이 화면은 계산 결과를 바꾸지 않습니다. 01~07절은 표준과 추천 기준이고, 08 · 09절의 <span class="thLive">코드 값</span> 은 계산 모듈에서 직접 읽습니다.
-      <span class="verTag">화면 버전 v561</span>
+      <span class="verTag">화면 버전 v562</span>
     </div>
   </main>
 </div>
 
-<script type="module" src="./theory.js?v=561"></script>
+<script type="module" src="./theory.js?v=562"></script>
 </body>
 </html>

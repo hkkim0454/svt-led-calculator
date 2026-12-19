@@ -5,9 +5,9 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=561';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=561';
-import { seated } from './display-views.js?v=561';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { MODELS } from './models.js?v=562';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=562';
+import { seated } from './display-views.js?v=562';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -21,6 +21,16 @@ const W_PER_DIAG = 16 / Math.hypot(16, 9);
 export const diagFactor = deg => W_PER_DIAG / (2 * Math.tan(deg / 2 * Math.PI / 180));
 /** 그림에 쓰는 시야각 기준 — THX 40° · SMPTE 30° */
 export const FOV_STD = Object.freeze({ thx: 40, smpte: 30 });
+/** Extron Videowall Systems Design Guide 3판(2022, Rev E) — 비교 근거로만 보인다. 판정에는 쓰지 않는다(DEC-268).
+ *  픽셀: 시력 한계 1분각. 글자: 가장 먼 시청자 기준 15 ~ 20분각 권장, 10분각은 장시간 보기에 부족.
+ *  어림 규칙: 최대 시청 거리 15 ft(4,572 mm)마다 글자 높이 1 in(25.4 mm). */
+export const EXTRON_VW = Object.freeze({
+  pixelArcMin: 1, textMin: 15, textMax: 20, textTooSmall: 10, ruleTextMm: 25.4, ruleDistMm: 4572,
+});
+/** 크기 h 가 거리 d 에서 보이는 각도(분) */
+export const arcMinOf = (h, d) => Math.atan(h / d) * 180 / Math.PI * 60;
+/** am 분각으로 보이는 거리 ÷ 크기 */
+export const ratioAt = am => 1 / Math.tan(am / 60 * Math.PI / 180);
 /** 04절 막대그래프의 피치 — 표(thPitchTable)와 같은 순서 */
 export const FIG_PITCHES = Object.freeze([0.84, 1.26, 1.5, 1.68, 2.0, 2.5, 4.0]);
 /** 예시 LED — 삼성 실측 모델 MP012F 를 4 × 4 로 */
@@ -382,8 +392,32 @@ export function cabinetGridSvg(b = exampleBasis()) {
   return svg(W, Math.max(gy + gh + 22, gy + 200), `캐비닛 격자: ${L0.name} ${L0.cols} × ${L0.rows}`, o.join(''));
 }
 
+/** 06 글자 각도 눈금 — Extron 권장 범위(15 ~ 20분)와 BDM(17.2분) · Extron 어림 규칙(19.1분)을 한 눈금에. (DEC-268) */
+export function legibilityScaleSvg() {
+  const W = 760, x0 = 140, x1 = 720, lo = 5, hi = 25, y = 96, o = [];
+  const X = am => x0 + (am - lo) / (hi - lo) * (x1 - x0);
+  const E = EXTRON_VW, bdm = arcMinOf(1, BDM_K), rule = arcMinOf(E.ruleTextMm, E.ruleDistMm);
+  o.push(R(X(lo), y - 34, X(E.textTooSmall) - X(lo), 34, 'tfBandBad'));
+  o.push(R(X(E.textTooSmall), y - 34, X(E.textMin) - X(E.textTooSmall), 34, 'tfBandOut'));
+  o.push(R(X(E.textMin), y - 34, X(E.textMax) - X(E.textMin), 34, 'tfBandOk'));
+  o.push(T((X(lo) + X(E.textTooSmall)) / 2, y - 13, '장시간 보기에 부족', 'tfBandTxt', 'middle'));
+  o.push(T((X(E.textTooSmall) + X(E.textMin)) / 2, y - 13, '읽히지만 작음', 'tfBandTxt', 'middle'));
+  o.push(T(X(E.textMax) + 10, y - 13, `← Extron 권장 ${E.textMin} ~ ${E.textMax}분`, 'tfBandTxt'));   // 띠 안은 세로 선이 지나가므로 띠 오른쪽에 적는다
+  o.push(L(x0, y, x1, y, 'tfAxis'));
+  for (let am = lo; am <= hi; am += 5) {
+    o.push(L(X(am), y, X(am), y + 6, 'tfTick'));
+    o.push(T(X(am), y + 20, `${am}분`, 'tfSub', 'middle'));
+    o.push(T(X(am), y + 36, `× ${c0(ratioAt(am))}`, 'tfSub', 'middle'));
+  }
+  o.push(T(x0 - 34, y + 20, '보이는 각도', 'tfSub', 'end'), T(x0 - 34, y + 36, '거리 ÷ 글자 높이', 'tfSub', 'end'));
+  o.push(L(X(bdm), y - 52, X(bdm), y, 'tfMark tfKey tfAcc'), T(X(bdm) - 6, y - 58, `BDM ${f1(bdm)}분 (× ${BDM_K})`, 'tfLbl tfAcc tfHalo', 'end'));
+  o.push(L(X(rule), y - 52, X(rule), y, 'tfMark tfOk'), T(X(rule) + 6, y - 58, `Extron 어림 규칙 ${f1(rule)}분`, 'tfLbl tfOk tfHalo'));
+  return svg(W, y + 48, `글자 각도 눈금: Extron 권장 ${E.textMin} ~ ${E.textMax}분, BDM ${f1(bdm)}분`, o.join(''));
+}
+
 /** data-fig 이름 → 그림 함수 */
 export const FIGURES = Object.freeze({
   overview: overviewSvg, bdmRuler: bdmRulerSvg, ehSample: ehSampleSvg, arcmin: arcminSvg,
   pitchBars: pitchBarsSvg, fovTop: fovTopSvg, textAngle: textAngleSvg, cabinetGrid: cabinetGridSvg,
+  legibilityScale: legibilityScaleSvg,
 });
