@@ -3,10 +3,10 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=564';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=564';
-import { createSeatView } from './display-3d.js?v=564';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=564';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm } from './display-calc.js?v=565';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=565';
+import { createSeatView } from './display-3d.js?v=565';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=565';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -90,6 +90,7 @@ function render() {
     for (const b of $('#dcInchChips').querySelectorAll('[data-inch]')) {
       const on = !!m && Number(b.dataset.inch) === inches; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     }
+    $('#dcInchAdvNow').textContent = `${$('#dcAspect').value} · ${$('#dcRes').value}`;   // 접어 둔 칸의 지금 값(DEC-271)
     $('#dcInchNote').textContent = m ? `삼성 사이니지 규격 크기 ${fmt(m.physical.widthMm, 1)} × ${fmt(m.physical.heightMm, 1)} mm(베젤 포함)를 씁니다.`
       : s ? `대각 길이에서 계산한 화면 크기 ${fmt(s.w, 1)} × ${fmt(s.h, 1)} mm 를 씁니다.` : ''; }
   // 피치 안내(DEC-266) — 칸 대신 글자 한 줄. 가져온 값이 있으면 그 값을, 없으면 판정하지 않는다는 사실을 적는다
@@ -348,6 +349,9 @@ $('#dcInchChips').addEventListener('click', e => {
   saveState(); render();
 });
 restoreState();
+// 영상비 · 해상도 칸은 접어 둔다(DEC-271). 저장값이 기본(16:9 · 그 인치의 사양 해상도 또는 4K)과 다르면 처음부터 펴서 보인다
+{ const m = specSize(num($('#dcInches').value), '16:9');
+  $('#dcInchAdv').open = $('#dcAspect').value !== '16:9' || $('#dcRes').value !== (m ? specRes(m) : '4K'); }
 try { ledSeats = ledSeatLayout(JSON.parse(localStorage.getItem(LED_SEATS_KEY) || 'null')); } catch { ledSeats = null; }
 // 좌석 배치를 바꾸면 고른 자리는 지운다 — 그 자리에 의자가 없을 수 있다(DEC-248)
 $('#dcLayout').addEventListener('change', () => { pick = null; });
