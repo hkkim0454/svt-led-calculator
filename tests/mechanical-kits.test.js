@@ -1,5 +1,6 @@
 // 기구 키트(Frame Kit · Deco Kit · 설치 지그 · 전원선) · MPF 예비 캐비닛 — 삼성 LED configurator 정합성 (DEC-260).
-//   tests/fixtures/samsung-kits.json = 삼성 configurator 'View quantity' 실측(MP012F 240가지 · MM012F 160가지).
+//   tests/fixtures/samsung-kits.json = 삼성 configurator 'View quantity' 실측(MP012F 240가지 · MM012F 160가지 ·
+//   IF015R-M · IE015A-E 각 240가지, DEC-263).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -50,6 +51,8 @@ test('③ 삼성 기준 배열 MP012F 7×6 — 33SWW 6 · 지그 3 · 예비 4(�
 
 test('④ 가격 값은 저장소에 없다 — 선택표는 크기 숫자(1~최대)만 담은 50×50 표', () => {
   for (const [series, k] of Object.entries(MECH_KITS)) {
+    assert.equal(JSON.stringify(k).match(/price|"cost"|"sell"/i), null, series);
+    if (k.frameRule === 'bands') continue;          // IFR · IEA 는 표 없이 띠 규칙(DEC-263)
     assert.equal(k.frameChoice.length, 50, series);
     for (const row of k.frameChoice) assert.match(row, new RegExp(`^[1-${k.frameMax}]{50}$`), series);
     assert.equal(JSON.stringify(k).match(/price/i), null, series);
@@ -57,12 +60,12 @@ test('④ 가격 값은 저장소에 없다 — 선택표는 크기 숫자(1~최
 });
 
 test('⑤ 확인되지 않은 경우는 null — 다른 시리즈 · 50 초과 배열 · 0 배열', () => {
-  assert.equal(mechanicalKits(model('IF015R'), 4, 4), null);
+  assert.equal(mechanicalKits({ ...model('MP012F'), series: 'XX' }, 4, 4), null);   // 규칙이 없는 시리즈
   assert.equal(mechanicalKits(model('MP012F'), 0, 3), null);
   const big = mechanicalKits(model('MP012F'), 51, 3);
   assert.equal(big.frame, null);                 // 선택표 범위 밖은 프레임 키트를 산출하지 않는다
   assert.ok(big.deco.length > 0 && big.jig.qty > 0);
-  assert.equal(computeConfig(model('IF015R'), 0, 0, { mode: 'manual', cols: 4, rows: 4 }).kits, null);
+  assert.equal(computeConfig({ ...model('MP012F'), series: 'XX' }, 0, 0, { mode: 'manual', cols: 4, rows: 4 }).kits, null);
 });
 
 test('⑥ MPF 예비 캐비닛 — 64대까지 삼성 표, 65대부터 7% 올림, 사용자 비율이 있으면 그 값', () => {
@@ -95,4 +98,39 @@ test('⑧ 견적 — 가격표에 kits 칸이 있으면 키트 줄이 생기고,
   // 전원선 단가를 넣으면 220V 수량으로 들어간다
   const q2 = computeQuote(m, r, { ...base, kits: { 'VG-WR00PKIT': { cost: 10, sell: 20 } } });
   assert.equal(q2.lines.find(l => l.label.startsWith('전원선')).qty, r.kits.powerCord.qty220);
+});
+
+for (const id of ['IF015RM', 'IE015AE']) {
+  test(`⑨ ${id} 240가지 배열 — 프레임 키트 · 지그(CY-LJRNLS = S-Box 대수)가 삼성 값과 같고, 데코 · 전원선 키트는 없다 (DEC-263)`, () => {
+    const m = model(id);
+    assert.equal(FX.cases[id].length, 240);
+    for (const [c, r, frame, , jig] of FX.cases[id]) {
+      const k = mechanicalKits(m, c, r), at = `${c}x${r}`;
+      assert.deepEqual(asMap(k.frame), frame, `${at} frame`);
+      assert.deepEqual(k.jig, { part: 'CY-LJRNLS', qty: jig }, `${at} jig`);
+      assert.equal(k.deco, null, `${at} deco`);
+      assert.equal(k.powerCord, null, `${at} power`);
+    }
+  });
+}
+
+test('⑩ IFR · IEA 네 시리즈(IF · IFM · IE · IEE)가 같은 띠 규칙을 쓴다 — 4×4 = 44FWL 1 · 10×6 = 84FWL 1 · 52FWL 2 … (DEC-263)', () => {
+  for (const s of ['IF', 'IFM', 'IE', 'IEE']) assert.equal(MECH_KITS[s].frameRule, 'bands', s);
+  for (const id of ['IF015R', 'IF020R', 'IE025A', 'IE020AE']) {
+    assert.deepEqual(asMap(mechanicalKits(model(id), 4, 4).frame), { 'VG-LFR44FWL': 1 }, id);
+  }
+  // 1×1 만 SWL, 나머지는 FWL
+  assert.deepEqual(asMap(mechanicalKits(model('IF015RM'), 1, 1).frame), { 'VG-LFR11SWL': 1 });
+  const k = computeConfig(model('IF015RM'), 0, 0, { mode: 'manual', cols: 7, rows: 5 }).kits;
+  assert.ok(k && k.frame.length > 0 && k.deco === null && k.jig.part === 'CY-LJRNLS');
+});
+
+test('⑪ IFR · IEA 견적 — 데코 · 전원선 줄 없이 프레임 키트 · 지그 줄만 생긴다 (DEC-263)', async () => {
+  const { computeQuote } = await import('../src/engine.js');
+  const cfg = computeConfig(model('IF015RM'), 0, 0, { mode: 'manual', cols: 4, rows: 4 });
+  const q = computeQuote(model('IF015RM'), cfg, { kits: { 'VG-LFR44FWL': { cost: 10, sell: 20 } } }, {});
+  const names = q.lines.map(l => l.label);
+  assert.ok(names.some(n => /프레임 키트 · VG-LFR44FWL/.test(n)), names.join('|'));
+  assert.ok(names.some(n => /설치 지그 · CY-LJRNLS/.test(n)));
+  assert.ok(!names.some(n => /데코 키트|전원선 키트/.test(n)));
 });

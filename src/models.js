@@ -174,6 +174,19 @@ export const MODELS = [
 //     그보다 큰 배열은 decoStd 로 자른 칸의 조합에 넘는 1칸마다 연장 부품 1개를 더한다.
 //   jig: 설치 지그 품번과 수량 규칙(perCabinets = 캐비닛 몇 대당 1개 · perSbox = S-Box 대수와 같음).
 //   전원선 키트 VG-WR00PKIT: 전원 묶음 6개(110V) · 5개(220V)당 1개. 묶음 하나의 캐비닛 수는 모델별 powerGroup.
+// IFR · IEA(IF · IFM · IE · IEE 시리즈) 프레임 키트 — 삼성 configurator 규칙(DEC-263, 삼성 480배열 일치).
+//   세로를 높이 4 · 3 · 2 · 1 띠로 나누고(bands 의 순서), 띠마다 정해진 너비의 키트로 가로를 덮는다.
+//   너비가 둘이면 큰 너비로 덮고 남는 칸이 작은 너비 이하이면 작은 키트 1개로 마감한다.
+//   품번은 VG-LFR{너비}{높이}FWL, 1×1 만 VG-LFR11SWL. 데코 키트 · 전원선 키트는 삼성 산출에 없다(null).
+//   설치 지그 CY-LJRNLS 는 S-Box 대수와 같다.
+const BAND_KITS = Object.freeze({
+  frameRule: 'bands',
+  bands: [[4, [8, 4]], [3, [5, 3]], [2, [5]], [1, [1]]],
+  frameMax: 50,
+  decoTable: null,
+  jig: { part: 'CY-LJRNLS', perSbox: true },
+});
+
 export const MECH_KITS = Object.freeze({
   MP: {
     frameSuffix: 'SWW', frameMax: 6,
@@ -307,6 +320,7 @@ export const MECH_KITS = Object.freeze({
     },
     jig: { part: 'CY-WJFNGP', perSbox: true },   // MMF 지그 = S-Box 대수(DEC-261)
   },
+  IF: BAND_KITS, IFM: BAND_KITS, IE: BAND_KITS, IEE: BAND_KITS,
 });
 
 // 전원선 키트 묶음(캐비닛 수) — 삼성 configurator 모델별 값(110V · 220V).
