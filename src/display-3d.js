@@ -25,6 +25,8 @@ const SCREEN = {
   light: { ink: '#1C2026', sub: '#5E6672', hair: 'rgba(20,24,30,.14)', accent: '#1F4FD8', chipInk: '#FFFFFF', label: LABEL },
 };
 export const SCREEN_TONES = Object.freeze(Object.keys(SCREEN));
+// 글자 견본 두 가지(DEC-253) — 'pt' 글꼴 크기 사다리(기본) · 'eh' 화면 세로 대비 글자 높이(%EH)
+export const SAMPLE_MODES = Object.freeze(['pt', 'eh']);
 
 // 글자 견본에 쓰는 글자
 const KO = '가나다라마바사아자차카타파하', EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -41,6 +43,7 @@ const KO = '가나다라마바사아자차카타파하', EN = 'ABCDEFGHIJKLMNOPQ
  * @param {number} maxW  그래픽 장치가 받는 가장 큰 그림 폭(px)
  */
 function screenCanvas(spec, tone = 'dark', maxW = 2048) {
+  const byPt = spec.sampleMode !== 'eh' && Array.isArray(spec.ptSamples) && spec.ptSamples.length > 0;
   const T = SCREEN[tone] || SCREEN.dark, dark = T === SCREEN.dark;
   const { w, h } = spec.screen, ratio = w / h;
   const W = Math.min(ratio > 2.4 ? 4096 : 2048, Math.max(1024, maxW)), H = Math.max(256, Math.min(4096, Math.round(W * h / w)));
@@ -66,7 +69,7 @@ function screenCanvas(spec, tone = 'dark', maxW = 2048) {
   // 머리말
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   font(700, 2.1 * t); g.fillStyle = T.accent; g.fillText('LEGIBILITY CHECK  ·  글자 크기 시험', pad, 10.4 * u);
-  const title = '글자 크기별 가독성', sub = '화면 세로 대비 글자 높이(%EH)와 BDM 배수';
+  const title = '글자 크기별 가독성', sub = byPt ? '16:9 슬라이드 전체 화면 기준 · 글꼴 크기(pt)와 읽히는 최대 거리' : '화면 세로 대비 글자 높이(%EH)와 BDM 배수';
   font(700, 5.4 * t); g.fillStyle = T.ink; g.fillText(title, pad, 17.6 * u);
   const tw = g.measureText(title).width;
   font(500, 2.3 * t);
@@ -83,7 +86,25 @@ function screenCanvas(spec, tone = 'dark', maxW = 2048) {
   const groups = ratio > 3 ? [rows.slice(0, 2), rows.slice(2)] : [rows];
   const areaR = visW ? visX - 5 * u : W - pad, gap = 5 * t;
   const colW = (areaR - pad - gap * (groups.length - 1)) / groups.length;
-  groups.forEach((group, j) => {
+  if (byPt) {
+    // 글꼴 크기 사다리 — 한글 글자 높이가 화면 세로의 s.eh % 가 되게 그린다(pt → %EH 환산은 display-calc.js 가 한다)
+    const x0 = pad, left = pad + 27 * t, right = areaR;
+    const hs = spec.ptSamples.map(s => Math.max(H * s.eh / 100 * 100 / koH * 1.5, 6.6 * t));
+    const room = 87 * u - 24.6 * u, total = hs.reduce((a, b) => a + b, 0), lead = Math.max(0, Math.min(2.2 * t, (room - total) / hs.length));
+    let y = 24.6 * u;
+    spec.ptSamples.forEach((s, i) => {
+      const em = H * s.eh / 100 * 100 / koH, rowH = hs[i] + lead, mid = y + rowH / 2;
+      g.font = `500 ${em.toFixed(1)}px ${family}`; g.fillStyle = T.ink; g.textAlign = 'left';
+      let text = '가나다라마바사 ABCDEFG abcdefg 0123';
+      while (text.length > 4 && g.measureText(text).width > right - left) text = text.slice(0, -1);
+      g.fillText(text.trimEnd(), left, mid + em * 0.36);
+      g.fillStyle = T.accent; g.beginPath(); g.roundRect(x0, mid - 2.3 * t, 10.4 * t, 4.6 * t, 2.3 * t); g.fill();
+      font(800, 2.7 * t); g.fillStyle = T.chipInk; g.textAlign = 'center'; g.fillText(`${s.pt}pt`, x0 + 5.2 * t, mid + 0.98 * t);
+      g.textAlign = 'left'; font(800, 2.3 * t); g.fillStyle = T.ink; g.fillText(`${far(s)} 까지`, x0 + 11.6 * t, mid - 0.2 * t);
+      font(600, 1.9 * t); g.fillStyle = T.sub; g.fillText(`%EH ${s.eh.toFixed(1)}%`, x0 + 11.6 * t, mid + 2.3 * t);
+      y += rowH;
+    });
+  } else groups.forEach((group, j) => {
     const x0 = pad + j * (colW + gap), left = x0 + 19 * t, right = x0 + colW;
     let y = (groups.length > 1 ? 33 : 26.5) * u;
     group.forEach((s, i) => {
@@ -137,7 +158,7 @@ function screenCanvas(spec, tone = 'dark', maxW = 2048) {
   }
   // 꼬리말
   hair(pad, 90 * u, W - 2 * pad);
-  font(600, 1.8 * t); g.fillStyle = T.sub; g.fillText('FV = IH × 200 × %EH', pad, 94.6 * u);
+  font(600, 1.8 * t); g.fillStyle = T.sub; g.fillText(byPt ? `FV = IH × 200 × %EH  ·  한글 글자 높이 = 글꼴 크기 × ${spec.ptGlyph}` : 'FV = IH × 200 × %EH', pad, 94.6 * u);
   g.textAlign = 'right'; g.fillText(`화면 ${(w / 1000).toFixed(2)} × ${(h / 1000).toFixed(2)} m`, W - pad, 94.6 * u); g.textAlign = 'left';
   return c;
 }
@@ -213,7 +234,7 @@ export function createSeatView(host) {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   } catch {
     host.innerHTML = '<div class="dcSeat3dNo">이 브라우저에서는 3D 를 그릴 수 없습니다(WebGL 꺼짐).</div>';
-    return { ok: false, update() {}, reset() {}, setPeople() {}, setScreen() {}, tilt() {}, getLook() { return null; }, onLook() {}, getZoom() { return 1; }, onZoom() {}, resetZoom() {} };
+    return { ok: false, update() {}, reset() {}, setPeople() {}, setScreen() {}, tilt() {}, getLook() { return null; }, onLook() {}, getZoom() { return 1; }, onZoom() {}, resetZoom() {}, setSample() {} };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
@@ -223,6 +244,7 @@ export function createSeatView(host) {
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 200);
   const world = new THREE.Group(); scene.add(world);
   let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', tone = 'dark', last = null, lookFn = null, zoom = 1, zoomFn = null;
+  let sample = 'pt';                                // 글자 견본 — 'pt' 글꼴 크기(기본) · 'eh' %EH (DEC-253)
   // 지금 바라보는 방향(평면) — yaw: 화면 쪽(−z)이 0, 오른쪽(+x)으로 돌면 +(라디안) · hfov: 가로 화각(라디안). (DEC-235)
   const getLook = () => (base ? { yaw: base.yaw + look.yaw * DEG, hfov: 2 * Math.atan(Math.tan(FOV / 2 * DEG) * camera.aspect / zoom) } : null);
 
@@ -313,6 +335,7 @@ export function createSeatView(host) {
     const sw = M(screen.w), sh = M(screen.h), sy = M(screen.bottom) + sh / 2;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.03, sh + 0.03, 0.05), new THREE.MeshLambertMaterial({ color: COLOR.frame }));
     frame.position.set(0, sy, 0.025);
+    spec = { ...spec, sampleMode: sample };       // 화면 그림에 글자 견본 종류를 알린다(DEC-253)
     const tex = new THREE.CanvasTexture(screenCanvas(spec, tone, renderer.capabilities.maxTextureSize));
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const face = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex }));
@@ -370,6 +393,13 @@ export function createSeatView(host) {
     const keep = look; update(last); look = keep; draw();
   }
 
+  // 글자 견본 — 'pt' 글꼴 크기 · 'eh' %EH. 시점은 그대로 두고 화면 그림만 다시 만든다 (DEC-253)
+  function setSample(next) {
+    sample = SAMPLE_MODES.includes(next) ? next : 'pt';
+    if (!last) return;
+    const keep = look; update(last); look = keep; draw();
+  }
+
   // 화면 바탕 — 'dark' 어두운 · 'light' 밝은. 시점은 그대로 두고 장면만 다시 만든다 (DEC-239)
   function setScreen(next) {
     tone = SCREEN_TONES.includes(next) ? next : 'dark';
@@ -384,5 +414,5 @@ export function createSeatView(host) {
   function tilt(deg) { look.pitch += deg; clampLook(); draw(); }
 
   return { ok: true, update, setPeople, setScreen, tilt, getLook, onLook(fn) { lookFn = fn; }, reset() { look = { yaw: 0, pitch: 0 }; wheelZ = 1; setZoom(1); draw(); },
-    getZoom: () => zoom, onZoom(fn) { zoomFn = fn; }, resetZoom() { wheelZ = 1; setZoom(1); } };
+    getZoom: () => zoom, onZoom(fn) { zoomFn = fn; }, resetZoom() { wheelZ = 1; setZoom(1); }, setSample };
 }
