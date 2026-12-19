@@ -1,4 +1,4 @@
-/* site-tabs.css — 맨 위 탭 줄 [LED 설계] [디스플레이 계산기]. 두 페이지가 함께 쓴다. (DEC-205) */
+/* site-tabs.css — 맨 위 탭 줄 [LED 설계] [디스플레이 계산기] [광 손실 예산] [기술 자료]. 네 페이지가 함께 쓴다. (DEC-205 · DEC-279) */
 .siteTabs{display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:var(--r-pill);
   background:var(--seg-track)}
 .siteTabs a{display:inline-flex;align-items:center;padding:8px 18px;border-radius:var(--r-pill);
@@ -7,4 +7,8 @@
 .siteTabs a:hover{color:var(--ink)}
 .siteTabs a.on{background:var(--seg-thumb);color:var(--accent);box-shadow:var(--seg-thumb-shadow)}
 .siteTabs a:focus-visible{outline:none;box-shadow:0 0 0 4px var(--accent-tint)}
+/* 좁은 화면: 탭 넷이 한 줄에 들어가게 간격만 줄이고, 그래도 넘치면 탭 줄 안에서 옆으로 밀어 본다(DEC-279). */
+.siteTabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.siteTabs::-webkit-scrollbar{display:none}
+@media (max-width:560px){.siteTabs{gap:2px;padding:3px}.siteTabs a{padding:7px 10px;font-size:12.5px}}
 @media print{.siteTabs{display:none}}

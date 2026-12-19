@@ -1,0 +1,77 @@
+/* fiber.css — '광 손실 예산' 탭(fiber.html) 전용. (DEC-279)
+   카드 · 카드 제목 · 묶음 제목 · 표 · 입력 칸 · 단계 바로가기 · 바닥글은 styles.css 의 부품을 그대로 쓴다.
+   폭은 LED 설계 · 기술 자료 화면과 같다(.wrap 안을 다 쓴다). 화면 색은 새로 만들지 않고 변수만 쓴다. */
+.fbMain{display:flex;flex-direction:column;gap:18px}
+.fbPage .stepNav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fbPage th{text-transform:none;letter-spacing:0}
+.fbPage select{width:100%;font-family:var(--sans);font-size:14px;font-weight:600;padding:11px 13px;
+  border:1px solid transparent;border-radius:var(--r-field);background:var(--field-fill);color:var(--ink)}
+.fbPage select:focus{outline:none;box-shadow:0 0 0 4px var(--accent-tint)}
+.fbPage label.field{margin-bottom:12px}
+.fbPage code{font-family:var(--mono);font-size:.92em;background:var(--field-fill);padding:1px 6px;border-radius:6px;color:var(--ink)}
+
+/* 식 상자 · 안내 글 */
+.fbEq{margin:4px 0 14px;padding:12px 16px;border-radius:var(--r-inner);background:var(--field-fill);
+  font-family:var(--mono);font-size:13.5px;font-weight:600;line-height:1.8;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.fbHint{margin:12px 0 0;max-width:72em;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.fbList{margin:6px 0 10px;padding-left:22px;max-width:72em;font-size:13.5px;line-height:1.75;color:var(--ink-2)}
+.fbList a{color:var(--accent);text-decoration:none;font-weight:600}
+.fbList a:hover{text-decoration:underline}
+.fbNote{font-size:12.5px;color:var(--muted)}
+
+/* 판정 표시 — 합격 초록 · 여유 부족 주황 · 불가 빨강 */
+.fbLegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 14px;font-size:12.5px;color:var(--muted)}
+.fbV{display:inline-block;padding:3px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:800;border:1px solid transparent;white-space:nowrap}
+.fbV.pass{color:var(--vp-ok-ink);background:var(--vp-ok-tint);border-color:var(--vp-ok-border)}
+.fbV.low{color:var(--vp-cond-ink);background:var(--vp-cond-tint);border-color:var(--vp-cond-border)}
+.fbV.fail{color:var(--vp-no-ink);background:var(--vp-no-tint);border-color:var(--vp-no-border)}
+.fbV.invalid{color:var(--muted);background:var(--field-fill);border-color:var(--line)}
+
+/* 구간 상자 */
+.fbSegs{display:flex;flex-direction:column;gap:14px}
+.fbSeg{border:1px solid var(--line);border-radius:var(--r-inner);padding:14px 16px;background:var(--glass-fill-2)}
+.fbSegHead{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.fbSegHead .fbName{flex:1;font-family:var(--sans);font-size:15px;font-weight:700}
+.fbGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.fbBox{min-width:0}
+.fbBoxT{margin:0 0 8px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.fbBox .two{gap:10px}
+
+/* 결과 */
+.fbRes{margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.fbCells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.fbCell{padding:8px 10px;border-radius:10px;background:var(--field-fill);min-width:0}
+.fbCell span{display:block;font-size:11.5px;font-weight:600;color:var(--muted)}
+.fbCell b{display:block;font-family:var(--mono);font-size:17px;font-weight:700;color:var(--ink)}
+.fbCell b small{margin-left:3px;font-size:11px;font-weight:600;color:var(--muted)}
+.fbCell.sub b{font-size:15px;color:var(--ink-2)}
+.fbCell.big.pass{background:var(--vp-ok-tint)} .fbCell.big.pass b{color:var(--vp-ok-ink)}
+.fbCell.big.low{background:var(--vp-cond-tint)} .fbCell.big.low b{color:var(--vp-cond-ink)}
+.fbCell.big.fail{background:var(--vp-no-tint)} .fbCell.big.fail b{color:var(--vp-no-ink)}
+.fbResRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.fbMsg{font-size:12.5px;color:var(--ink-2)}
+.fbWarn{margin:8px 0 0;padding-left:20px;font-size:12.5px;line-height:1.6;color:var(--warn)}
+.fbActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px}
+
+/* 표 */
+.fbPage .tableWrap{margin:6px 0 10px}
+.fbTbl td small{font-family:var(--sans);font-size:11px;color:var(--muted)}
+.fbTbl tr.fbSub td.name{color:var(--muted);font-weight:500}
+.fbTbl td.fbStrong{font-weight:800;color:var(--ink)}
+.fbTbl td.fbBad,.fbTbl td.fbWarnTxt{color:var(--warn);font-weight:700}
+.fbTbl input.fbMeasIn{width:120px;padding:6px 9px;font-size:13px;text-align:right}
+
+@media (max-width:1100px){
+  .fbGrid{grid-template-columns:1fr 1fr}
+  .fbCells{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:680px){
+  .fbGrid{grid-template-columns:1fr}
+  .fbSeg{padding:12px}
+  .fbCells{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fbTbl{min-width:560px}
+}
+@media print{
+  .fbEq{background:none;border:1px solid #ccc}
+  .fbActions,.fbDel{display:none}
+}

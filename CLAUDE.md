@@ -81,6 +81,7 @@ src/app.js      UI 컨트롤러. 계산은 반드시 engine.js를 호출(중복 
 src/index.html  마크업. src/styles.css.
 src/theory.html '기술 자료' 탭(옛 이름 '기술 근거', 읽기 전용, DEC-224 · DEC-242). 표준 · 사내 기준은 글로 적고, 08 · 09절의 도구 값은
                 src/theory.js 가 계산 모듈 상수를 직접 읽어 채운다. 계산 규칙을 바꾸면 이 화면의 설명 문장도 함께 확인한다.
+src/fiber.html  '광 손실 예산' 탭(DEC-279). 계산은 src/fiber-loss.js 에만(DOM 없음), 화면은 src/fiber-app.js. 규칙 원문 docs/FIBER-LOSS.md.
 
 3D(아이소메트릭) 미리보기 — 03 카드의 '3D 뷰'. 스펙 계산은 하지 않고 engine 결과를 좌표로만 바꾼다.
 src/scene3d.js      카메라·정사투영·큐브 시점·기본 입체도형(상자/기둥)·컷어웨이 벽. DOM 없음.
