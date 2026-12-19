@@ -5,15 +5,15 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=551';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=551';
-import { seated } from './display-views.js?v=551';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { MODELS } from './models.js?v=552';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=552';
+import { seated } from './display-views.js?v=552';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
 /** BDM 상수 200 — 글자 높이가 거리의 200분의 1(ANSI/INFOCOMM V202.01) */
 export const BDM_K = 200;
-/** 사내 권장 BDM — 2.5%EH = 화면 세로 × 5 */
+/** 추천 기준 BDM — 2.5%EH = 화면 세로 × 5 */
 export const HOUSE_EH = 2.5;
 /** 16:9 화면의 가로 ÷ 대각 */
 const W_PER_DIAG = 16 / Math.hypot(16, 9);
@@ -136,7 +136,7 @@ export function overviewSvg(b = exampleBasis()) {
     ? `피치 ${f2(sc.pixelMm)} mm × ${DC_RULES.ledNearK}` : `픽셀 간격 ${f2(sc.pixelMm)} mm × ${c0(DC_RULES.nearArcMin)}`;
   const ms = [];
   if (near != null) ms.push([near, 'tfOk', `② 가장 가까운 자리 ${f2(near)} m`, nearSub]);
-  ms.push([far, 'tfAcc', `① 권장 시청거리 ${f2(far)} m`, `화면 세로 × ${BDM_K * HOUSE_EH / 100} (사내 권장)`]);
+  ms.push([far, 'tfAcc', `① 권장 시청거리 ${f2(far)} m`, `화면 세로 × ${BDM_K * HOUSE_EH / 100} (추천 기준)`]);
   ms.push([limit, 'tfWarn', `최대 적정 ${f2(limit)} m`, `화면 세로 × ${DC_RULES.farFactor}`]);
   const labW = ([, , a, bb]) => Math.max(textW(a, 12), textW(bb, 11)) + 12;
   // 이름표가 그림 오른쪽 밖으로 나가지 않을 만큼 거리 축을 늘린다
@@ -280,7 +280,7 @@ export function arcminSvg() {
   return svg(W, 182, '1분각 원리: 두 픽셀이 1분각보다 작게 보이면 구별되지 않는다', o.join(''));
 }
 
-/** 04 피치별 최소 시청거리 — 1분각 계산(× 3.44)과 사내 기준(× 3). 입력값이면 내 화면 막대를 강조한다. */
+/** 04 피치별 최소 시청거리 — 1분각 계산(× 3.44)과 추천 기준(× 3). 입력값이면 내 화면 막대를 강조한다. */
 export function pitchBarsSvg(b = exampleBasis()) {
   const W = 760, x0 = 92, rowH = 30, top = 30, o = [];
   const sc = b.screen, mineP = b.mine && pos(sc.pixelMm) ? sc.pixelMm : null;
@@ -305,7 +305,7 @@ export function pitchBarsSvg(b = exampleBasis()) {
     if (r.house != null) o.push(L(X(r.house), y + 1, X(r.house), y + 23, 'tfHouse'));
   });
   o.push(R(x0, 4, 14, 10, 'tfBar', 2), T(x0 + 20, 13, `1분각 계산 (피치 × ${f2(ARCMIN_K / 1000)})`, 'tfSub'));
-  o.push(L(x0 + 230, 2, x0 + 230, 16, 'tfHouse'), T(x0 + 238, 13, `사내 기준 (피치 × ${DC_RULES.ledNearK}) · 디스플레이 계산기 판정`, 'tfSub'));
+  o.push(L(x0 + 230, 2, x0 + 230, 16, 'tfHouse'), T(x0 + 238, 13, `추천 기준 (피치 × ${DC_RULES.ledNearK}) · 디스플레이 계산기 판정`, 'tfSub'));
   return svg(W, bottom + 26, '피치별 최소 시청거리 막대그래프', o.join(''));
 }
 

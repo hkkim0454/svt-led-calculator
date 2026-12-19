@@ -231,7 +231,7 @@ export function seatInfo({ x, d, screenW, screenH, nearLimit } = {}) {
 /** 기준선 목록(%EH). key 는 판정 기준 '가장 먼 자리 ≤ 화면 높이 × 6' 과 같은 선이다. */
 export const BDM_GUIDES = Object.freeze([
   Object.freeze({ id: 'bdm2', eh: 2, name: '최적 시청거리', short: '최적' }),
-  Object.freeze({ id: 'bdm25', eh: 2.5, name: '권장 시청거리(사내 기준)', short: '권장' }),
+  Object.freeze({ id: 'bdm25', eh: 2.5, name: '권장 시청거리(추천 기준)', short: '권장' }),
   Object.freeze({ id: 'bdm3', eh: 3, name: '최대 적정 시청거리', short: '최대 적정', key: true }),
   Object.freeze({ id: 'bdm4', eh: 4, name: '큰 글씨 전용 · 권장하지 않음', short: '큰 글씨 전용' }),
 ]);

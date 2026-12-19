@@ -46,7 +46,7 @@ test('④ BDM 거리 자: 기준선 넷 = BDM_GUIDES (× 4 · 5 · 6 · 8), 색 
   assert.ok(s.includes('최대 적정 시청거리') && !s.includes('비추천') && !s.includes('한계'));
 });
 
-test('⑤ 피치 막대: 표(thPitchTable)의 1:1 거리 = 피치 × 3,438 ÷ 1000, 사내 선 = 피치 × ledNearK', () => {
+test('⑤ 피치 막대: 표(thPitchTable)의 1:1 거리 = 피치 × 3,438 ÷ 1000, 추천 기준 선 = 피치 × ledNearK', () => {
   const s = FIGURES.pitchBars();
   for (const p of FIG_PITCHES) assert.ok(s.includes(`${(p * ARCMIN_K / 1000).toFixed(1)} m`), `P${p}`);
   assert.deepEqual(FIG_PITCHES.map(p => (p * ARCMIN_K / 1000).toFixed(1)), ['2.9', '4.3', '5.2', '5.8', '6.9', '8.6', '13.8']);
