@@ -52,6 +52,17 @@ export const PRICES = {
   //    아래 값은 그 입력칸의 '초깃값'으로만 쓰입니다(프로젝트마다 달라 0 권장).
   etcDefault: { cost: 0, sell: 0 },
 
+  // 6-1) 기타 품목(배관 · 배선 등, DEC-273): 07 카드에서 품목별 수량을 넣으면 '수량 × 단가'로 계산합니다.
+  //    수량 품목: { id, name, spec, unit, cost, sell, labor: { cost, sell }(선택), defaultQty(처음 수량), tag(비율 기준 묶음, 선택) }
+  //      단가 = 재료비(cost/sell) + 노무비(labor). 노무비는 간접비의 '노무비 기준'에도 더해집니다.
+  //    비율 품목: { id, name, pct, of } — of: 'etc'(수량 품목 전체 재료비) 또는 tag 이름(그 묶음의 재료비)의 pct%.
+  etcItems: [
+    // { id: 'lan', name: 'S/FTP CAT6A Cable', spec: '10GXE02', unit: 'M', cost: 0, sell: 0, defaultQty: 150 },
+    // { id: 'conduit', name: 'Flexible Conduit', spec: '28㎜ SF-28', unit: '10M', cost: 0, sell: 0, defaultQty: 0, tag: '배관' },
+    // { id: 'conduitEtc', name: '배관 기타자재', pct: 20, of: '배관' },
+    // { id: 'misc', name: '잡자재비', pct: 2, of: 'etc' },
+  ],
+
   // 7) 간접비(표준품셈): 원가 기준으로 산출해 '견적'에만 가산. base = 'labor'(노무비 대비)/
   //    'direct'(직접비 대비)/'special'(직접비+간접노무비+산업안전관리비). 요율(pct)은 연도별 조정.
   //    각 항목은 화면 체크박스로 켜고 끌 수 있으며, enabled:false 면 기본 '꺼짐'으로 시작한다.

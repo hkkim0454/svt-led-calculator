@@ -1,36 +1,36 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=566';
-import { MODELS } from './models.js?v=566';
+import { computeConfig, computeQuote, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss } from './engine.js?v=567';
+import { MODELS } from './models.js?v=567';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=566';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=567';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=566';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=566';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=566';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=567';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=567';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=567';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=566';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=566';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=567';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=567';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=566';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=567';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=566';
-import { createViewerGL } from './render3d-gl.js?v=566';
+} from './room-presets.js?v=567';
+import { createViewerGL } from './render3d-gl.js?v=567';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=566';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=566';
-import { normalizeDesign, designsFor } from './room-design.js?v=566';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=566';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=566';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=566';
-import { ledImageFit } from './led-image.js?v=566';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=566';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=566';
-import { steppedValue } from './num-step.js?v=566';
-import { pickStep } from './step-pick.js?v=566';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=567';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=567';
+import { normalizeDesign, designsFor } from './room-design.js?v=567';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=567';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=567';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=567';
+import { ledImageFit } from './led-image.js?v=567';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=567';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=567';
+import { steppedValue } from './num-step.js?v=567';
+import { pickStep } from './step-pick.js?v=567';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -73,6 +73,8 @@ function clearStoredPrices() {
 let indirectDisabled = null;
 // 간접비 상세 펼침 상태(기본 닫힘). 재렌더 시에도 유지.
 let indirectOpen = false;
+// 기타 품목(배관 · 배선 등) 수량 — 품목 id → 수량. 비어 있으면 가격표의 defaultQty(DEC-273).
+let etcQty = {};
 function ensureIndirectDefaults() {
   if (indirectDisabled) return;
   indirectDisabled = new Set((PRICES?.indirect?.items || []).filter(i => i.enabled === false).map(i => i.name));
@@ -3359,6 +3361,7 @@ function renderQuote() {
   const hwLine = $('#highWorkLine');
   if (!PRICES) {
     if (etcRow) etcRow.hidden = true;
+    if ($('#etcItems')) $('#etcItems').hidden = true;
     if (hwLine) hwLine.hidden = true;
     if (clearBtn) clearBtn.hidden = true;
     box.innerHTML = '<div class="previewEmpty">사내 전용 — 위 <b>‘가격표 불러오기’</b> 버튼으로 가격표 파일(prices.local.js)을 한 번 불러오면 원가·견적이 여기에 표시됩니다.<br>불러온 값은 이 브라우저에 저장되어 다음에 열 때도 자동으로 나타납니다. (공개 방문자에겐 표시되지 않습니다.)</div>';
@@ -3374,7 +3377,8 @@ function renderQuote() {
   const r = computeConfig(m, sW, sH, opts());
   const etc = { cost: num($('#etcCost')?.value), sell: num($('#etcSell')?.value) };
   const highWork = $('#highWork')?.checked ?? false;
-  const q = computeQuote(m, r, PRICES, { etc, highWork, indirectDisabled: Array.from(indirectDisabled) });
+  renderEtcItems();
+  const q = computeQuote(m, r, PRICES, { etc, etcQty, highWork, indirectDisabled: Array.from(indirectDisabled) });
   if (!q) { box.innerHTML = '<div class="previewEmpty">이 공간에는 캐비닛이 들어가지 않습니다.</div>'; return; }
 
   const won = v => v == null ? '<span class="vdash">—</span>' : fmt(v);
@@ -3428,7 +3432,7 @@ function renderQuote() {
     </tbody></table>
     <div class="quoteNote">
       금액=공급가(VAT 별도). 패널은 예비 포함 수량. 간접비는 원가 기준으로 산출해 견적에만 가산(요율은 가격표에서 조정). ${q.incomplete ? '<b class="warnText">일부 품목은 단가 미설정(—)이라 합계에서 빠졌습니다.</b> ' : ''}
-      프레임 키트 · 데코 키트 · 지그 수량은 삼성 configurator 규칙으로 자동 산출되며, 가격표에 <code>kits</code>(품번별 단가) 칸이 있으면 위 표에 줄이 생깁니다. 케이블 · 배관 등은 기타 자재 칸에 직접 입력하세요.
+      프레임 키트 · 데코 키트 · 지그 수량은 삼성 configurator 규칙으로 자동 산출되며, 가격표에 <code>kits</code>(품번별 단가) 칸이 있으면 위 표에 줄이 생깁니다. 배관 · 배선 등은 아래 기타 품목 표에 수량을 넣으면 계산되고(가격표 <code>etcItems</code>), 목록에 없는 비용은 기타 자재 칸에 금액으로 넣으세요.
     </div>`;
   // 간접비 펼침 상태를 사용자 조작에 맞춰 기억(재렌더 후에도 유지).
   box.querySelector('.indirectDetails')?.addEventListener('toggle', e => { indirectOpen = e.target.open; });
@@ -3783,6 +3787,28 @@ $('#spareRate').addEventListener('input', () => { spareEdited = $('#spareRate').
 $('#redundancy').addEventListener('change', renderAll);
 $('#gbicFB').addEventListener('change', renderAll);
 ['etcCost', 'etcSell'].forEach(id => $('#' + id)?.addEventListener('input', renderQuote));
+// 기타 품목 수량 입력(DEC-273) — 표는 renderEtcItems 가 그리고, 입력은 여기서 받는다.
+$('#etcItems')?.addEventListener('input', e => {
+  const id = e.target?.dataset?.etc; if (!id) return;
+  const v = e.target.value.trim();
+  if (v === '') delete etcQty[id]; else etcQty[id] = Math.max(0, num(v));
+  renderQuote();
+});
+
+// 기타 품목 표 — 가격표 etcItems 의 수량 품목만 입력칸을 두고, 비율 품목은 설명만 보인다(DEC-273).
+function renderEtcItems() {
+  const box = $('#etcItems'); if (!box) return;
+  const items = Array.isArray(PRICES?.etcItems) ? PRICES.etcItems : [];
+  box.hidden = items.length === 0;
+  if (!items.length) { box.innerHTML = ''; return; }
+  if (box.contains(document.activeElement)) return;   // 입력 중에는 다시 그리지 않는다(커서 유지)
+  const rows = items.map(it => it.pct != null
+    ? `<tr><td class="name">${esc(it.name)}</td><td colspan="2" class="muted-note">${esc(it.of && it.of !== 'etc' ? it.of : '기타 재료비')} × ${fmt(Number(it.pct), 1)}% · 자동</td></tr>`
+    : `<tr><td class="name">${esc(it.name)}${it.spec ? ` <span class="muted-note">${esc(it.spec)}</span>` : ''}</td>
+        <td><input type="number" min="0" step="1" data-etc="${esc(it.id)}" value="${esc(String(etcQty[it.id] ?? it.defaultQty ?? 0))}" aria-label="${esc(it.name)} 수량"/></td>
+        <td>${esc(it.unit || 'EA')}</td></tr>`).join('');
+  box.innerHTML = `<table class="quoteTable etcTable"><thead><tr><th>기타 품목 (배관 · 배선 등)</th><th>수량</th><th>단위</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
 $('#highWork')?.addEventListener('change', renderQuote);
 $('#quoteBody')?.addEventListener('change', e => {
   const cb = e.target.closest('.indChk'); if (!cb) return;
@@ -4341,6 +4367,7 @@ function gatherConfig() {
     signalMode, selectedId,
     selectedModel: m ? structuredClone(m) : null,
     etcCost: num($('#etcCost')?.value), etcSell: num($('#etcSell')?.value),
+    etcQty: { ...etcQty },
     visibleLines: [...visibleLines],
     indirectDisabled: indirectDisabled ? [...indirectDisabled] : null,
   };
@@ -4389,6 +4416,8 @@ function applyConfig(raw) {
   $('#spareRate').value = c.spareRate;
   if ($('#etcCost')) $('#etcCost').value = c.etcCost;
   if ($('#etcSell')) $('#etcSell').value = c.etcSell;
+  etcQty = (c.etcQty && typeof c.etcQty === 'object') ? { ...c.etcQty } : {};
+  if ($('#etcItems')) $('#etcItems').innerHTML = '';   // 다음 견적 그리기에서 복원한 수량으로 다시 그린다
   $('#redundancy').checked = c.redundancy;
   $('#gbicFB').checked = c.gbicFB;
   if ($('#highWork')) $('#highWork').checked = c.highWork;
