@@ -259,7 +259,7 @@ test('⑯ 화면 계약 — 앉은 관객 표시 칸, 3D 는 관객 치수를 sp
   assert.match(g3, /const KO = '가나다라마바사아자차카타파하', EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';/);
   // 이름표 색은 BDM 기준선의 밝은 화면 색과 같다
   const css = read('../src/display.css');
-  for (const [k, v] of [['bdm2', '#0B7A43'], ['bdm25', '#1F5FC4'], ['bdm3', '#D2470C'], ['bdm4', '#7A808A']]) {
+  for (const [k, v] of [['bdm2', '#1428A0'], ['bdm25', '#0A84C6'], ['bdm3', '#D2470C'], ['bdm4', '#7A808A']]) {
     assert.match(css, new RegExp(`--${k}:${v}`)); assert.match(g3, new RegExp(`${k}: '${v}'`));
   }
 });

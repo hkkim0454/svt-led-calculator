@@ -90,10 +90,10 @@ test('⑥ 수치 표 — 기준선 넷과 맨 앞줄 · 맨 뒷줄, 방 밖 표�
   for (const id of ['bdm2', 'bdm25', 'bdm3', 'bdm4']) assert.match(html, new RegExp(`<i class="bdm ${id}"></i>BDM ×`));
 });
 
-test('⑦ 색 구분 — ×4 초록 · ×5 파랑 · ×6 주황 · ×8 회색, 선 · 이름 · 거리 · 표 · 범례가 같은 색 이름표를 쓴다 (DEC-219)', () => {
+test('⑦ 색 구분 — ×4 삼성 파랑 · ×5 하늘색(DEC-254, 예전 초록 · 파랑) · ×6 주황 · ×8 회색, 선 · 이름 · 거리 · 표 · 범례가 같은 색 이름표를 쓴다 (DEC-219)', () => {
   const css = read('../src/display.css');
   const light = css.match(/\.dcPage\{[^}]*\}/)[0];
-  const want = { bdm2: '#0B7A43', bdm25: '#1F5FC4', bdm3: '#D2470C', bdm4: '#7A808A' };
+  const want = { bdm2: '#1428A0', bdm25: '#0A84C6', bdm3: '#D2470C', bdm4: '#7A808A' };
   for (const [k, v] of Object.entries(want)) {
     assert.match(light, new RegExp(`--${k}:${v}`));
     assert.match(css, new RegExp(`\\.${k}\\{--bdm-c:var\\(--${k}\\)\\}`));
