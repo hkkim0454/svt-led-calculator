@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=550';
-import { MODELS } from './models.js?v=550';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=550';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=550';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=550';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=550';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=550';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=550';
-import { FIGURES, basisFrom, basisSources } from './theory-figures.js?v=550';
+} from './engine.js?v=551';
+import { MODELS } from './models.js?v=551';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=551';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=551';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=551';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=551';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=551';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=551';
+import { FIGURES, basisFrom, basisSources } from './theory-figures.js?v=551';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -139,7 +139,7 @@ if (typeof document !== 'undefined') {
   // 그림 — 숫자는 theory-figures.js 가 계산 모듈 상수로 그린다(DEC-238).
   //   그림 기준(DEC-241): 디스플레이 계산기와 LED 설계 탭이 이 브라우저에 적어 둔 요약을 **읽기만** 해서 그린다.
   //   저장값이 없거나 '표준 예시'를 고르면 예시(MP012F 4 × 4)로 그린다. 표는 예시 조견표 그대로다.
-  //   출처 버튼 세 개(DEC-244): LED 설계(처음 값) · 디스플레이 계산기 · 표준 예시. 좌석 · 눈높이는 디스플레이 계산기 값이다.
+  //   출처 버튼 세 개(DEC-244): LED 설계(처음 값) · 디스플레이 계산기 · 표준 예시. 좌석은 LED 설계 출처면 3D 공간 배치(DEC-256), 그 밖은 디스플레이 계산기 값이다.
   const BASIS_KEY = 'svtled_theory_basis_v1';
   const readJson = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = { display: readJson('svtled_display_summary_v1'), ledScreen: readJson('svtled_last_screen_v1') };
@@ -168,8 +168,9 @@ if (typeof document !== 'undefined') {
     const title = sc.title && !sc.title.includes(' mm') ? `${sc.title} · ${size}` : (sc.title || size);   // 이름에 크기가 있으면 다시 붙이지 않는다
     parts.push(`화면: ${NAMES[src]} · ${title}`);
     if (src !== 'example') {
-      parts.push(b.seats ? `좌석: 디스플레이 계산기 · 맨 앞줄 ${(b.seats.near / 1000).toFixed(2)} m · 맨 뒷줄 ${(b.seats.far / 1000).toFixed(2)} m`
-        : '좌석: 디스플레이 계산기에 넣은 값이 없어 표시하지 않습니다');
+      const SEAT_SRC = { led: 'LED 설계 3D 배치', display: '디스플레이 계산기' };
+      parts.push(b.seats ? `좌석: ${SEAT_SRC[b.seatsFrom] || '디스플레이 계산기'} · 맨 앞줄 ${(b.seats.near / 1000).toFixed(2)} m · 맨 뒷줄 ${(b.seats.far / 1000).toFixed(2)} m`
+        : '좌석: LED 설계 3D 배치나 디스플레이 계산기에 좌석이 없어 표시하지 않습니다');
       parts.push(b.ledGrid ? `캐비닛 격자: ${b.led.name} ${b.led.cols} × ${b.led.rows}` : '캐비닛 격자: 이 화면은 캐비닛 구성이 없어 예시로 그립니다');
     } else if (!avail.led && !avail.display) {
       parts.push('LED 설계나 디스플레이 계산기를 이 브라우저에서 한 번 열면 그 값으로 그립니다');

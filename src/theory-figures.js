@@ -5,9 +5,9 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=550';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=550';
-import { seated } from './display-views.js?v=550';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { MODELS } from './models.js?v=551';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=551';
+import { seated } from './display-views.js?v=551';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -51,7 +51,8 @@ export function figLed() {
  * 그림 기준(DEC-241 · DEC-244) — 그림이 쓰는 화면 · 좌석 · 눈높이 · LED 구성.
  *   출처(source)는 'led'(LED 설계에서 구성한 화면) · 'display'(디스플레이 계산기 화면) · 'example'(MP012F 4 × 4).
  *   screen: { w, h, pixelKind: 'led' | 'lcd', pixelMm, title } mm   — pixelMm 이 없으면 가장 가까운 자리 선은 그리지 않는다
- *   seats:  { near, far } mm — 디스플레이 계산기에 넣은 좌석(없으면 좌석 표시를 하지 않는다)
+ *   seats:  { near, far } mm — LED 설계 출처면 3D 공간 배치의 좌석(DEC-256), 없으면 디스플레이 계산기 좌석(없으면 표시하지 않는다)
+ *   seatsFrom: 'led' | 'display' | null — 좌석을 어디서 가져왔는가
  *   eye:    앉은 눈높이 mm — 디스플레이 계산기 값, 없으면 1,200
  *   bottom: 화면 하단 높이 mm — 디스플레이 계산기 값, 없으면 800(DEC-249)
  *   led:    { name, cols, rows, w, h, pitch } — 07절 격자. ledGrid=false 면 이 화면에는 캐비닛 구성이 없어 예시로 그린다
@@ -61,7 +62,7 @@ export function exampleBasis() {
   return {
     source: 'example', mine: false,
     screen: { w: led.w, h: led.h, pixelKind: 'led', pixelMm: m.pitch, title: `${m.id} ${FIG_LED.cols} × ${FIG_LED.rows}` },
-    seats: null, eye: SEATED_EYE_MM, bottom: EXAMPLE_BOTTOM_MM,
+    seats: null, seatsFrom: null, eye: SEATED_EYE_MM, bottom: EXAMPLE_BOTTOM_MM,
     led: { name: m.id, cols: FIG_LED.cols, rows: FIG_LED.rows, w: led.w, h: led.h, pitch: m.pitch }, ledGrid: true,
   };
 }
@@ -83,16 +84,17 @@ export function basisFrom({ display, ledScreen, source = 'led' } = {}) {
   const ex = exampleBasis(), ok = basisSources({ display, ledScreen });
   if (source === 'example' || !ok[source]) return ex;
   const out = { ...ex, source, mine: true };
-  // 좌석 · 눈높이는 어느 출처든 디스플레이 계산기 값(LED 설계에는 좌석 칸이 없다)
+  // 눈높이 · 하단 높이는 디스플레이 계산기 값. 좌석은 LED 설계 출처면 3D 공간 배치가 먼저다(DEC-256)
+  const seatsOf = s => (s && pos(+s.near) && pos(+s.far) && +s.far >= +s.near ? { near: +s.near, far: +s.far } : null);
   if (display) {
-    const nr = +display.near, fr = +display.far;
-    out.seats = pos(nr) && pos(fr) && fr >= nr ? { near: nr, far: fr } : null;
+    out.seats = seatsOf(display); out.seatsFrom = out.seats ? 'display' : null;
     if (pos(+display.eye)) out.eye = +display.eye;
     if (display.bottom != null && Number.isFinite(+display.bottom) && +display.bottom >= 0) out.bottom = +display.bottom;
   }
   const grid = ledGridOf(ledScreen);
   if (source === 'led') {
-    const l = ledScreen, signage = l.kind === 'signage';
+    const l = ledScreen, signage = l.kind === 'signage', ls = seatsOf(l.seats);
+    if (ls) { out.seats = ls; out.seatsFrom = 'led'; }
     out.screen = { w: +l.w, h: +l.h, pixelKind: signage ? 'lcd' : 'led', pixelMm: !signage && pos(+l.pitch) ? +l.pitch : null,
       title: `${String(l.name || (signage ? '사이니지' : 'LED'))} ${Math.round(+l.cols)} × ${Math.round(+l.rows)}` };
     out.led = grid || ex.led; out.ledGrid = !!grid;
