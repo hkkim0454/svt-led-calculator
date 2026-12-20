@@ -120,6 +120,20 @@ export function defaultSeatSpan(roomW) {
 
 /** 회의실 일자형 테이블의 그림 기준(mm) — 테이블 폭 1.8 m, 의자 가운데는 테이블 가장자리에서 0.45 m (DEC-248) */
 export const MEETING_TABLE = Object.freeze({ w: 1800, seatGap: 450 });
+/**
+ * 회의실 일자형 테이블의 제한(DEC-313, 오너 지정) — 일자형은 좁은 공간에서만 쓴다.
+ *   maxSpan: 좌석 폭 상한 = 테이블 폭 + 양쪽 의자(2.7 m). 직접 넣은 값도 이보다 넓게 쓰지 않는다.
+ *   maxLen : 테이블 길이(가장 먼 자리 − 가장 가까운 자리) 상한 4.8 m. 넘으면 일자형을 쓰지 않고 U자형으로 바꾼다.
+ */
+export const MEETING_LIMIT = Object.freeze({ maxSpan: MEETING_TABLE.w + 2 * MEETING_TABLE.seatGap, maxLen: 4800 });
+/** 시청 범위가 일자형 테이블로 감당할 길이를 넘는가 */
+export function meetingTooLong(near, far) {
+  return Number(far) - Number(near) > MEETING_LIMIT.maxLen;
+}
+/** 일자형에서 실제로 쓰는 좌석 폭(mm) — 상한을 넘는 입력은 상한으로 자른다 */
+export function meetingSeatSpan(span) {
+  return Math.min(Number(span) || 0, MEETING_LIMIT.maxSpan);
+}
 /** 회의실 U자형(DEC-262) — 상판 바깥 폭의 상한(mm). LED 설계 탭의 U자 상판 기본 상한(4.5 m)과 같은 값이다. */
 export const MEETING_U = Object.freeze({ maxW: 4500 });
 

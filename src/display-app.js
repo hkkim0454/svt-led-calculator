@@ -3,11 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=603';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts, meetingVSpan } from './display-views.js?v=603';
-import { createSeatView } from './display-3d.js?v=603';
-import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=603';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=603';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, MEETING_LIMIT, meetingTooLong, meetingSeatSpan, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=604';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts, meetingVSpan } from './display-views.js?v=604';
+import { createSeatView } from './display-3d.js?v=604';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=604';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=604';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -100,11 +100,19 @@ function render() {
     : applied?.kind === 'signage' ? "LED 설계에서 가져온 사이니지 화면입니다. '픽셀이 보이지 않는지'는 패널의 픽셀 간격으로 판정합니다."
     : "피치 정보가 없어 '픽셀이 보이지 않는지'는 판정하지 않습니다. 'LED 설계에서 구성한 화면 적용'을 누르면 피치가 함께 들어옵니다.";
   const roomW = num($('#dcRoomW').value) * 1000;
-  const spanIn = $('#dcSeatSpan').value.trim();
+  let spanIn = $('#dcSeatSpan').value.trim();
   // 좌석 배치(DEC-248) — 회의실 일자형은 테이블 양옆에 앉으므로, 좌석 폭을 비웠을 때의 자동값이 테이블 기준이다
   const near = num($('#dcNear').value) * 1000, far = num($('#dcFar').value) * 1000;
   const vOpt = { vRows: $('#dcVRows').value, vPerRow: $('#dcVPerRow').value, vCurve: $('#dcVCurve').value, vAux: $('#dcVAux').value,
     vAngle: $('#dcVAngle').value, vAisle: num($('#dcVAisle').value) * 1000 };   // V자형 옵션(DEC-306 · DEC-309)
+  // 일자형 테이블 제한(DEC-313) — 테이블 길이(시청 범위)가 상한을 넘으면 일자형을 고를 수 없고, 골라져 있었다면 U자형으로 바꾼다
+  const tooLong = near > 0 && far > near && meetingTooLong(near, far);
+  const meetingOpt = $('#dcLayout').querySelector('option[value="meeting"]');
+  meetingOpt.disabled = tooLong;
+  // 바꿀 때 좌석 폭 입력은 비운다 — 일자형에 넣었던 폭을 U자형이 그대로 물려받지 않게 한다
+  if (tooLong && $('#dcLayout').value === 'meeting') { $('#dcLayout').value = 'meetingU'; $('#dcSeatSpan').value = ''; spanIn = ''; pick = null; }
+  $('#dcLayoutNote').hidden = !tooLong;
+  if (tooLong) $('#dcLayoutNote').textContent = `시청 범위가 ${m2(far - near)}m 로 길어 일자형 테이블(길이 ${m2(MEETING_LIMIT.maxLen)}m 까지)은 쓰지 않습니다. U자형 · V자형 · 교육장 중에서 고르세요. 일자형에서 바꿀 때 좌석 폭은 자동값으로 되돌립니다.`;
   const layout = $('#dcLayout').value;
   // V자형은 자동 좌석 폭을 줄 각도 · 통로 폭으로 잰다(DEC-309) — 그 밖은 지금까지와 같다
   const autoSpan = layout === 'meetingV'
@@ -112,9 +120,13 @@ function render() {
     : layoutSeatSpan(layout, roomW);
   $('#dcVOpts').hidden = layout !== 'meetingV';                // V자형 옵션(DEC-306)
   const vSpanAuto = spanIn === '';
-  const seatSpan = spanIn === '' ? autoSpan : num(spanIn) * 1000;
+  const spanTyped = spanIn === '' ? autoSpan : num(spanIn) * 1000;
+  const seatSpan = layout === 'meeting' ? meetingSeatSpan(spanTyped) : spanTyped;   // 일자형 폭 상한(DEC-313)
+  const spanCut = layout === 'meeting' && spanTyped > seatSpan;
   $('#dcSeatSpan').placeholder = `자동 ${m2(autoSpan)}`;
-  $('#dcSeatSpanHint').textContent = layout === 'meeting'
+  $('#dcSeatSpanHint').textContent = spanCut
+    ? `일자형 테이블은 좌석 폭 ${m2(MEETING_LIMIT.maxSpan)}m 까지입니다. 넣은 값 대신 ${m2(MEETING_LIMIT.maxSpan)}m 로 계산합니다. 더 넓게 앉으려면 U자형이나 V자형을 고르세요.`
+    : layout === 'meeting'
     ? `좌석 폭을 비우면 테이블 ${m2(MEETING_TABLE.w)}m 양옆에 앉는 폭(최대 ${m2(MEETING_TABLE.w + 2 * MEETING_TABLE.seatGap)}m)으로 계산합니다. 방이 좁으면 양쪽 벽 여유 0.5m 씩을 뺀 값을 씁니다.`
     : layout === 'meetingU'
     ? `좌석 폭을 비우면 방 가로에서 양쪽 벽 여유 0.5m 씩을 뺀 값(최대 ${m2(MEETING_U.maxW + 2 * MEETING_TABLE.seatGap)}m)으로 계산합니다. LED 설계의 U자형과 똑같은 그림은 'LED 설계에서 공간 가져오기'로 볼 수 있습니다.`
