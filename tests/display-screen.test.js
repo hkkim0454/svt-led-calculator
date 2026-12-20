@@ -36,7 +36,9 @@ test('③ 바탕은 어두운 · 밝은 두 가지이고 기본은 어두운 바
   assert.match(g3, /function screenCanvas\(spec, tone = 'dark', maxW = 2048\)/);
   assert.match(g3, /people = 'show', tone = 'dark', last = null/);
   // 글자 견본이면 바탕(tone)을 따르고, 장표(DEC-293)면 장표가 정한 바탕을 쓴다
-  assert.match(g3, /new THREE\.CanvasTexture\(content === 'sample' \? screenCanvas\(spec, tone, maxTex\) : slideCanvas\(spec, content, judge, maxTex\)\)/);
+  //   DEC-311: 글자 견본은 16:9 판(sample169Canvas)으로 그리고, 그 안에서 screenCanvas 가 바탕(tone)을 따른다
+  assert.match(g3, /new THREE\.CanvasTexture\(content === 'sample' \? sample169Canvas\(spec, tone, maxTex\) : slideCanvas\(spec, content, judge, maxTex\)\)/);
+  assert.match(g3, /const inner = screenCanvas\(\{ \.\.\.spec, screen: \{ \.\.\.spec\.screen, w: h \* R169 \} \}, tone,/);
   // 어두운 바탕의 이름표 색은 도면의 어두운 화면 색과 같다
   const css = read('../src/display.css');
   // DEC-308: ×5 · ×6 은 신호등형 읽힘 단계 색(--rd-y · --rd-o)을 쓴다
