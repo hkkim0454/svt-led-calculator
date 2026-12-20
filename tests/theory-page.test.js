@@ -175,6 +175,10 @@ test('⑥ 단계 바로가기 열 개와 카드 열 개가 짝을 이루고, 공
   const dcss = read('../src/display.css');
   assert.deepEqual(bdmDecl(css), bdmDecl(dcss)); assert.equal(bdmDecl(css).length, 10);   // DEC-255: 옅은 틸(--bdm-pale) 포함
   const bdmHex = new Set(bdmDecl(css).map(x => x.split('=')[1]));
+  // 예외: 읽힘 단계 색 둘(노랑 · 주황, 밝은 · 어두운 화면)도 디스플레이 계산기와 같은 값으로 선언한다(DEC-307)
+  const rdDecl = c => [...c.matchAll(/--rd-(y|o):(#[0-9A-Fa-f]{6})/g)].map(m => `${m[1]}=${m[2].toUpperCase()}`);
+  assert.deepEqual(rdDecl(css), rdDecl(dcss)); assert.equal(rdDecl(css).length, 4);
+  rdDecl(css).forEach(x => bdmHex.add(x.split('=')[1]));
   assert.deepEqual([...new Set([...css.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0]))].filter(h => !bdmHex.has(h.toUpperCase())), ['#ccc']);
   // 이 페이지에는 입력 칸이 없다(읽기 전용)
   assert.doesNotMatch(html, /<input|<select|<textarea/);

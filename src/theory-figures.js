@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=598';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=598';
-import { seated } from './display-views.js?v=598';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=598';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=599';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=599';
+import { seated } from './display-views.js?v=599';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=599';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -232,7 +232,10 @@ export function overviewSvg(b = exampleBasis()) {
   };
   const nb = near != null ? Math.min(near, far) : 0;
   band(0, nb, 'tfBandBad', '픽셀이 보임', '픽셀');
-  band(nb, far, 'tfBandOk', ...(near != null ? ['픽셀이 보이지 않고 글자가 읽힘', '글자가 읽힘'] : ['글자가 읽힘']));
+  // 읽힘 단계 색은 디스플레이 계산기와 같다(DEC-307): ×4 까지 청록 · ×4 ~ 5 노랑 · ×5 ~ 6 주황 · 밖 회색. ×4 는 BDM 최적(글자 높이 2%) 거리다
+  const opt = Math.max(nb, Math.min(far, H * BDM_K * BDM_GUIDES[0].eh / 100));
+  band(nb, opt, 'tfBandOk', ...(near != null ? ['픽셀이 보이지 않고 글자가 읽힘', '글자가 읽힘'] : ['글자가 읽힘']), '읽힘');
+  band(opt, far, 'tfBandMid', '× 4 ~ × 5', '×4~5');
   band(far, limit, 'tfBandWarn', '× 5 ~ × 6', '×5~6');
   band(limit, maxM, 'tfBandOut', '권장하지 않음');
   // 거리 눈금

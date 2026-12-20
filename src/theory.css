@@ -49,8 +49,8 @@
 }
 /* BDM 기준 색(DEC-254 → DEC-255 틸 단색) — 디스플레이 계산기(display.css .dcPage)와 같은 값: 띠는 틸 진하기 · ×6 한계선만 주황 · 선 · 글자는 중립색.
    두 탭의 BDM 그림이 같은 색으로 보이게 여기서 같은 값을 선언한다(검사가 두 파일 값이 같은지 확인). */
-.thPage{--bdm2:#00695C;--bdm25:#26A69A;--bdm-pale:#80CBC4;--bdm3:#E07A00;--bdm4:#8A9097}
-@media (prefers-color-scheme: dark){ .thPage{--bdm2:#3FD1BE;--bdm25:#2A9D90;--bdm-pale:#1F6F67;--bdm3:#FFA040;--bdm4:#A3A8B0} }
+.thPage{--bdm2:#00695C;--bdm25:#26A69A;--bdm-pale:#80CBC4;--bdm3:#E07A00;--bdm4:#8A9097;--rd-y:#E9B800;--rd-o:#F07C1A}   /* --rd-*: 읽힘 단계 색, 디스플레이 계산기와 같은 값(DEC-307) */
+@media (prefers-color-scheme: dark){ .thPage{--bdm2:#3FD1BE;--bdm25:#2A9D90;--bdm-pale:#1F6F67;--bdm3:#FFA040;--bdm4:#A3A8B0;--rd-y:#D9AE0A;--rd-o:#E8792B} }
 /* ── 그림 · 핵심 상자 · 숫자 타일 · 설계 순서 (DEC-238) ─────────────────────────
    색은 styles.css 변수만 쓴다. BDM 색은 디스플레이 계산기와 같은 뜻: 2% 초록 · 2.5% 파랑 · 3% 주황 · 4% 회색. */
 .thKey{display:flex;gap:10px;align-items:flex-start;margin:2px 0 14px;padding:10px 14px;border-radius:var(--r-inner);
@@ -83,8 +83,9 @@
 .tfFloor{stroke:var(--ink-2);stroke-width:1.5} .tfWall{fill:var(--line)} .tfOn{fill:var(--ink)}
 .tfScreen{fill:var(--ink)} .tfScreenFace{fill:var(--panel-solid);stroke:var(--ink-2);stroke-width:1.5}
 .tfZoneComfort{fill:var(--ink-2);fill-opacity:.12}
-.tfBandBad{fill:var(--warn);fill-opacity:.18} .tfBandOk{fill:var(--ok);fill-opacity:.2}
-.tfBandWarn{fill:var(--accent);fill-opacity:.16} .tfBandOut{fill:var(--muted);fill-opacity:.16}
+.tfBandBad{fill:var(--warn);fill-opacity:.18} .tfBandOk{fill:var(--bdm2);fill-opacity:.3}
+/* 요약 그림의 거리 띠는 디스플레이 계산기의 읽힘 단계 색을 따른다(DEC-307): ×4 까지 청록 · ×4 ~ 5 노랑 · ×5 ~ 6 주황 · 밖 회색 */
+.tfBandMid{fill:var(--rd-y);fill-opacity:.6} .tfBandWarn{fill:var(--rd-o);fill-opacity:.52} .tfBandOut{fill:var(--bdm4);fill-opacity:.3}
 .tfDim{stroke:var(--muted);stroke-width:1} .tfMark{stroke-width:2;stroke-dasharray:5 3} .tfMark.tfKey,.tfKey{stroke-width:3;stroke-dasharray:none}
 /* 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림 함수(seated)를 쓴다(DEC-242). 맨 뒷줄(far)은 옅게. */
 .thFig .dvPerson{fill:var(--ink-2);stroke:var(--ink-2);stroke-width:.8;stroke-linejoin:round}
@@ -93,7 +94,7 @@
 .thFig .dvChair{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .thFig .dvSitter.far .dvPerson{fill:var(--muted);stroke:var(--muted)}
 .thFig .dvSitter.far .dvHead{fill:var(--muted)}
-.tfSeg{fill-opacity:.85} .tfSegOff{fill:var(--line)} .tfDot{stroke:var(--panel-solid);stroke-width:1.5}
+.tfSeg{fill-opacity:.85} rect.tfSeg.bdm25{fill:var(--rd-y)} rect.tfSeg.bdm3{fill:var(--rd-o)} .tfSegOff{fill:var(--line)} .tfDot{stroke:var(--panel-solid);stroke-width:1.5}
 .tfSample{font-weight:700;fill:var(--ink)}
 .tfEye{fill:var(--panel-solid);stroke:var(--ink-2);stroke-width:1.5} .tfPupil{fill:var(--ink)}
 .tfRay{stroke:var(--accent);stroke-width:1.2} .tfPixel{fill:var(--accent)}
