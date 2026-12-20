@@ -3,11 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=594';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=594';
-import { createSeatView } from './display-3d.js?v=594';
-import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=594';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=594';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=595';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=595';
+import { createSeatView } from './display-3d.js?v=595';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=595';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=595';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -96,7 +96,7 @@ function render() {
       : s ? `대각 길이에서 계산한 화면 크기 ${fmt(s.w, 1)} × ${fmt(s.h, 1)} mm 를 씁니다.` : ''; }
   // 피치 안내(DEC-266) — 칸 대신 글자 한 줄. 가져온 값이 있으면 그 값을, 없으면 판정하지 않는다는 사실을 적는다
   $('#dcPitchNote').textContent = Number(applied?.pitch) > 0
-    ? `피치 ${applied.pitch} mm — LED 설계에서 가져온 값으로 '픽셀이 보이지 않는지'를 판정합니다(피치 × ${VIEW_RULES.ledNearLabel} m, 삼성 기준 1 mm = 8 ft).`
+    ? `피치 ${applied.pitch} mm — LED 설계에서 가져온 값으로 '픽셀이 보이지 않는지'를 판정합니다(피치 × ${VIEW_RULES.ledNearLabel} m, 삼성 기준 피치 1 mm 당 ${VIEW_RULES.ledNearLabel} m).`
     : applied?.kind === 'signage' ? "LED 설계에서 가져온 사이니지 화면입니다. '픽셀이 보이지 않는지'는 패널의 픽셀 간격으로 판정합니다."
     : "피치 정보가 없어 '픽셀이 보이지 않는지'는 판정하지 않습니다. 'LED 설계에서 구성한 화면 적용'을 누르면 피치가 함께 들어옵니다.";
   const roomW = num($('#dcRoomW').value) * 1000;

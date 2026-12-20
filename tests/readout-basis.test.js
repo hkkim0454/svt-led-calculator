@@ -114,7 +114,7 @@ test('⑨ 근거에 실제 숫자 — 대각은 인치(")로, 예비 · S-Box �
   assert.match(fn, /const minViewM = r\.actualH > 0 \? nearSizeMm\(r\.actualH\) \/ 1000 : null;/);
   assert.match(fn, /const nearM = m\.pitch > 0 \? nearLimitMm\(\{ kind: 'led', pixelMm: m\.pitch \}\) \/ 1000 : null;/);
   assert.match(fn, /k: '최소 시청거리', v: fmt\(minViewM, 1\)[^\n]*g: '시청 거리'[^\n]*최소\. 한눈에 보는 거리는 화면 세로 × \$\{VIEW_RULES\.nearEaseLabel\}/);
-  assert.match(fn, /k: '픽셀 안 보이는 거리', v: fmt\(nearM, 1\)[^\n]*g: '시청 거리'[^\n]*삼성 Insights 1 mm = 8 ft, 화질 기준/);
+  assert.match(fn, /k: '픽셀 안 보이는 거리', v: fmt\(nearM, 1\)[^\n]*g: '시청 거리'[^\n]*삼성 Insights 피치 1 mm 당 \$\{VIEW_RULES\.ledNearLabel\} m, 화질 기준/);
   assert.doesNotMatch(fn, /k: '최소 시청거리', v: fmt\(nearM/, '피치 기준 값을 최소 시청거리로 부르지 않는다');
   { const v = computeConfig(MODELS.find(x => x.id === 'MP012F'), 6000, 3400, { mode: 'fill' });
     assert.equal(nearSizeMm(v.actualH), v.actualH * 1.0); assert.equal(nearSizeMm(0), null); }
