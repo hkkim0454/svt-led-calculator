@@ -63,7 +63,7 @@ test('④ 색 — 새 색을 만들지 않고 띠와 같은 색 이름표를 쓴
   const css = src('display.css');
   const a = css.indexOf('/* 바닥 읽힘 색(DEC-234)'), block = css.slice(a, css.indexOf('.dvGrid{', a));
   assert.ok(a > 0); assert.doesNotMatch(block.slice(block.indexOf('*/')), /#[0-9A-Fa-f]{3,8}\b/, '바닥에 따로 정한 색 값이 있다');
-  for (const v of ['--bdm2', '--bdm25', '--bdm-pale', '--bdm4', '--panel-solid']) assert.ok(block.includes(`var(${v})`), v);   // DEC-255 틸 단색
+  for (const v of ['--bdm2', '--rd-y', '--rd-o', '--bdm4', '--panel-solid']) assert.ok(block.includes(`var(${v})`), v);   // DEC-305 신호등형(DEC-255 대체)
   assert.ok(a > css.indexOf('.dvZone.view{fill:var(--dv-view)}'), '단계 색은 구역 색 뒤에 와야 이긴다');
   const floor = Object.fromEntries([...block.matchAll(/\.dvZone\[data-b="(\w+)"\]\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], Number(m[2])]));
   const band = Object.fromEntries([...css.matchAll(/\.dvBand\.(\w+)\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], Number(m[2])]));
@@ -123,5 +123,5 @@ test('⑦ 단계 그라데이션(DEC-252) — 같은 단계 색 안은 한 장�
   const fillOp = Object.fromEntries([...css.matchAll(/\.dvZone\[data-b="(\w+)"\]\{fill-opacity:([\d.]+)\}/g)].map(m => [m[1], m[2]]));
   const stopOp = Object.fromEntries([...css.matchAll(/\.dvStop\[data-b="(\w+)"\]\{stop-opacity:([\d.]+)\}/g)].map(m => [m[1], m[2]]));
   assert.deepEqual(stopOp, fillOp);
-  for (const v of ['--bdm2', '--bdm25', '--bdm-pale', '--bdm4']) assert.match(css, new RegExp(`\\.dvStop\\[data-b[^{]*\\]\\{stop-color:var\\(${v}\\)`));   // DEC-255
+  for (const v of ['--bdm2', '--rd-y', '--rd-o', '--bdm4']) assert.match(css, new RegExp(`\\.dvStop\\[data-b[^{]*\\]\\{stop-color:var\\(${v}\\)`));   // DEC-255
 });
