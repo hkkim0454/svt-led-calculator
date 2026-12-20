@@ -40,7 +40,7 @@ test('② 이름 — × 5 는 권장(추천 기준), × 6 은 최대 적정 시�
 
 test('③ 판정 기준은 그대로이고 ADM 은 넣지 않는다', () => {
   assert.equal(VIEW_RULES.farFactor, 6);
-  assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 3);    // 가까운 자리는 DEC-227 에서 픽셀 기준으로 바꿨다
+  assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 8 * 0.3048);    // 가까운 자리는 DEC-227 에서 픽셀 기준으로, DEC-281 에서 삼성 Insights '1 mm = 8 ft' 로 바꿨다
   const calc = read('../src/display-calc.js');
   const block = calc.slice(calc.indexOf('// ── BDM 시청거리 기준선'));
   assert.doesNotMatch(block, /3438|3,438/);

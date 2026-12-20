@@ -31,10 +31,10 @@ test('② 화면의 그림 자리(data-fig)와 그림 함수가 하나씩 짝이
 test('③ 한 장 요약: 가까운 자리 = 피치 × ledNearK, 먼 자리 = 화면 세로 × 5, 한계 = × farFactor', () => {
   const led = figLed(), s = FIGURES.overview();
   assert.equal(led.model.id, 'MP012F');
-  assert.ok(s.includes(`${(led.model.pitch * VIEW_RULES.ledNearK).toFixed(2)} m`), '3.78 m');
+  assert.ok(s.includes(`${(led.model.pitch * VIEW_RULES.ledNearK).toFixed(2)} m`), '3.07 m');
   assert.ok(s.includes(`${(led.h / 1000 * BDM_K * HOUSE_EH / 100).toFixed(2)} m`), '9.07 m');
   assert.ok(s.includes(`${(led.h / 1000 * VIEW_RULES.farFactor).toFixed(2)} m`), '10.89 m');
-  assert.ok(s.includes('3.78 m') && s.includes('9.07 m') && s.includes('10.89 m'));
+  assert.ok(s.includes('3.07 m') && s.includes('9.07 m') && s.includes('10.89 m'));
 });
 
 test('④ BDM 거리 자: 기준선 넷 = BDM_GUIDES (× 4 · 5 · 6 · 8), 색 이름도 같은 id', () => {
@@ -109,7 +109,7 @@ test('⑨ 그림 기준 — 저장값이 없거나 깨지면 예시, 있으면 �
 
 test('⑩ 입력값 그림 — 요약에 실제 거리 · 맨 앞줄 · 맨 뒷줄, 거리 자에 맨 뒷줄 배수, 막대에 내 화면, 격자에 실제 장수', () => {
   const ov = FIGURES.overview(MINE);
-  for (const t of ['4.50 m', '6.75 m', '8.10 m', '맨 앞줄 2.00 m', '맨 뒷줄 7.00 m']) assert.ok(ov.includes(t), t);
+  for (const t of ['3.66 m', '6.75 m', '8.10 m', '맨 앞줄 2.00 m', '맨 뒷줄 7.00 m']) assert.ok(ov.includes(t), t);
   const ru = FIGURES.bdmRuler(MINE);
   assert.ok(ru.includes('맨 뒷줄 × 5.2 · 7.00 m') && ru.includes('BDM 2.5% · 6.75 m'));
   const pb = FIGURES.pitchBars(MINE);

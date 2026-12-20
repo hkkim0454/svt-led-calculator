@@ -9,6 +9,7 @@ import {
   NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN, V2_SCOPE, V2_DEFERRED,
   STATUS, REASON, WARNING, REJECT,
 } from '../src/model-recommend.js';
+import { VIEW_RULES } from '../src/display-calc.js';
 import { recommendLedSize, farthestViewerMm } from '../src/led-recommend.js';
 import { layoutRoom } from '../src/room-presets.js';
 import { frameClearanceMm } from '../src/engine.js';
@@ -40,8 +41,10 @@ const run = (catalog, o = {}) => recommendModel({ roomTypeId: 'meeting', nearest
 const clone = (id, patch) => ({ ...structuredClone(byId(id)), ...patch });
 
 // ── 정책 상수 ─────────────────────────────────────────────────────────────
-test('정책 상수 — K 2.5 · 보수 기준 1분각 · 하한 70% · 경고 30% · 범위', () => {
-  assert.equal(NEAR_VIEW_K, 2.5);
+test('정책 상수 — K 2.4384(삼성 1 mm = 8 ft) · 보수 기준 1분각 · 하한 70% · 경고 30% · 범위', () => {
+  assert.equal(NEAR_VIEW_K, 8 * 0.3048);   // DEC-281: 2.5 → 삼성 Insights '1 mm = 8 ft'. 디스플레이 계산기와 같은 값을 쓴다
+  assert.equal(NEAR_VIEW_K, VIEW_RULES.ledNearK);
+  assert.match(SRC, /import \{ LED_NEAR_VIEW_K \} from '\.\/display-calc\.js/, '근거리 상수는 display-calc.js 한 곳에서 가져온다');
   assert.ok(Math.abs(PREMIUM_NEAR_VIEW_K - 3.4377) < 1e-4);
   assert.equal(FIT_FLOOR, 0.70);
   assert.equal(FIT_LOSS_WARN, 0.30);
@@ -80,7 +83,7 @@ test('대회의실 — 실제 크기 · 해상도 · 복잡도를 함께 돌려�
   assert.equal(t.modelId, 'IF015RM');
   assert.deepEqual([t.cols, t.rows, Math.round(t.actualW), Math.round(t.actualH), t.resW, t.resH, t.sbox, t.cabinets], [4, 4, 3840, 2160, 2560, 1440, 1, 16]);
   assert.ok(Math.abs(t.fitEfficiency - 0.823) < 0.001);
-  assert.deepEqual(ids(r), ['IF015RM', 'IE015AE', 'MP012F']);
+  assert.deepEqual(ids(r), ['IF015RM', 'IE015AE', 'MP016F']);   // DEC-281: MP016F(1.68 × 2.4384 = 4.097 m ≤ 4.1 m)가 3순위로 들어온다
 });
 
 test('상황실 — 앞 콘솔 운영자 거리(4,050mm) 기준', () => {
@@ -178,26 +181,28 @@ test('후보 자격은 카탈로그 정보(onSale · 단종)로만 — 피치 �
 
 // ── K 경계 ────────────────────────────────────────────────────────────────
 test('K 경계 — 거리 · 피치 바로 통과 / 바로 실패', () => {
-  // 피치 1.5 → 3,750mm 가 경계다.
-  assert.equal(nearViewSafe(3750, 1.5), true);
-  assert.equal(nearViewSafe(3749.99, 1.5), false);
-  assert.equal(nearViewSafe(4100, 1.64), true);       // 1.64 × 2.5 = 4.1 m
-  assert.equal(nearViewSafe(4100, 1.6401), false);
+  // 피치 1.5 → 3,657.6mm 가 경계다(1.5 × 2.4384).
+  assert.equal(nearViewSafe(3657.6, 1.5), true);
+  assert.equal(nearViewSafe(3657.59, 1.5), false);
+  assert.equal(nearViewSafe(4096.512, 1.68), true);    // 1.68 × 2.4384 = 4.096512 m (부동소수 꼬리 없이 경계에서 통과)
+  assert.equal(nearViewSafe(4096.51, 1.68), false);
+  assert.equal(nearViewSafe(4100, 1.6814), true);      // 4100 ÷ 2438.4 = 1.68143…
+  assert.equal(nearViewSafe(4100, 1.6815), false);
   // 엔진을 거쳐도 같다(모델 하나짜리 카탈로그).
   const one = [byId('IF015RM')];
-  assert.equal(run(one, { nearestViewerMm: 3750 }).status, STATUS.RECOMMENDED);
-  const fail = run(one, { nearestViewerMm: 3749 });
+  assert.equal(run(one, { nearestViewerMm: 3657.6 }).status, STATUS.RECOMMENDED);
+  const fail = run(one, { nearestViewerMm: 3657 });
   assert.equal(fail.status, STATUS.NO_SAFE_CANDIDATE);
   assert.deepEqual(fail.rejected, [{ modelId: 'IF015RM', reason: REJECT.NEAR_VIEW_UNSAFE }]);
-  // 피치 경계(가까운 시청자 4,100mm): 1.64 는 통과, 1.6401 은 실패.
-  assert.equal(run([clone('IF015RM', { id: 'P164', pitch: 1.64 })]).status, STATUS.RECOMMENDED);
-  assert.equal(run([clone('IF015RM', { id: 'P164x', pitch: 1.6401 })]).status, STATUS.NO_SAFE_CANDIDATE);
+  // 피치 경계(가까운 시청자 4,100mm): 1.6814 는 통과, 1.6815 는 실패.
+  assert.equal(run([clone('IF015RM', { id: 'P1681', pitch: 1.6814 })]).status, STATUS.RECOMMENDED);
+  assert.equal(run([clone('IF015RM', { id: 'P1681x', pitch: 1.6815 })]).status, STATUS.NO_SAFE_CANDIDATE);
   // 보수 기준(3.44)은 설명용 — 결과를 바꾸지 않고 표시만 한다.
   const r = run([byId('IF015RM')], { nearestViewerMm: 4100 });
   assert.equal(r.status, STATUS.RECOMMENDED);
   assert.equal(r.recommended.premiumNearView, false);
   assert.ok(!r.reasons.includes(REASON.PREMIUM_NEAR_VIEW));
-  assert.ok(Math.abs(r.pitchBand.maxPitch - 1.64) < 1e-9);
+  assert.ok(Math.abs(r.pitchBand.maxPitch - 4100 / (8 * 0.3048) / 1000) < 1e-9);   // ≈ 1.6814
   assert.ok(Math.abs(r.pitchBand.premiumMaxPitch - 4100 / PREMIUM_NEAR_VIEW_K / 1000) < 1e-9);
 });
 
@@ -267,11 +272,11 @@ test('필수 조건 — 탈락 이유를 돌려준다', () => {
   // 단종 · 판매 안 함 모델은 실제 목록에서 지웠으므로(DEC-269) 같은 성질의 사본으로 확인한다.
   const old = clone('IE015AE', { id: 'OLD15', onSale: false, lifecycle: 'discontinued' });
   const p20 = clone('IE015AE', { id: 'P20OFF', pitch: 2.0, onSale: false, lifecycle: undefined });
-  const r = run([old, p20, byId('MP016F'), { id: 'X' }, byId('IF015RM')]);
+  const r = run([old, p20, byId('MP016F'), { id: 'X' }, byId('IF015RM')], { nearestViewerMm: 4096 });
   const why = Object.fromEntries(r.rejected.map(x => [x.modelId, x.reason]));
   assert.equal(why.OLD15, REJECT.NOT_AVAILABLE);       // 단종
   assert.equal(why.P20OFF, REJECT.NOT_AVAILABLE);      // 판매 범위 밖(P2.0)
-  assert.equal(why.MP016F, REJECT.NEAR_VIEW_UNSAFE);   // 1.68 × 2.5 = 4.2 m > 4.1 m
+  assert.equal(why.MP016F, REJECT.NEAR_VIEW_UNSAFE);   // 1.68 × 2.4384 = 4.0965 m > 4.096 m
   assert.equal(why.X, REJECT.NOT_LED_PRODUCT);
   assert.deepEqual(ids(r), ['IF015RM']);
   // 배열이 성립하지 않음 · 벽을 넘음

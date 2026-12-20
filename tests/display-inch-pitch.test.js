@@ -34,8 +34,8 @@ test('③ LED 피치를 모르면 — 오류 없이 그 항목만 판정하지 �
   assert.equal(a.values.nearLimit, null);
   for (const id of ['far', 'width', 'lookup', 'side', 'ceiling']) assert.deepEqual(a.checks.find(c => c.id === id), b.checks.find(c => c.id === id), id);
   assert.equal(a.passed, b.passed - (b.checks.find(c => c.id === 'near').pass ? 1 : 0));
-  // 피치가 있으면 지금까지와 같은 규칙(피치 × 3 m)
-  assert.equal(b.values.nearLimit, nearLimitMm({ kind: 'led', pixelMm: 1.5 })); assert.equal(b.values.nearLimit, 4500);
+  // 피치가 있으면 지금까지와 같은 규칙(피치 × 2.4384 m, DEC-281)
+  assert.equal(b.values.nearLimit, nearLimitMm({ kind: 'led', pixelMm: 1.5 })); assert.equal(b.values.nearLimit, 3657.6);
   // LCD 는 해상도가 없으면 여전히 오류다
   assert.match(viewChecks({ ...base, pixelKind: 'lcd', pixelMm: 0 }).error, /화면 해상도를 확인해 주세요/);
 });

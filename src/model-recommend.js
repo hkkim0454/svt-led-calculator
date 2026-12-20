@@ -5,7 +5,7 @@
 //   현재 선택 모델을 바꾸지 않는다. 화면 · 저장 상태를 건드리지 않는다. 결과는 평범한 객체다.
 //
 // 오너 정책(PHASE 12-0.1 승인, DEC-197)
-//   · 근거리 안전 = 가장 가까운 시청자 ≥ 피치(mm) × K 미터, K = 2.5(기본).
+//   · 근거리 안전 = 가장 가까운 시청자 ≥ 피치(mm) × K 미터, K = 2.4384(삼성 Insights '1 mm = 8 ft', DEC-281. 이전 2.5).
 //     K = 3.44(1분각, 보수적 품질 기준)는 설명용 정보로만 함께 낸다 — 기본 추천을 이 값으로 고르지 않는다.
 //   · 모델의 `ovd_m` 은 쓰지 않는다(의미가 정의되지 않음 · 문서 명칭 불일치 · 일부 값은 복사한 수기값).
 //   · 가장 먼 시청자 · 해상도 · 가격은 순위에 쓰지 않는다. 해상도는 설명값으로만 돌려준다.
@@ -21,11 +21,12 @@
 //              → (결정성용) 검증된 데이터 먼저 → 모델 id 사전순. 카탈로그 배열 순서는 결과에 영향이 없다.
 //   경고       추천 모델의 면적 손실이 30% 이상이면 FIT_LOSS_WARNING. 요청 크기는 절대 고치지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { computeConfig } from './engine.js?v=573';
-import { ledFitProblem } from './led-request.js?v=573';
+import { computeConfig } from './engine.js?v=574';
+import { LED_NEAR_VIEW_K } from './display-calc.js?v=574';
+import { ledFitProblem } from './led-request.js?v=574';
 
-/** 기본 근거리 상수(m / 피치 mm). 가장 가까운 시청자 ≥ 피치 × 2.5 m 이면 적합. */
-export const NEAR_VIEW_K = 2.5;
+/** 기본 근거리 상수(m / 피치 mm). 가장 가까운 시청자 ≥ 피치 × 2.4384 m(삼성 Insights '1 mm = 8 ft')이면 적합(DEC-281). */
+export const NEAR_VIEW_K = LED_NEAR_VIEW_K;
 /** 보수적 품질 기준(1분각: 피치가 시야에서 1′ 이하가 되는 거리). 설명 · 향후 프리미엄 옵션용. */
 export const PREMIUM_NEAR_VIEW_K = 1 / Math.tan(Math.PI / 180 / 60) / 1000;   // ≈ 3.4377
 /** 맞춤 효율 하한 — 이 이상이면 '받아들일 만한 맞춤' 묶음에 든다. */
@@ -111,7 +112,7 @@ function isLedProduct(m) {
 }
 /** 근거리 안전 — 가장 가까운 시청자(mm) ≥ 피치(mm) × K(m/mm) × 1000. */
 export function nearViewSafe(nearMm, pitchMm, k = NEAR_VIEW_K) {
-  return Number(nearMm) >= Number(pitchMm) * k * 1000;
+  return Number(nearMm) >= Math.round(Number(pitchMm) * k * 1000 * 1e6) / 1e6;   // 부동소수 꼬리 제거(경계값 보호)
 }
 
 /** 맞춤 효율이 하한 이상인가(받아들일 만한 맞춤). */

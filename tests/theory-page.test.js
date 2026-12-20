@@ -50,11 +50,11 @@ test('② 코드 값 — 화면에 채우는 숫자가 계산 모듈의 상수 �
   assert.equal(text.derateNum, String(POWER_DERATE));
   assert.equal(text.chainAmps, String(POWER_CHAIN_AMPS));
   assert.equal(text.readability, String(READABILITY_LIMIT));
-  assert.equal(text.nearK, String(NEAR_VIEW_K));
+  assert.equal(text.nearK, DC.ledNearLabel); assert.equal(NEAR_VIEW_K, DC.ledNearK);   // 두 탭이 같은 값(DEC-281)
   assert.equal(text.premiumK, PREMIUM_NEAR_VIEW_K.toFixed(2));
   assert.equal(text.premiumK, '3.44');
   assert.equal(text.dcFar, String(DC.farFactor));
-  assert.equal(text.dcArcMin, '3,438'); assert.equal(text.dcLedNear, String(DC.ledNearK));   // 가까운 자리 = 픽셀 기준(DEC-227)
+  assert.equal(text.dcArcMin, '3,438'); assert.equal(text.dcLedNear, DC.ledNearLabel);   // 가까운 자리 = 삼성 Insights 1 mm = 8 ft(DEC-281)
   assert.equal(text.dcNear, undefined);
   for (const [k, v] of Object.entries(text)) assert.ok(v != null && !/undefined|NaN/.test(v), `${k} = ${v}`);
   assert.equal(text.dcWidth, String(DC.maxWidthAngle));
@@ -196,15 +196,17 @@ test('⑦ 폭은 LED 설계 화면과 같다 — 본문 · 단계 바로가기�
 test('⑧ Extron 비디오월 가이드 비교(DEC-268) — 숫자를 공식으로 다시 계산하면 같고, 판정 규칙은 그대로이며, 출처 링크가 있다', () => {
   const { text, rows } = theoryValues();
   const arcmin = Math.PI / 180 / 60, k = 1 / Math.tan(arcmin);
-  // 04: 3 m 에서 1분각 피치 0.87 mm (가이드는 0.9 mm 로 반올림) · 이 도구 LED 기준은 피치 × 3 그대로
-  assert.equal(DC.ledNearK, 3);
+  // 04: 3 m 에서 1분각 피치 0.87 mm (가이드는 0.9 mm 로 반올림) · 이 도구 LED 기준은 삼성 Insights 피치 × 2.4384(DEC-281)
+  assert.equal(DC.ledNearK, 8 * 0.3048);
   assert.equal(DC.nearArcMin, 3438);
   const near = Object.fromEntries(rows.thExtronNear.map(r => [r[0], r.slice(1)]));
   assert.equal(near['3 m 에서 허용되는 피치'][0], `${(3000 / k).toFixed(2)} mm 이하`);
   assert.equal(near['3 m 에서 허용되는 피치'][0], '0.87 mm 이하');
-  assert.equal(near['3 m 에서 허용되는 피치'][1], '1.00 mm 이하');
+  assert.equal(near['3 m 에서 허용되는 피치'][1], `${(3 / DC.ledNearK).toFixed(2)} mm 이하`);
+  assert.equal(near['3 m 에서 허용되는 피치'][1], '1.23 mm 이하');
   assert.match(near.LED[0], /× 3\.44$/);
-  assert.equal(text.exNearGap, '13');
+  assert.equal(text.exNearGap, String(Math.round((1 - DC.ledNearK / (k / 1000)) * 100)));
+  assert.equal(text.exNearGap, '29');
   // 06: 10분 → × 344, 15 ~ 20분 → × 229 ~ 172, 1 in / 15 ft → 19.1분 · × 180, BDM 200 → 17.2분
   const flat = rows.thExtronText.map(r => r.join(' | ')).join('\n');
   for (const t of ['10분 | 글자 높이 × 344', '15 ~ 20분 | 글자 높이 × 229 ~ 172', '19.1분 | 글자 높이 × 180', '17.2분 | 글자 높이 × 200']) assert.ok(flat.includes(t), t);
