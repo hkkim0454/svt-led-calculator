@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=585';
-import { MODELS } from './models.js?v=585';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=585';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=585';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=585';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=585';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches } from './display-calc.js?v=585';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=585';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, arcMinOf, ratioAt } from './theory-figures.js?v=585';
+} from './engine.js?v=586';
+import { MODELS } from './models.js?v=586';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=586';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=586';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=586';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=586';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches } from './display-calc.js?v=586';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=586';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, arcMinOf, ratioAt } from './theory-figures.js?v=586';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -89,6 +89,13 @@ export function theoryValues() {
     exBdmArc: (Math.round(arcMinOf(1, BDM_K) * 10) / 10).toFixed(1),
     exTextMin: String(EXTRON_VW.textMin),
     exTextMax: String(EXTRON_VW.textMax),
+    // 04 · 05: Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-294) — 비교 근거일 뿐 판정 규칙은 바꾸지 않는다
+    exMinH: String(EXTRON_VW.minH),
+    exPrefMinH: String(EXTRON_VW.prefMinH),
+    exMaxH: String(EXTRON_VW.maxH),
+    exWidthH: widthLimitH169().toFixed(2),
+    exMinHPix: (MIN_H_EXAMPLE.pitch * DC_RULES.ledNearK).toFixed(2),
+    exMinH2: (MIN_H_EXAMPLE.h * EXTRON_VW.minH / 1000).toFixed(2),
   };
 
   const rows = {
@@ -118,6 +125,24 @@ export function theoryValues() {
       ['LED', `거리(m) = 피치(mm) × ${(ARCMIN_K / 1000).toFixed(2)}`, `거리(m) = 피치(mm) × ${DC_RULES.ledNearLabel} (삼성 Insights '1 mm = 8 ft')`],
       ['3 m 에서 허용되는 피치', `${(3000 / ARCMIN_K).toFixed(2)} mm 이하`, `${(3 / DC_RULES.ledNearK).toFixed(2)} mm 이하`],
     ],
+    // 04: 화면 크기 기준 최소 거리 — Extron 2H · 2.5H 와 이 도구의 판정(픽셀 · 가로 각도) 예시(DEC-294)
+    thExtronMinH: (() => {
+      const X = MIN_H_EXAMPLE, E = EXTRON_VW, m = mm => `${(mm / 1000).toFixed(2)} m`, h = mm => `화면 세로 × ${(mm / X.h).toFixed(2)}`;
+      const pix = X.pitch * DC_RULES.ledNearK * 1000;
+      const wid = X.w / 2 / Math.tan(DC_RULES.maxWidthAngle / 2 * Math.PI / 180);
+      return [
+        ['픽셀 (도구 판정)', `피치 ${X.pitch} mm × ${DC_RULES.ledNearLabel}`, `${m(pix)} (${h(pix)})`, '판정에 씁니다'],
+        [`가로 각도 ${DC_RULES.maxWidthAngle}° (도구 판정)`, `화면 가로 ÷ 2 ÷ tan ${DC_RULES.maxWidthAngle / 2}°`, `${m(wid)} (${h(wid)})`, '판정에 씁니다'],
+        ['Extron 절대 최소', `화면 세로 × ${E.minH}`, `${m(X.h * E.minH)} (${h(X.h * E.minH)})`, '비교 근거'],
+        ['Extron 권장 최소', `화면 세로 × ${E.prefMinH}`, `${m(X.h * E.prefMinH)} (${h(X.h * E.prefMinH)})`, '비교 근거'],
+      ];
+    })(),
+    // 05: 시야 각도 — Extron 그림 2-3 과 이 도구
+    thExtronFov: [
+      ['화면 가로가 시야에서 차지하는 각도', `기호를 알아보는 범위: 정면에서 좌우 5 ~ ${EXTRON_VW.symbolHalf}°`, `맨 앞자리 ${DC_RULES.maxWidthAngle}° 이하 (좌우 ${DC_RULES.maxWidthAngle / 2}°)`, '같습니다'],
+      ['올려다보는 각도', `눈만 돌려 편하게 볼 수 있는 위쪽 한계 ${EXTRON_VW.eyeUp}° (시야 한계 ${EXTRON_VW.fieldUp}°)`, `맨 앞자리 ${DC_RULES.maxLookUp}° 이하 (THX 15° 는 참고)`, `도구가 ${DC_RULES.maxLookUp - EXTRON_VW.eyeUp}° 너그럽습니다`],
+      ['넓은 방 · 옆자리가 많을 때', '비디오월을 휘게(곡면) 배치하면 옆자리의 시야각과 밝기가 좋아집니다', '평면 화면만 계산합니다', '참고'],
+    ],
     // 06: 글자 가독성 — Extron 기준과 BDM
     thExtronText: (() => {
       const E = EXTRON_VW, r = am => n0(ratioAt(am)), a = am => `${(Math.round(am * 10) / 10).toFixed(1)}분`;
@@ -141,6 +166,9 @@ export function theoryValues() {
 
   return { text, rows, check: { cfg, pw } };
 }
+
+/** 16:9 화면에서 가로 각도 상한(maxWidthAngle)이 허용하는 가장 가까운 거리 ÷ 화면 세로 (DEC-294) */
+function widthLimitH169() { return (16 / 9) / 2 / Math.tan(DC_RULES.maxWidthAngle / 2 * Math.PI / 180); }
 
 /** 표 본문 HTML. 첫 칸은 이름 칸(td.name)이다. */
 export function rowsHtml(rows) {

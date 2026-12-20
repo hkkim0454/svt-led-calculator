@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Theory</title>
-<link rel="stylesheet" href="./styles.css?v=585"/>
-<link rel="stylesheet" href="./site-tabs.css?v=585"/>
-<link rel="stylesheet" href="./theory.css?v=585"/>
+<link rel="stylesheet" href="./styles.css?v=586"/>
+<link rel="stylesheet" href="./site-tabs.css?v=586"/>
+<link rel="stylesheet" href="./theory.css?v=586"/>
 </head>
 <body class="thPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -144,7 +144,7 @@
           <tr><td class="name">2%</td><td>화면 세로 × 4</td><td>자세한 내용을 오래 띄워 두는 회의</td><td>작은 글씨</td><td>최적 시청거리</td></tr>
           <tr><td class="name"><b>2.5%</b></td><td><b>화면 세로 × 5</b></td><td>일반 회의실</td><td><b>기준</b></td><td>권장 시청거리(추천 기준)</td></tr>
           <tr><td class="name">3%</td><td>화면 세로 × 6</td><td>보는 사람이 내용을 짐작할 단서가 있는 일반 콘텐츠</td><td>큰 글씨</td><td>최대 적정 시청거리</td></tr>
-          <tr><td class="name">4%</td><td>화면 세로 × 8</td><td>단서가 없고 잠깐만 보는 콘텐츠</td><td>(표에만 있음)</td><td>큰 글씨 전용 · 한계 밖</td></tr>
+          <tr><td class="name">4%</td><td>화면 세로 × 8</td><td>단서가 없고 잠깐만 보는 콘텐츠</td><td>(표에만 있음)</td><td>큰 글씨 전용 · 한계 밖 (Extron 비디오월 가이드의 최대 거리 <span data-k="exMaxH">8</span>H 와 같은 값)</td></tr>
         </tbody>
       </table></div>
       <p class="thNote">상수 200 의 뜻: <code>FV = EH × 200</code> 이므로 글자 높이가 거리의 200분의 1 이라는 말입니다. 이때 글자는 약 <b>17분각</b>(<code>atan(1 ÷ 200)</code>)으로 보입니다.
@@ -274,6 +274,15 @@
         <tbody id="thExtronNear"></tbody>
       </table></div>
       <p class="thNote">LCD · 사이니지 기준은 Extron · 삼성과 같습니다. LED 기준(피치 × <span data-k="dcLedNear">2.44</span>, 삼성 Insights)은 1분각 계산값보다 약 <span data-k="exNearGap">29</span>% 가까운 자리까지 허용하는 경험칙입니다(1분각 출처: 10절의 Extron 비디오월 가이드).</p>
+
+      <div class="grpTitle"><b>7</b>화면 크기 기준 최소 거리<span>Extron 비디오월 가이드 · 비교 근거 · 판정은 바꾸지 않음</span></div>
+      <p class="thLead">픽셀이 보이지 않아도 화면에 너무 가까우면 화면 위아래를 보려고 눈과 고개를 크게 돌려야 합니다. Extron 가이드는 그래서 화면 세로(H)를 기준으로 가장 가까운 자리를 따로 둡니다. <b>최소 화면 세로 × <span data-k="exMinH">2</span>(절대 최소), 권장 × <span data-k="exPrefMinH">2.5</span></b> 입니다.</p>
+      <div class="tableWrap thText"><table>
+        <thead><tr><th>기준</th><th>식</th><th>예시: 3,840 × 2,160 mm · P1.5</th><th>쓰임</th></tr></thead>
+        <tbody id="thExtronMinH"></tbody>
+      </table></div>
+      <p class="thNote">16:9 화면에서 도구의 가로 각도 기준은 화면 세로 × <span data-k="exWidthH">1.54</span> 까지 허용하므로, 2H 기준이 더 엄격합니다. 피치가 작은 큰 LED 일수록 픽셀 기준보다 이 화면 크기 기준이 먼저 걸립니다. 예시 화면은 픽셀 기준으로 <span data-k="exMinHPix">3.66</span> m 부터 괜찮지만, 2H 기준으로는 <span data-k="exMinH2">4.32</span> m 이상 떨어져야 합니다.</p>
+      <p class="thNote">2H 는 관제실의 눈 · 고개 회전 각도에서 나온 설계 권장값이며 고정된 표준값은 아닙니다. 자료에 따라 1.5H 를 최소로 보기도 합니다(가정용 4K 영상 기준). 고객에게는 "글자 · 표를 보는 업무용 화면은 화면 세로의 2배 이상, 가능하면 2.5배 이상 떨어져 앉는 것이 편하다"로 설명할 수 있습니다.</p>
     </section>
 
     <!-- ───────────────────────── 05 시야각 ───────────────────────── -->
@@ -309,6 +318,12 @@
         <li><b>3.4 ~ 3.5 m</b> (대각 × 1.2 = THX 40°, 대각 × 1.17 = 4K 픽셀 거리 × 1.5): 주로 앉는 자리로 알맞습니다.</li>
         <li><b>4.56 m</b> (대각 × 1.56): FHD 로도 픽셀이 보이지 않는 거리입니다. 이보다 멀면 4K 의 이점이 줄어듭니다.</li>
       </ul>
+      <div class="grpTitle"><b>2</b>Extron 비디오월 가이드와 비교<span>시야 · 눈 회전 각도 · 비교 근거 · 판정은 바꾸지 않음</span></div>
+      <div class="tableWrap thText"><table>
+        <thead><tr><th>항목</th><th>Extron 비디오월 가이드</th><th>이 도구</th><th>판단</th></tr></thead>
+        <tbody id="thExtronFov"></tbody>
+      </table></div>
+      <p class="thNote">Extron 은 관제실처럼 자리가 많은 곳에서 가로 · 세로 두 방향의 시야각을 모두 검토하라고 권합니다. 이 도구의 맨 앞자리 가로 각도 기준은 Extron 의 '기호를 알아보는 범위'와 같은 각도입니다.</p>
     </section>
 
     <!-- ───────────────────────── 06 가독성 ───────────────────────── -->
@@ -510,7 +525,8 @@
           <tr><td class="name">정밀 작업</td><td>ADM (FHD × 3.18 · 4K × 1.59)</td><td>없음. 오너 지시로 계산기에는 BDM 만 씁니다(DEC-216)</td><td>넣지 않습니다(오너 결정). 기준으로만 이 화면에 남깁니다</td></tr>
           <tr><td class="name">가까운 자리</td><td>LED 피치 × 2.44 (삼성 Insights) · LCD 1분각 (4K × 1.59 · FHD × 3.18)</td><td>디스플레이 계산기: LED 피치 × <b data-k="dcLedNear">…</b> · LCD 픽셀 간격 × <b data-k="dcArcMin">…</b></td><td>맞췄습니다(DEC-227 · DEC-281). 이전 규칙은 화면 세로 × 1.5 고정, 그다음 LED 피치 × 3 이었습니다</td></tr>
           <tr><td class="name">시야각</td><td>THX 40° ~ SMPTE 30°</td><td>맨 앞자리 <b data-k="dcWidth">…</b>° 이하만 확인</td><td>주로 앉기 좋은 범위(대각 × 1.2 ~ 1.63)를 도면에 표시합니다</td></tr>
-          <tr><td class="name">올려다보는 각도</td><td>THX 15° 이하</td><td>디스플레이 계산기: 맨 앞자리 <b data-k="dcLookUp">…</b>° 이하</td><td>30° 를 유지합니다(오너 결정, DEC-227). THX 15° 는 참고 기준으로만 남깁니다</td></tr>
+          <tr><td class="name">올려다보는 각도</td><td>THX 15° 이하 · Extron 눈 회전 25° 이하</td><td>디스플레이 계산기: 맨 앞자리 <b data-k="dcLookUp">…</b>° 이하</td><td>30° 를 유지합니다(오너 결정, DEC-227). THX 15° 와 Extron 25° 는 참고 기준으로만 남깁니다</td></tr>
+          <tr><td class="name">화면 크기 기준 최소 거리</td><td>Extron 화면 세로 × 2 (절대 최소) · × 2.5 (권장)</td><td>판정 없음. 가까운 자리는 픽셀과 가로 각도 <b data-k="dcWidth">…</b>° 로만 확인합니다</td><td>04절에 비교 근거로만 둡니다. 판정에 넣을지는 오너 결정 대기입니다</td></tr>
           <tr><td class="name">LED 피치 거리</td><td>피치 × 2.44 = 최소 시청거리 (삼성 Insights '1 mm = 8 ft', DEC-281)</td><td>LED 설계 모델 추천: K = <b data-k="nearK">…</b>, 3.44 는 설명용 · 디스플레이 계산기: × <b data-k="dcLedNear">…</b></td><td>맞췄습니다(DEC-281). 두 탭이 같은 값(display-calc.js 한 곳)을 씁니다. 이전에는 모델 추천 × 2.5 · 계산기 × 3 이었습니다</td></tr>
           <tr><td class="name">LED 해상도</td><td>캐비닛 크기 ÷ 피치</td><td>engine.js 와 같음</td><td>바꿀 것이 없습니다</td></tr>
         </tbody>
@@ -549,7 +565,8 @@
         <li>삼성 LED 설계 도구 <a href="https://display-configurator.biz.samsung.com/" target="_blank" rel="noopener">display-configurator.biz.samsung.com</a> (2026-07-23 MP012F · MP008F 실측)</li>
         <li>THX 권장 시청 거리 표 · THX 40° · 28° · 올려다보기 15°, SMPTE 30° 인용 정리 <a href="https://en.wikipedia.org/wiki/Optimum_HDTV_viewing_distance" target="_blank" rel="noopener">Wikipedia · Optimum HDTV viewing distance</a></li>
         <li>삼성 Insights 「What Is Pixel Pitch? Understanding LED Displays」(2021-06) <a href="https://insights.samsung.com/2021/06/16/what-is-pixel-pitch-understanding-led-displays" target="_blank" rel="noopener">insights.samsung.com</a>: 피치를 고르는 가장 쉬운 경험칙으로 '피치 1 mm 당 시청거리 8 ft'를 소개합니다. 이 도구의 LED 최소 시청거리(피치 × 2.44)가 이 값입니다(4절, DEC-281).</li>
-        <li>Extron <i>Videowall Systems Design Guide</i> 3판(2022, Rev E) 「Pixel Density」 · 「Font Size and Legibility」 장 <a href="https://www.extron.com/article/videowallsysdg" target="_blank" rel="noopener">extron.com</a> (다운로드는 Extron 계정 로그인 필요. 4절 · 6절의 비교 근거로만 쓰고, 원문 문장과 그림은 옮기지 않았습니다.)</li>
+        <li>Extron <i>Videowall Systems Design Guide</i> 3판(2022, Rev E) 「Environmental Considerations &amp; Human Factors」(16~17쪽, 그림 2-3 · 2-4) · 「Pixel Density」 · 「Font Size and Legibility」 장 <a href="https://www.extron.com/article/videowallsysdg" target="_blank" rel="noopener">extron.com</a> (다운로드는 Extron 계정 로그인 필요. 3절 · 4절 · 5절 · 6절의 비교 근거로만 쓰고, 원문 문장과 그림은 옮기지 않았습니다.)</li>
+        <li>ISO 11064-1:2000 관제센터 인간공학 설계 원칙: Extron 비디오월 가이드가 관제실 시야 · 눈 회전 기준의 바탕으로 인용하는 표준입니다(원문은 직접 대조하지 않았습니다).</li>
         <li>사내 자료: 「LED 피치 별 적정거리 설계 기준」(2026-03-24) · 「디스플레이 크기 설계 기준」(2026-08-06) · 「디스플레이 산출」(엑셀, 시트 8개)</li>
       </ul>
       <p class="thNote">사내 자료의 가격 정보와 고객 · 현장 이름은 이 화면에 싣지 않습니다. 표준 원문(ANSI/INFOCOMM V202.01:2016)은 직접 대조하지 않았습니다.
@@ -558,11 +575,11 @@
 
     <div class="footnote">
       <strong>기술 자료</strong>: 읽기 전용 문서입니다. 이 화면은 계산 결과를 바꾸지 않습니다. 01~07절은 표준과 추천 기준이고, 08 · 09절의 <span class="thLive">코드 값</span> 은 계산 모듈에서 직접 읽습니다.
-      <span class="verTag">화면 버전 v585</span>
+      <span class="verTag">화면 버전 v586</span>
     </div>
   </main>
 </div>
 
-<script type="module" src="./theory.js?v=585"></script>
+<script type="module" src="./theory.js?v=586"></script>
 </body>
 </html>
