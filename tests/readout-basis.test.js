@@ -16,14 +16,16 @@ function body(name) {
 }
 const fn = body('renderReadout');
 
-test('① 마크업 — 결론 줄과 요약 보기 버튼(DEC-282, 옛 이름 근거 보기)은 격자 바로 앞에 있고, 처음에는 숨겨 둔다', () => {
-  assert.match(html, /<div class="readBar"><p class="readLead" id="readLead" hidden><\/p><button type="button" class="tiny ghost" id="readBasisBtn" aria-pressed="true" hidden>요약 보기<\/button><\/div>\n\s*<div class="readGrid" id="readout"><\/div>/);
+test('① 마크업 — 결론 줄과 [요약 보기 | 상세 보기] 선택(DEC-283)은 격자 바로 앞에 있고, 처음에는 숨겨 둔다', () => {
+  assert.match(html, /<div class="readBar"><p class="readLead" id="readLead" hidden><\/p><div class="seg readSeg" id="readViewSeg" role="group" aria-label="산출 스펙 보기 방식" hidden><button type="button" id="readSumBtn" aria-pressed="true">요약 보기<\/button><button type="button" id="readBasisBtn" aria-pressed="false">상세 보기<\/button><\/div><\/div>\n\s*<div class="readGrid" id="readout"><\/div>/);
 });
 
-test('② 근거는 처음에 켜져 있고, 버튼으로만 바뀌며 저장하지 않는다', () => {
-  assert.match(app, /\nlet readBasisOn = true;\n/);
-  assert.match(app, /\$\('#readBasisBtn'\)\?\.addEventListener\('click', \(\) => \{ readBasisOn = !readBasisOn; renderReadout\(\); \}\);/);
-  assert.equal((app.match(/readBasisOn\s*=[^=]/g) || []).length, 2, '값을 바꾸는 곳은 선언과 버튼 둘뿐이다');
+test('② 요약 보기가 처음 상태이고(DEC-284), 두 버튼으로만 바뀌며 저장하지 않는다', () => {
+  assert.match(app, /\nlet readBasisOn = false;\n/);
+  assert.match(app, /\$\('#readBasisBtn'\)\?\.addEventListener\('click', \(\) => \{ readBasisOn = true; renderReadout\(\); \}\);/);
+  assert.match(app, /\$\('#readSumBtn'\)\?\.addEventListener\('click', \(\) => \{ readBasisOn = false; renderReadout\(\); \}\);/);
+  assert.equal((app.match(/readBasisOn\s*=[^=]/g) || []).length, 3, '값을 바꾸는 곳은 선언과 두 버튼뿐이다');
+  assert.match(fn, /for \(const \[b, on\] of \[\[bbtn, readBasisOn\], \[sbtn, !readBasisOn\]\]\)/, '고른 쪽만 켜짐 표시');
   assert.doesNotMatch(app, /localStorage[^\n]*readBasis/);
 });
 
@@ -93,5 +95,5 @@ test('⑧ 스타일 — 04 카드 안에만 걸고, 색은 이미 있는 이름�
   assert.ok(sels.length >= 8);
   for (const s of sels) assert.ok(/^\.readBar\b|^#readout\b/.test(s), `범위를 벗어난 선택자: ${s}`);
   assert.match(block, /#readout\.readTop\.readBasis \.metric\.sub\{flex:1 1 100%;display:grid;grid-template-columns:minmax\(132px,20%\) minmax\(190px,30%\) 1fr;/);
-  assert.match(block, /@media print\{ \.readBar #readBasisBtn\{display:none\} \}/);
+  assert.match(block, /@media print\{ \.readBar \.readSeg\{display:none\} \}/);   // DEC-283
 });
