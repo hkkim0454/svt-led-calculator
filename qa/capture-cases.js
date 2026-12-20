@@ -18,7 +18,9 @@ const 기본 = { model: CANONICAL_DEFAULTS.model, ledBaseMm: 1000, ledWmm: 4000,
 //   앞 컷이 세로를 남겨도 동결된 컷이 흔들리지 않게.
 const 회의실옵션 = Object.freeze({ tableShape: 'boat', seats: 12, tableDir: 'across', credenza: true,
   sideMonitor: 'none', sideMonitorIn: '55', rug: true, plant: true });
-const 대회의실옵션 = 회의실옵션;
+// 대회의실은 기본 배치가 곡선 4줄이다(DEC-317) — 디자인을 고를 때 넣는 값과 같게 적는다.
+const 대회의실옵션 = Object.freeze({ ...회의실옵션, tableShape: 'v', vRows: 1, vCurve: 'curve', vPerRow: 12,
+  vAngle: '5', vAisle: 0 });
 const 강의실옵션 = Object.freeze({ deskType: 'single', rows: 4, cols: 4, aisle: true, podium: true, plant: false });
 const 상황실옵션 = Object.freeze({ consoleRows: 2, perRow: 4, tiers: 1, riserH: 200, tierStartRow: 0,
   backTable: true, plant: false });
@@ -85,6 +87,11 @@ export const CAPTURE_CASES = Object.freeze([
 ].map(Object.freeze));
 
 /** 순서 뒤집기·섞기에 쓰는 컷 이름들. */
+// Recommendation V1(동결, DEC-186 · DEC-190) 기준값을 잰 방의 옵션.
+//   대회의실 기본 배치가 곡선 4줄로 바뀌었지만(DEC-317) V1 기준값은 **그때의 기준 방**(보트형 12석)으로 잰다 —
+//   권장 규칙도 기준값도 바꾸지 않기 위해서다. 새 배치의 권장값은 같은 규칙이 그 배치에서 내는 값일 뿐이다.
+export const RECOMMEND_V1_OPTIONS = Object.freeze({ 'largeconf-interior': 회의실옵션 });
+
 export const CAPTURE_IDS = Object.freeze(CAPTURE_CASES.map(c => c.id));
 
 /** 이름으로 컷을 찾는다. */

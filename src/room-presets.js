@@ -54,10 +54,10 @@ export function distributeSeats(total, caps) {
 
 // ── 가구 기본 치수(mm) ──────────────────────────────────────────────────────
 // 실제 사무가구 표준값에 맞춘 기준 치수. 렌더 모양의 기준이자 '몇 명 앉나' 계산의 근거.
-import { isOccupied } from './viewangle.js?v=607';
-import { conferenceAVItems } from './conference-av.js?v=607';
-import { controlAVItems } from './control-av.js?v=607';
-import { MONITOR_INCHES, MONITOR_INCH_MIN, MONITOR_INCH_MAX } from './monitors.js?v=607';
+import { isOccupied } from './viewangle.js?v=608';
+import { conferenceAVItems } from './conference-av.js?v=608';
+import { controlAVItems } from './control-av.js?v=608';
+import { MONITOR_INCHES, MONITOR_INCH_MIN, MONITOR_INCH_MAX } from './monitors.js?v=608';
 
 export const FURNITURE = Object.freeze({
   chairPitch: 700,        // 회의용 의자 1인 간격
@@ -248,6 +248,20 @@ export function uTableLimits(designId) {
 // 좌석마다 개인 모니터를, 가운데에 프롬프터를 놓는 공간(PHASE 4-c).
 //   **여기 없는 디자인에는 AV 항목이 하나도 생기지 않는다** — 다른 공간은 그대로다.
 export const U_TABLE_AV_DESIGNS = Object.freeze(['largeConference']);
+
+// ── 공간 디자인을 고를 때 넣는 기본 배치 (DEC-317) ───────────────────────────────
+// 디자인을 **새로 고르는 순간에만** 이 값을 옵션에 덮어쓴다. 고른 뒤에 사람이 바꾼 값은 그대로 둔다.
+//   여기 이름이 없는 디자인은 옵션을 하나도 건드리지 않는다 — 다른 여덟 디자인은 지금 그대로다.
+// 대회의실(오너 요청 2026-12-20): 4줄 테이블 다자회의실. 곡선 4줄 · 안쪽 두 줄이 끝에서 만나고 상석 1석.
+//   개인 모니터 · 프롬프터는 U자 테이블에서만 생기므로 이 기본 배치에는 없다.
+//   평행 4줄(평택형)은 같은 칸에서 줄 각도 0° · 가운데 통로 2,000 mm 로 바꾸면 된다.
+export const DESIGN_OPTION_DEFAULTS = Object.freeze({
+  largeConference: Object.freeze({ tableShape: 'v', vRows: 1, vCurve: 'curve', vPerRow: 12, vAngle: '5', vAisle: 0 }),
+});
+/** 그 디자인을 고를 때 넣을 옵션. 없으면 빈 객체(아무것도 바꾸지 않는다). */
+export function designOptionDefaults(designId) {
+  return DESIGN_OPTION_DEFAULTS[designId] || {};
+}
 export function wantsConferenceAV(designId) {
   return U_TABLE_AV_DESIGNS.includes(designId);
 }

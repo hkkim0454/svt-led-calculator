@@ -215,7 +215,8 @@ test('㉕ 저장은 기존 구성(config) 규격 그대로 — 새 저장 체계
   assert.match(appSrc, /roomDesign: designId/);
   assert.match(appSrc, /designId = normalizeDesign\(c\.roomDesign, roomTypeId\)/);
   // 저장은 **기존 함수**를 부른다 — localStorage를 직접 만지는 새 코드가 없다.
-  assert.match(appSrc, /\$\('#roomDesign'\)\?\.addEventListener\('change'[\s\S]{0,220}saveLastSession\(\)/);
+  //   DEC-317: 디자인 기본 배치를 넣는 한 줄이 늘어 범위를 220 → 300 자로 넓혔다(저장 경로는 그대로다).
+  assert.match(appSrc, /\$\('#roomDesign'\)\?\.addEventListener\('change'[\s\S]{0,300}saveLastSession\(\)/);
   // localStorage를 직접 만지는 곳이 **하나도 늘지 않았다**(기존 8곳 그대로).
   //   늘었다면 이 단계가 별도 저장 경로를 만들었다는 뜻이다(오너 지침 §9 금지).
   //   2026-12-18(DEC-211): 9곳이 되었다. 늘어난 한 곳은 구성을 저장하는 길이 아니라, 지금 놓인 화면의 요약을

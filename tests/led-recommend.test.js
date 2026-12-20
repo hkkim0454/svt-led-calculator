@@ -11,7 +11,7 @@ import { computeConfig, frameClearanceMm } from '../src/engine.js';
 import { MODELS } from '../src/models.js';
 import { normalizeConfig } from '../src/config.js';
 import { restoreLedSizeMode } from '../src/led-request.js';
-import { CAPTURE_CASES } from '../qa/capture-cases.js';
+import { CAPTURE_CASES, RECOMMEND_V1_OPTIONS } from '../qa/capture-cases.js';
 
 const MP012F = MODELS.find(m => m.id === 'MP012F');
 const CLR = frameClearanceMm(MP012F.series);
@@ -20,7 +20,7 @@ const appSrc = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 /** 컷 하나의 방으로 권장값과 MP012F 실제 크기를 구한다(화면과 같은 길). */
 function canonical(id) {
   const c = CAPTURE_CASES.find(x => x.id === id);
-  const lay = layoutRoom(c.roomType, c.options, { W: c.widthMm, D: c.depthMm, ledBottom: c.ledBaseMm, design: c.design });
+  const lay = layoutRoom(c.roomType, RECOMMEND_V1_OPTIONS[id] || c.options, { W: c.widthMm, D: c.depthMm, ledBottom: c.ledBaseMm, design: c.design });
   const isHall = /^hall_/.test(c.roomType);
   const far = isHall ? lay.placed.firstRowZ + (lay.placed.rows - 1) * lay.placed.pitchZ : farthestViewerMm(lay);
   const rec = recommendLedSize({ roomTypeId: c.roomType, designId: c.design,
