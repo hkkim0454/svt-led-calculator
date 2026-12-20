@@ -103,7 +103,13 @@
 .tfFan{stroke-width:1.5} .tfFan30{fill:var(--accent);fill-opacity:.14;stroke:var(--accent)}
 .tfFan40{fill:var(--ok);fill-opacity:.18;stroke:var(--ok)}
 .tfAccDot{fill:var(--accent)} .tfOkDot{fill:var(--ok)}
-.tfCab{fill:var(--accent-tint);stroke:var(--accent);stroke-width:1} .tfCabOut{fill:none;stroke:var(--ink);stroke-width:2}
+/* 07 캐비닛 격자 — 실제 LED 월처럼(DEC-291). 기기 색이라 밝은 · 어두운 화면 모두 같습니다 */
+.tfLedTrim{fill:color-mix(in srgb, black 90%, white)}
+.tfLedFace{fill:color-mix(in srgb, black 93%, var(--accent))}
+.tfGlowA{stop-color:var(--accent);stop-opacity:.28} .tfGlowB{stop-color:var(--accent);stop-opacity:0}
+.tfLedDot{fill:white;opacity:.10}
+.tfCab{fill:none;stroke:color-mix(in srgb, black 55%, white);stroke-width:1}
+text.tfCabTxt{fill:white;opacity:.85}
 /* 색 이름 — 선은 stroke, 면은 fill 로 같은 색 */
 line.tfOk{stroke:var(--ok)} line.bdm2,line.bdm25,line.bdm4{stroke:var(--ink-2)} line.tfAcc{stroke:var(--accent)}
 line.tfWarn{stroke:var(--warn)} line.bdm3{stroke:var(--bdm3);stroke-width:2.4;stroke-dasharray:none}

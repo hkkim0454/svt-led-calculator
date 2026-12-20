@@ -212,3 +212,14 @@ test('⑪ 03 글자 예시는 실제 사이니지처럼 — 검은 베젤 · 화
   assert.match(tcss, /\.thFig\[data-screen="light"\] \.tfPanel\{fill:white\}/);
   assert.match(tcss, /\.thFig\[data-screen="light"\] \.tfSample\.tfOnScreen\{fill:black\}/);
 });
+
+test('⑯ 07 캐비닛 격자는 실제 LED 월처럼 — 검은 테두리 · 어두운 화면 · 빛 · LED 점 무늬, 숫자는 그대로(DEC-291)', () => {
+  const g = FIGURES.cabinetGrid();
+  for (const c of ['tfLedTrim', 'tfLedFace', 'tfBezelShadow', 'url(#tfLedGlow)', 'url(#tfLedDots)']) assert.ok(g.includes(c), c);
+  assert.equal((g.match(/class="tfCab"/g) || []).length, 16);
+  assert.ok(g.includes('2,560 × 1,440 px') && g.includes('145.7인치') && g.includes('640 × 360'));
+  assert.ok(g.indexOf('tfLedFace') < g.indexOf('class="tfCab"'), '화면을 먼저 그리고 그 위에 캐비닛 이음선');
+  assert.doesNotMatch(g, /tfCabOut/);
+  assert.match(css, /\.tfLedFace\{fill:color-mix\(in srgb, black 93%, var\(--accent\)\)\}/);
+  assert.match(css, /text\.tfCabTxt\{fill:white/);
+});
