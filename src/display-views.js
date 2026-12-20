@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=597';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=598';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -388,6 +388,18 @@ const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a
 export const SEAT_LAYOUTS = Object.freeze(['meeting', 'meetingV', 'meetingU', 'class']);
 /** 회의실 그림 값(mm) — 테이블을 따라 앉는 간격 · 끝자리와 테이블 사이 · V자 테이블 폭 · V자 맨 뒤 자리의 가로 위치 · V자 최대 각도. 판정에는 쓰지 않는다. */
 export const MEETING3D = Object.freeze({ pitch: 650, endGap: 600, vTableW: 600, vApexX: 1100, vMaxDeg: 35 });
+/**
+ * V자형 옵션(DEC-306) — 추가 열(한쪽) · 한 줄 인원 · 줄 모양 · 바깥 보조석. 오너 도면(DSR 28층 · SR3 101호) 구조.
+ *   rowGap: 줄과 줄 사이(직각, mm) · bow: 곡선 줄 가운데가 바깥으로 휘는 깊이(줄 길이 대비) · seg: 곡선 상판 조각 수 · auxGap: 바깥 의자 ~ 보조석(mm).
+ *   모두 기본값(0 · 자동 · 직선 · 없음)이면 지금까지의 V자형과 같은 그림이다.
+ */
+export const MEETING_V_OPT = Object.freeze({ rowGap: 1800, maxRows: 3, maxPerRow: 16, bow: 0.06, seg: 4, auxGap: 900 });
+/** V자형 옵션 정리 — 입력 칸 값(문자열 가능)을 안전한 값으로 */
+export function meetingVOpts(p = {}) {
+  const i = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0)));
+  return { rows: i(p.vRows, MEETING_V_OPT.maxRows), perRow: i(p.vPerRow, MEETING_V_OPT.maxPerRow),
+    curve: p.vCurve === 'curve', aux: p.vAux === 'one' || p.vAux === 'both' ? p.vAux : null };
+}
 /** 'LED 설계와 같게'(DEC-259) — 가져온 좌석(p.ledSeats)이 있을 때만 쓴다. 없으면 일자형 회의실로 그린다. */
 export const LED_LAYOUT = 'led';
 export const layoutOf = p => (p?.layout === LED_LAYOUT ? (p.ledSeats?.chairs?.length ? LED_LAYOUT : 'meeting')
@@ -438,19 +450,48 @@ export function seatLayout(p = {}) {
     if (zIn - z0 > 300) for (const sgn of [-1, 1]) tables.push({ x: sgn * (sx - g - tw / 2), z: (z0 + zIn) / 2, w: tw, l: zIn - z0, ux: 0, uz: 1 });
     return { chairs, tables };
   }
-  // V자형 — 테이블 두 줄이 화면 쪽으로 벌어지고, 바깥쪽에 앉아 안쪽(화면 쪽)을 본다
+  // V자형 — 테이블 두 줄이 화면 쪽으로 벌어지고, 바깥쪽에 앉아 안쪽(화면 쪽)을 본다.
+  //   추가 열 · 한 줄 인원 · 곡선 · 보조석(DEC-306): 좌석 폭(seatSpan)은 **가장 바깥 줄**의 맨 앞 의자 폭으로 지킨다 — 판정이 보는 값과 그림이 어긋나지 않게.
+  const vo = meetingVOpts(p), G = MEETING_V_OPT;
   const L = back - near, x0 = Math.min(MEETING3D.vApexX, Math.max(X, 600));
-  const a = L > 0 ? Math.min(MEETING3D.vMaxDeg * Math.PI / 180, Math.atan2(Math.max(0, X - x0), L)) : 0;
-  const xNear = x0 + L * Math.tan(a), arm = L / Math.cos(a), n = Math.floor(arm / P + 1e-6);
-  const step = n > 0 ? arm / n : 0;                           // 맨 뒤 의자가 정확히 '가장 먼 자리'에 오도록 간격을 고르게 편다
+  let k = vo.rows;
+  while (k > 0 && X - k * G.rowGap < x0 + 300) k--;          // 좌석 폭 안에 들어가는 줄 수까지만
+  // 안쪽 줄 맨 앞 의자의 가로 위치 — 줄을 직각으로 rowGap 씩 띄우면 가로로는 rowGap / cos(각도) 씩 옮겨진다
+  const angOf = xi => (L > 0 ? Math.min(MEETING3D.vMaxDeg * Math.PI / 180, Math.atan2(Math.max(0, xi - x0), L)) : 0);
+  let Xin = X - k * G.rowGap;
+  if (k > 0) Xin = Math.max(x0, X - k * G.rowGap / Math.cos(angOf(Xin)));
+  const a = angOf(Xin);
+  const arm = L / Math.cos(a), auto = Math.floor(arm / P + 1e-6);
+  const m = vo.perRow > 0 ? vo.perRow : auto + 1;             // 한 줄 의자 수(자동이면 지금까지와 같다)
+  const step = m > 1 ? arm / (m - 1) : 0;                     // 맨 앞 의자는 '가장 가까운 자리', 맨 뒤 의자는 '가장 먼 자리'
+  const bow = vo.curve ? G.bow * arm : 0;
+  const inset = MEETING_TABLE.seatGap + MEETING3D.vTableW / 2;
   for (const sgn of [-1, 1]) {
-    for (let k = 0; k <= n; k++) {
-      const t = k * step;
-      chairs.push({ x: sgn * (xNear - t * Math.sin(a)), z: near + t * Math.cos(a), face: -sgn * (Math.PI / 2 - a) });
+    for (let r = 0; r <= k; r++) {
+      // 이 줄 맨 앞 의자의 가로 위치(r = 0 안쪽 줄). 각도가 상한(vMaxDeg)에 걸리면 Xin 보다 안쪽이다 — 지금까지와 같다.
+      const xn = x0 + L * Math.tan(a) + r * G.rowGap / Math.cos(a);
+      // 줄 위의 점(의자 줄): t = 0 은 맨 앞(near), t = arm 은 맨 뒤. 곡선이면 가운데가 바깥(out)으로 b(t) 만큼 나온다.
+      const ux = -sgn * Math.sin(a), uz = Math.cos(a), ox = sgn * Math.cos(a), oz = Math.sin(a);
+      const b = t => (arm > 0 ? bow * 4 * (t / arm) * (1 - t / arm) : 0);
+      const db = t => (arm > 0 ? bow * 4 * (1 - 2 * t / arm) / arm : 0);
+      const pt = t => [sgn * xn + ux * t + ox * b(t), near + uz * t + oz * b(t)];
+      const nrm = t => { const tx = ux + ox * db(t), tz = uz + oz * db(t), len = Math.hypot(tx, tz); let nx = -tz / len, nz = tx / len;
+        if (nx * ox + nz * oz < 0) { nx = -nx; nz = -nz; } return [nx, nz]; };
+      const face = t => { const [nx, nz] = nrm(t); return Math.atan2(-nx, nz); };   // 안쪽(−법선)을 본다
+      const outer = r === k, withAux = outer && (vo.aux === 'both' || (vo.aux === 'one' && sgn === 1));
+      for (let j = 0; j < m; j++) {
+        const t = m > 1 ? j * step : (vo.perRow ? arm / 2 : 0), [cx, cz] = pt(t), f = face(t);
+        chairs.push({ x: cx, z: cz, face: f });
+        if (withAux) { const [nx, nz] = nrm(t); chairs.push({ x: cx + nx * G.auxGap, z: cz + nz * G.auxGap, face: f }); }
+      }
+      // 상판 — 의자 줄에서 안쪽으로 inset. 곡선이면 seg 조각으로 나눈다.
+      const tp = t => { const [cx, cz] = pt(t), [nx, nz] = nrm(t); return [cx - nx * inset, cz - nz * inset]; };
+      const t0 = -P / 2, t1 = arm + P / 2, nSeg = vo.curve ? G.seg : 1;
+      for (let j = 0; j < nSeg; j++) {
+        const A = tp(t0 + (t1 - t0) * j / nSeg), B = tp(t0 + (t1 - t0) * (j + 1) / nSeg), len = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        tables.push({ x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, w: MEETING3D.vTableW, l: len, ux: (B[0] - A[0]) / len, uz: (B[1] - A[1]) / len });
+      }
     }
-    const tm = arm / 2, inset = MEETING_TABLE.seatGap + MEETING3D.vTableW / 2;   // 의자 줄에서 안쪽으로
-    tables.push({ x: sgn * (xNear - tm * Math.sin(a) - inset * Math.cos(a)), z: near + tm * Math.cos(a) - inset * Math.sin(a),
-      w: MEETING3D.vTableW, l: arm + P, ux: -sgn * Math.sin(a), uz: Math.cos(a) });
   }
   return { chairs, tables };
 }

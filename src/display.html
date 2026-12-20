@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=597"/>
-<link rel="stylesheet" href="./site-tabs.css?v=597"/>
-<link rel="stylesheet" href="./display.css?v=597"/>
+<link rel="stylesheet" href="./styles.css?v=598"/>
+<link rel="stylesheet" href="./site-tabs.css?v=598"/>
+<link rel="stylesheet" href="./display.css?v=598"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -94,6 +94,15 @@
             <option value="led">LED 설계와 같게 (공간 가져오기)</option>
           </select>
         </label>
+        <div class="dcVOpts" id="dcVOpts" hidden>
+          <label class="field"><span class="lab">V자 추가 열 (한쪽)</span><input type="number" id="dcVRows" min="0" max="3" step="1" value="0"/></label>
+          <label class="field"><span class="lab">한 줄 인원</span><input type="number" id="dcVPerRow" min="0" max="16" step="1" placeholder="자동"/></label>
+          <label class="field"><span class="lab">줄 모양</span>
+            <select id="dcVCurve" aria-label="줄 모양"><option value="straight" selected>직선</option><option value="curve">곡선</option></select></label>
+          <label class="field"><span class="lab">바깥 보조석 줄</span>
+            <select id="dcVAux" aria-label="바깥 보조석 줄"><option value="none" selected>없음</option><option value="one">한쪽</option><option value="both">양쪽</option></select></label>
+          <div class="hint" id="dcVHint"></div>
+        </div>
         <label class="field"><span class="lab">맨 앞줄 좌석 폭 (m)</span><input type="number" id="dcSeatSpan" min="0" step="0.1" placeholder="자동"/></label>
         <div class="hint" id="dcSeatSpanHint">좌석 폭을 비우면 방 가로에서 양쪽 벽 여유 0.5m 씩을 뺀 값으로 계산합니다.</div>
       </div>
@@ -233,12 +242,12 @@
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v597</span>
+        <span class="verTag">화면 버전 v598</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=597"></script>
+<script type="module" src="./display-app.js?v=598"></script>
 </body>
 </html>
