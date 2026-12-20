@@ -4,13 +4,13 @@
 //
 // 좌표: 16:9 장표 1920 × 1080. 장표 세로 1080 = 540pt(파워포인트 와이드 기본, PT_RULE.slidePt)이므로 1pt = 2 단위.
 // 글자의 y 는 글자 바닥선(baseline)이다. 장표 안 문구는 모두 예시이고 실제 고객 · 가격 정보는 넣지 않는다.
-import { textLegibility, PT_RULE } from './display-calc.js?v=604';
+import { textLegibility, PT_RULE } from './display-calc.js?v=605';
 
 export const SLIDE_W = 1920, SLIDE_H = 1080, PT_UNIT = SLIDE_H / PT_RULE.slidePt;
 /** 화면 콘텐츠 종류 — 'sample' 은 글자 견본(기존 그림), 나머지는 발표 장표 */
 export const CONTENT_KINDS = Object.freeze(['sample', 'report', 'keynote', 'dashboard', 'wide']);
 export const SLIDE_KINDS = Object.freeze(['report', 'keynote', 'dashboard', 'wide']);
-/** 장표 비율 — 선택 버튼 · 설명에 함께 적는다(DEC-313). 와이드는 32:9 이상에서 화면 비율만큼 늘어난다(DEC-311) */
+/** 장표 비율 — 선택 버튼 · 설명에 함께 적는다(DEC-314). 와이드는 32:9 이상에서 화면 비율만큼 늘어난다(DEC-311) */
 export const CONTENT_RATIO = Object.freeze({ sample: '16:9', report: '16:9', keynote: '16:9', dashboard: '16:9', wide: '32:9 이상' });
 export const CONTENT_LABEL = Object.freeze({ sample: '16:9 글자 견본', report: '보고서', keynote: '키노트', dashboard: '대시보드', wide: '와이드' });
 /** 와이드 장표(DEC-297) — 32:9 = 3840 × 1080 단위. 세로는 다른 장표와 같아(1pt = 2 단위) 글자 크기 규칙이 같다 */
@@ -57,7 +57,7 @@ function report() {
     o.push(Tx(x, 800, 32, v, acc, 800), Tx(x, 856, 12, l, sub, 600));
   });
   o.push(Tx(96, 1004, 10, '주: 2026년 6월 30일 기준 사내 집계 · 예시 자료', sub, 500));
-  o.push(Tx(1824, 1004, 10, '16:9 장표 · 02', sub, 600, 'right'));   // 비율 표기(DEC-313)
+  o.push(Tx(1824, 1004, 10, '16:9 장표 · 02', sub, 600, 'right'));   // 비율 표기(DEC-314)
   return { bg: '#FFFFFF', els: o };
 }
 
@@ -69,14 +69,14 @@ function keynote() {
   o.push(Tx(160, 716, 40, '목표를 넘어선 상반기', '#FFFFFF', 700));
   o.push(Tx(160, 788, 18, '설치 현장 24곳 · 평균 설치 기간 5.1일 · 만족도 4.6', sub, 500));
   o.push(Tx(160, 996, 12, '운영 리뷰 · 예시 자료', sub, 500));
-  o.push(Tx(1760, 996, 12, '16:9 장표 · 03', sub, 600, 'right'));   // 비율 표기(DEC-313)
+  o.push(Tx(1760, 996, 12, '16:9 장표 · 03', sub, 600, 'right'));   // 비율 표기(DEC-314)
   return { bg: '#050608', els: o };
 }
 
 function dashboard() {
   const ink = '#E8EDF5', sub = '#8A95A8', acc = '#3FD0FF', panel = '#1A2030', good = '#3DDC97', warn = '#FFB020', o = [];
   o.push(Tx(72, 100, 24, '통합 관제 현황', ink, 700));
-  o.push(Tx(1848, 100, 14, '16:9 장표 · 2026-06-30 14:30 기준', sub, 500, 'right'));   // 비율 표기(DEC-313)
+  o.push(Tx(1848, 100, 14, '16:9 장표 · 2026-06-30 14:30 기준', sub, 500, 'right'));   // 비율 표기(DEC-314)
   [['가동 화면', '128 / 130', '정상 98.5%', good], ['평균 휘도', '812 nit', '목표 800 nit', sub], ['온도 경고', '3건', '1건 증가', warn], ['신호 끊김', '0건', '최근 24시간', good]].forEach(([l, v, d, c], i) => {
     const x = 72 + i * 450;
     o.push(R(x, 140, 426, 210, panel, 12), R(x, 140, 6, 210, c, 3));

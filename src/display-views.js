@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=604';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, MEETING_LIMIT, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=605';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -449,7 +449,7 @@ export function seatLayout(p = {}) {
   const P = MEETING3D.pitch, chairs = [], tables = [];
   if (kind === 'meeting') {
     // 긴 테이블 하나를 화면 쪽으로 길게 — 양옆에 마주 앉고, 화면에서 가장 먼 끝에 한 자리
-    const sx = Math.max(MEETING_TABLE.seatGap + 300, X), tw = 2 * (sx - MEETING_TABLE.seatGap);
+    const sx = Math.max(MEETING_TABLE.seatGap + 300, Math.min(X, MEETING_LIMIT.maxSpan / 2)), tw = 2 * (sx - MEETING_TABLE.seatGap);   // 일자형 폭 상한(DEC-313)
     const head = back - near >= P + MEETING3D.endGap;          // 끝자리를 둘 길이가 되는가
     const lastSide = head ? back - MEETING3D.endGap - P / 2 : back;
     const zs = []; for (let z = near; z <= lastSide + 1; z += P) zs.push(z);

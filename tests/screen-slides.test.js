@@ -140,7 +140,7 @@ test('⑮ 16:9 글자 견본 — 이름과 16:9 판 그리기 (DEC-312)', async 
   assert.match(d3, /screen: \{ \.\.\.spec\.screen, w: h \* R169 \}/, '16:9 판은 화면 세로에 맞춘다');
 });
 
-test('⑯ 비율 표기 — 모든 장표와 선택 버튼에 비율을 적는다 (DEC-313)', async () => {
+test('⑯ 비율 표기 — 모든 장표와 선택 버튼에 비율을 적는다 (DEC-314)', async () => {
   const { slideLayout: L, CONTENT_RATIO } = await import('../src/screen-slides.js');
   assert.deepEqual(CONTENT_RATIO, { sample: '16:9', report: '16:9', keynote: '16:9', dashboard: '16:9', wide: '32:9 이상' });
   for (const k of ['report', 'keynote', 'dashboard']) assert.ok(L(k).els.some(e => e.t === 'text' && e.text.startsWith('16:9 장표')), k);
