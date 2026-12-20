@@ -110,14 +110,14 @@ test('⑨ 근거에 실제 숫자 — 대각은 인치(")로, 예비 · S-Box �
   assert.match(fn, /· 예비 \$\{fmt\(r\.sboxSpares\)\}대\(기본 1대\)`/);
   for (const t of ['화소` }', "'전체 해상도가 16:9'", '× 9 = ${trim1(aspect * 9)}', '삼성 configurator 수량 규칙']) assert.ok(fn.includes(t), t);
   // 시청 거리(DEC-300) — 디스플레이 계산기와 같은 함수 · 같은 용어(DEC-299)
-  //   최소 시청거리 = 화면 세로 × 1.54(nearSizeMm) · 픽셀 안 보이는 거리 = 피치 × 2.44(nearLimitMm)
+  //   최소 시청거리 = 화면 세로 × 1.0(nearSizeMm, DEC-301 — 이전 1.54 는 한눈에 보는 거리로 근거에 적는다) · 픽셀 안 보이는 거리 = 피치 × 2.44(nearLimitMm)
   assert.match(fn, /const minViewM = r\.actualH > 0 \? nearSizeMm\(r\.actualH\) \/ 1000 : null;/);
   assert.match(fn, /const nearM = m\.pitch > 0 \? nearLimitMm\(\{ kind: 'led', pixelMm: m\.pitch \}\) \/ 1000 : null;/);
-  assert.match(fn, /k: '최소 시청거리', v: fmt\(minViewM, 1\)[^\n]*g: '시청 거리'[^\n]*16:9 화면 가로 60°, 표준/);
+  assert.match(fn, /k: '최소 시청거리', v: fmt\(minViewM, 1\)[^\n]*g: '시청 거리'[^\n]*최소\. 한눈에 보는 거리는 화면 세로 × \$\{VIEW_RULES\.nearEaseLabel\}/);
   assert.match(fn, /k: '픽셀 안 보이는 거리', v: fmt\(nearM, 1\)[^\n]*g: '시청 거리'[^\n]*삼성 Insights 1 mm = 8 ft, 화질 기준/);
   assert.doesNotMatch(fn, /k: '최소 시청거리', v: fmt\(nearM/, '피치 기준 값을 최소 시청거리로 부르지 않는다');
   { const v = computeConfig(MODELS.find(x => x.id === 'MP012F'), 6000, 3400, { mode: 'fill' });
-    assert.equal(nearSizeMm(v.actualH), v.actualH * 1.54); assert.equal(nearSizeMm(0), null); }
+    assert.equal(nearSizeMm(v.actualH), v.actualH * 1.0); assert.equal(nearSizeMm(0), null); }
   // 근거 식이 engine 결과와 같다 — MP012F(삼성 검증) 6 × 3.4 m
   const m = MODELS.find(x => x.id === 'MP012F');
   const r = computeConfig(m, 6000, 3400, { mode: 'fill' });

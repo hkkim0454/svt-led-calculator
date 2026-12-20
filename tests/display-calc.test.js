@@ -36,10 +36,11 @@ test('② 기준 예 — 여섯 가지 가운데 옆자리 각도만 확인 필�
   assert.equal(byId(r, 'pixel').label, '픽셀이 보이지 않는지');
   assert.match(byId(r, 'pixel').detail, /1\.8m ≥ 4K 픽셀 간격 0\.375mm × 3,438\(1분각\) \(1\.29m\)/);
   near1(r.values.widthAngle, 43.6, 0.1);         // 화면 가로 44° (참고값)
-  assert.equal(byId(r, 'near').pass, true);      // 1.8m ≥ 화면 세로 0.81m × 1.54 = 1.25m (DEC-299)
-  near1(r.values.nearSize, s65.h * 1.54, 1e-9);
+  assert.equal(byId(r, 'near').pass, true);      // 1.8m ≥ 화면 세로 0.81m × 1.0 = 0.81m (최소, DEC-301)
+  near1(r.values.nearSize, s65.h * 1.0, 1e-9); near1(r.values.nearEase, s65.h * 1.54, 1e-9);   // 한눈에 보는 거리(권장)
+  assert.equal(byId(r, 'near').glance, true);    // 1.8m ≥ 1.25m — 한눈에 들어온다
   assert.equal(byId(r, 'near').label, '가장 가까운 자리');
-  assert.match(byId(r, 'near').detail, /^1\.8m ≥ 화면 세로 0\.81m × 1\.54 \(1\.25m\) · 맨 앞자리 화면 가로 44°$/);
+  assert.match(byId(r, 'near').detail, /^1\.8m ≥ 화면 세로 0\.81m × 1\.0 \(0\.81m\) · 한눈에 들어옵니다\(세로 × 1\.54 = 1\.25m 이상\) · 맨 앞자리 화면 가로 44°$/);
   near1(r.values.lookUp, 15.8, 0.1);             // 위끝 1.71m, 눈 1.2m, 1.8m 앞
   assert.equal(byId(r, 'lookup').pass, true);
   near1(r.values.sideAngle, 48.7, 0.1);          // 좌석 폭 4.1m 의 끝자리
@@ -67,9 +68,14 @@ test('③ 경계 — 기준과 꼭 같으면 충족, 조금 넘으면 확인 필
   assert.equal(byId(at({ near: 1718, pixelKind: 'lcd' }), 'pixel').pass, false);
   assert.equal(byId(at({ bottom: 2000 }), 'ceiling').pass, true);    // 위끝 3.0m = 천장
   assert.equal(byId(at({ bottom: 2001 }), 'ceiling').pass, false);
-  // 가장 가까운 자리는 화면 세로 × 1.54 — 세로 1,000mm 면 1,540mm 에서 꼭 충족한다(DEC-299). 정사각 화면도 세로로만 잰다.
-  assert.equal(byId(at({ near: 1540 }), 'near').pass, true);
-  assert.equal(byId(at({ near: 1539.9 }), 'near').pass, false);
+  // 가장 가까운 자리의 최소는 화면 세로 × 1.0 — 세로 1,000mm 면 1,000mm 에서 꼭 충족한다(DEC-301, 이전 표준 1.54 를 최소 1.0 · 권장 1.54 로 나눔). 정사각 화면도 세로로만 잰다.
+  assert.equal(byId(at({ near: 1000 }), 'near').pass, true);
+  assert.equal(byId(at({ near: 999.9 }), 'near').pass, false);
+  // 한눈에 보는 거리(권장)는 화면 세로 × 1.54 — 그보다 가까우면 충족이지만 '눈과 고개를 돌려 봅니다'라고 적는다
+  assert.equal(byId(at({ near: 1540 }), 'near').glance, true);
+  assert.equal(byId(at({ near: 1539.9 }), 'near').glance, false); assert.equal(byId(at({ near: 1539.9 }), 'near').pass, true);
+  assert.match(byId(at({ near: 1200 }), 'near').detail, /한눈에 보는 거리 1\.54m\(세로 × 1\.54\)보다 가까워 눈과 고개를 돌려 봅니다/);
+  assert.match(byId(at({ near: 900 }), 'near').detail, /돌아봐도 보기 힘든 거리입니다/);
   // 옆자리 45° 는 좌석 반폭 = 거리 일 때다.
   assert.equal(byId(at({ seatSpan: 4000 }), 'side').pass, true);
   assert.equal(byId(at({ seatSpan: 4010 }), 'side').pass, false);
@@ -108,11 +114,12 @@ test('⑤ 권장 자리 · 좌우 폭 — 가까운 자리 한계 ~ 화면 높�
   assert.equal(defaultSeatSpan(600), 0);
   assert.equal(VIEW_RULES.farFactor, 6); assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 8 * 0.3048); assert.equal(VIEW_RULES.ledNearLabel, '2.44');
   assert.equal(VIEW_RULES.nearFactor, undefined);    // 옛 이름(DEC-227 에서 없앤 × 1.5)은 쓰지 않는다
-  assert.equal(VIEW_RULES.nearH, 1.54); assert.equal(VIEW_RULES.nearHLabel, '1.54');    // 표준(DEC-299)
+  assert.equal(VIEW_RULES.nearH, 1.0); assert.equal(VIEW_RULES.nearHLabel, '1.0');    // 최소(DEC-301)
+  assert.equal(VIEW_RULES.nearEaseH, 1.54); assert.equal(VIEW_RULES.nearEaseLabel, '1.54');    // 한눈에 보는 거리 — 권장(DEC-299 의 표준값)
   assert.equal(VIEW_RULES.maxWidthAngle, undefined);   // 가로 60° 판정은 1.54H 로 바뀌었다
   assert.equal(VIEW_RULES.maxLookUp, 30); assert.equal(VIEW_RULES.maxSideAngle, 45);
-  // 권장 자리의 가까운 쪽 = 1.54H 와 픽셀 거리 중 먼 쪽(DEC-299)
-  near1(viewRanges({ screenH: 2000, near: 4000, far: 9000, nearLimit: 1000 }).recNear, 3080, 1e-9);
+  // 권장 자리의 가까운 쪽 = 최소(1.0H)와 픽셀 거리 중 먼 쪽(DEC-301)
+  near1(viewRanges({ screenH: 2000, near: 4000, far: 9000, nearLimit: 1000 }).recNear, 2000, 1e-9);
   near1(viewRanges({ screenH: 2000, near: 4000, far: 9000, nearLimit: 3657.6 }).recNear, 3657.6, 1e-9);
 });
 

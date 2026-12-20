@@ -1,37 +1,37 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=592';
-import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=592';
-import { MODELS } from './models.js?v=592';
+import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=593';
+import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=593';
+import { MODELS } from './models.js?v=593';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=592';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=593';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=592';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=592';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=592';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=593';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=593';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=593';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=592';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=592';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=593';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=593';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=592';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=593';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=592';
-import { createViewerGL } from './render3d-gl.js?v=592';
+} from './room-presets.js?v=593';
+import { createViewerGL } from './render3d-gl.js?v=593';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=592';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=592';
-import { normalizeDesign, designsFor } from './room-design.js?v=592';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=592';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=592';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=592';
-import { ledImageFit } from './led-image.js?v=592';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=592';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=592';
-import { steppedValue } from './num-step.js?v=592';
-import { pickStep } from './step-pick.js?v=592';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=593';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=593';
+import { normalizeDesign, designsFor } from './room-design.js?v=593';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=593';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=593';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=593';
+import { ledImageFit } from './led-image.js?v=593';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=593';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=593';
+import { steppedValue } from './num-step.js?v=593';
+import { pickStep } from './step-pick.js?v=593';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -2494,7 +2494,7 @@ function renderReadout() {
     { k: '총 화소수', v: fmt(r.pixels / 1e6, 1), u: 'MP', g: '화면', b: `${fmt(r.resW)} × ${fmt(r.resH)} px = ${fmt(r.pixels)} 화소` },
     { k: '면적', v: fmt(r.areaM2, 2), u: 'm²', g: '화면', b: `${wM} × ${hM} m` },
     { k: '화면비', v: `${trim1(aspect * 9)}:9`, u: `(16:9 가로 ${trim1(aspect * 9 / 16)}개)`, g: '화면', b: `${wM} ÷ ${hM} × 9 = ${trim1(aspect * 9)}` },
-    ...(minViewM != null ? [{ k: '최소 시청거리', v: fmt(minViewM, 1), u: `m · 세로x${VIEW_RULES.nearHLabel}`, g: '시청 거리', b: `화면 세로 ${hM} m × ${VIEW_RULES.nearHLabel} = ${fmt(minViewM, 2)} m (16:9 화면 가로 60°, 표준)` }] : []),
+    ...(minViewM != null ? [{ k: '최소 시청거리', v: fmt(minViewM, 1), u: `m · 세로x${VIEW_RULES.nearHLabel}`, g: '시청 거리', b: `화면 세로 ${hM} m × ${VIEW_RULES.nearHLabel} = ${fmt(minViewM, 2)} m (최소. 한눈에 보는 거리는 화면 세로 × ${VIEW_RULES.nearEaseLabel})` }] : []),
     ...(nearM != null ? [{ k: '픽셀 안 보이는 거리', v: fmt(nearM, 1), u: `m · 피치x${VIEW_RULES.ledNearLabel}`, g: '시청 거리', b: `피치 ${fmtPitch(m.pitch)} mm × ${VIEW_RULES.ledNearLabel} = ${fmt(nearM, 2)} m (삼성 Insights 1 mm = 8 ft, 화질 기준)` }] : []),
     { k: '권장 시청거리', v: fmt(r.bdm25M, 1), u: 'm · BDM(세로x5)', g: '시청 거리', b: `화면 세로 ${hM} m × 5 (글자 높이 2.5%)` },
     { k: '최대 시청거리', v: fmt(r.bdm30M, 1), u: 'm · BDM(세로x6)', g: '시청 거리', b: `화면 세로 ${hM} m × 6 (글자 높이 3%)` },
