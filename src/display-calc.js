@@ -356,3 +356,16 @@ export function ptToEh(pt, screenW, screenH) {
   const slideH = Math.min(screenH, screenW / PT_RULE.aspect);
   return pt / PT_RULE.slidePt * PT_RULE.glyph * slideH / screenH * 100;
 }
+
+/**
+ * 장표 글자 하나의 가독성 판정 (DEC-293) — 앉은 자리에서 그 pt 글자가 읽히는가.
+ *   한계 거리(far) = BDM 식(화면 세로 × 200 × %EH). 자리 거리 d 가
+ *   far × LEGIBLE_MARGIN 이하 → 'ok'(읽힘) · far 이하 → 'edge'(한계, 여유 10% 미만) · far 초과 → 'no'(안 읽힘).
+ */
+export const LEGIBLE_MARGIN = 0.9;
+export function textLegibility({ d, pt, screenW, screenH } = {}) {
+  const eh = ptToEh(pt, screenW, screenH);
+  if (eh == null || !(d > 0)) return null;
+  const far = bdmDistance(screenH, eh);
+  return { pt, eh, far, grade: d <= far * LEGIBLE_MARGIN ? 'ok' : d <= far ? 'edge' : 'no' };
+}

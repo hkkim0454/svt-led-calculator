@@ -56,7 +56,9 @@ test('⑤ 디스플레이 계산기 탭은 LED 설계 탭과 같은 디자인 �
   const hexes = [...css.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map(m => m[0].toUpperCase());
   assert.deepEqual([...new Set(hexes)].sort(), ['#A9E2C0', '#D6F2E1', '#F3EBD3', '#1F6B45', '#17432F', '#4A4230', '#FFF',
     // DEC-255 틸 단색: 밝은 화면 다섯(×4 · ×5 · ×6 띠 옅은 틸 · ×6 한계선 주황 · 회색) · 어두운 화면 다섯
-    '#00695C', '#26A69A', '#80CBC4', '#E07A00', '#8A9097', '#3FD1BE', '#2A9D90', '#1F6F67', '#FFA040', '#A3A8B0'].sort());   // #fff 는 판정 알약의 글자색
+    '#00695C', '#26A69A', '#80CBC4', '#E07A00', '#8A9097', '#3FD1BE', '#2A9D90', '#1F6F67', '#FFA040', '#A3A8B0',
+    // DEC-293 장표 판정 색 셋(읽힘 · 한계 · 안 읽힘) — screen-slides.js 의 JUDGE_COLOR 와 같다
+    '#22B573', '#F5B400', '#E5484D'].sort());   // #fff 는 판정 알약의 글자색
   assert.match(css, /--dv-line:var\(--ink\)/);
   // LED 설계 탭의 부품을 그대로 쓴다: 머리 · 탭 · 단계 바로가기 · 카드 머리 · 묶음 제목 · 숫자 격자 · 알약 · 바닥글
   assert.match(html, /<div class="wrap">\s*<header class="top">/);
