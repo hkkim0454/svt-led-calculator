@@ -14,7 +14,7 @@ import { recommendLedSize, farthestViewerMm } from '../src/led-recommend.js';
 import { layoutRoom } from '../src/room-presets.js';
 import { frameClearanceMm } from '../src/engine.js';
 import { MODELS } from '../src/models.js';
-import { CAPTURE_CASES } from '../qa/capture-cases.js';
+import { CAPTURE_CASES, RECOMMEND_V1_OPTIONS } from '../qa/capture-cases.js';
 
 const SRC = readFileSync(new URL('../src/model-recommend.js', import.meta.url), 'utf8');
 const APP = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
@@ -24,7 +24,7 @@ const CLR = frameClearanceMm(byId('MP012F').series);   // V1 동결 기준값과
 /** 기준 컷 하나 — 화면과 같은 길로 V1 요청 크기를 구하고 V2 를 부른다. */
 function canonical(id, catalog = MODELS) {
   const c = CAPTURE_CASES.find(x => x.id === id);
-  const lay = layoutRoom(c.roomType, c.options, { W: c.widthMm, D: c.depthMm, ledBottom: c.ledBaseMm, design: c.design });
+  const lay = layoutRoom(c.roomType, RECOMMEND_V1_OPTIONS[id] || c.options, { W: c.widthMm, D: c.depthMm, ledBottom: c.ledBaseMm, design: c.design });
   const hall = /^hall_/.test(c.roomType);
   const far = hall ? lay.placed.firstRowZ + (lay.placed.rows - 1) * lay.placed.pitchZ : farthestViewerMm(lay);
   const v1 = recommendLedSize({ roomTypeId: c.roomType, designId: c.design,
