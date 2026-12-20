@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=594';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=594';
-import { seated } from './display-views.js?v=594';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=594';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=595';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=595';
+import { seated } from './display-views.js?v=595';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=595';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -377,7 +377,7 @@ export function pitchBarsSvg(b = exampleBasis()) {
     if (r.house != null) o.push(L(X(r.house), y + 1, X(r.house), y + 23, 'tfHouse'));
   });
   o.push(R(x0, 4, 14, 10, 'tfBar', 2), T(x0 + 20, 13, `1분각 계산 (피치 × ${f2(ARCMIN_K / 1000)})`, 'tfSub'));
-  o.push(L(x0 + 230, 2, x0 + 230, 16, 'tfHouse'), T(x0 + 238, 13, `삼성 기준 (피치 × ${DC_RULES.ledNearLabel}, 1 mm = 8 ft) · 계산기 판정`, 'tfSub'));
+  o.push(L(x0 + 230, 2, x0 + 230, 16, 'tfHouse'), T(x0 + 238, 13, `삼성 기준 (피치 × ${DC_RULES.ledNearLabel}, 1 mm 당 ${DC_RULES.ledNearLabel} m) · 계산기 판정`, 'tfSub'));
   return svg(W, bottom + 26, '피치별 최소 시청거리 막대그래프', o.join(''));
 }
 

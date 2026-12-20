@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Theory</title>
-<link rel="stylesheet" href="./styles.css?v=594"/>
-<link rel="stylesheet" href="./site-tabs.css?v=594"/>
-<link rel="stylesheet" href="./theory.css?v=594"/>
+<link rel="stylesheet" href="./styles.css?v=595"/>
+<link rel="stylesheet" href="./site-tabs.css?v=595"/>
+<link rel="stylesheet" href="./theory.css?v=595"/>
 </head>
 <body class="thPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -132,7 +132,7 @@
           <tr><td class="name">① 가장 먼 자리에서 글자가 읽히는가</td><td>BDM (일반 회의 · 발표)</td><td><code>FV = IH × 200 × %EH</code></td><td><b>화면 세로 × 5</b>(추천 기준). × 4 최적, × 6 최대 적정</td></tr>
           <tr><td class="name"></td><td>ADM (도면 · 상황실 등 정밀 작업)</td><td><code>FV = IH × 3,438 ÷ 세로 해상도</code></td><td>FHD 화면 세로 × 3.18, 4K 화면 세로 × 1.59</td></tr>
           <tr><td class="name">② 가장 가까운 자리가 너무 가깝지 않은가</td><td>화면 크기 (최소 · 권장)</td><td><code>거리 ≥ 화면 세로 × 1.0</code></td><td>최소는 <b>화면 세로 × 1.0</b> 입니다. 이보다 가까우면 눈과 고개를 돌려도 보기 힘듭니다. <b>화면 세로 × 1.54</b>(16:9 화면 가로 60°) 이상이면 화면이 한눈에 들어옵니다(DEC-301). 모든 화면에 같습니다</td></tr>
-          <tr><td class="name">픽셀이 보이지 않는가 (화질)</td><td>시력 1분각</td><td><code>거리 = 픽셀 간격 × 3,438</code></td><td>LED <b>피치(mm) × 2.44</b>(삼성 Insights '1 mm = 8 ft', DEC-281 · 1분각 계산값은 × 3.44). 4K 대각 × 0.78, FHD 대각 × 1.56. ②와 다른 개념이며 따로 확인합니다</td></tr>
+          <tr><td class="name">픽셀이 보이지 않는가 (화질)</td><td>시력 1분각</td><td><code>거리 = 픽셀 간격 × 3,438</code></td><td>LED <b>피치(mm) × 2.44</b>(삼성 Insights '피치 1 mm 당 2.44 m', DEC-281 · 1분각 계산값은 × 3.44). 4K 대각 × 0.78, FHD 대각 × 1.56. ②와 다른 개념이며 따로 확인합니다</td></tr>
           <tr><td class="name">③ 화면이 시야에 알맞게 들어오는가</td><td>시야각</td><td>THX 40° · SMPTE 30°</td><td>대각 × 1.2 ~ 대각 × 1.63</td></tr>
         </tbody>
       </table></div>
@@ -248,13 +248,13 @@
       <h2><span class="idx">04</span> 가장 가까운 자리 기준</h2>
       <div class="secHead"><h3>화면 크기와 픽셀, 두 가지를 따로 봅니다.</h3>
         <p>가장 가까운 자리는 화면 세로 × 1.0 을 최소로 하고, 화면 세로 × 1.54 를 한눈에 보는 거리(권장)로 둡니다(DEC-301). 픽셀이 보이지 않는 거리는 화질을 보는 별도 기준입니다. 시력 1.0 인 눈은 1분각보다 작은 것을 구별하지 못하므로, 픽셀 간격이 1분각보다 작게 보이는 거리부터 매끄러운 그림으로 보입니다.</p></div>
-      <p class="thKey"><b>핵심</b><span>가장 가까운 자리 ≥ <b>화면 세로 × <span data-k="dcNearH">1.0</span></b>(최소). <b>화면 세로 × <span data-k="dcNearEase">1.54</span></b> 이상이면 화면이 한눈에 들어옵니다(권장, 16:9 화면 가로 60°). 이와 별도로 픽셀이 보이지 않는 거리(m) = <b>LED 피치(mm) × <span data-k="dcLedNear">2.44</span></b>(삼성 기준 1 mm = 8 ft)이며, 이보다 가까이 앉으면 LED 소자가 하나하나 보이기 시작합니다.</span></p>
+      <p class="thKey"><b>핵심</b><span>가장 가까운 자리 ≥ <b>화면 세로 × <span data-k="dcNearH">1.0</span></b>(최소). <b>화면 세로 × <span data-k="dcNearEase">1.54</span></b> 이상이면 화면이 한눈에 들어옵니다(권장, 16:9 화면 가로 60°). 이와 별도로 픽셀이 보이지 않는 거리(m) = <b>LED 피치(mm) × <span data-k="dcLedNear">2.44</span></b>(삼성 기준 피치 1 mm 당 2.44 m)이며, 이보다 가까이 앉으면 LED 소자가 하나하나 보이기 시작합니다.</span></p>
       <div class="thEq">거리 = 픽셀 간격 ÷ tan(1분각) = 픽셀 간격 × 3,438</div>
       <figure class="thFig" data-fig="arcmin"><div class="thFigBody"></div><figcaption>1분각 원리. 시력 1.0 인 눈은 1분각보다 작은 간격을 구별하지 못합니다.</figcaption></figure>
 
       <div class="grpTitle thSum"><b>1</b>LED<span>피치로 계산</span></div>
       <div class="thEq">거리(m) = 피치(mm) × 3.44          LED PPI = 25.4 ÷ 피치(mm)</div>
-      <p class="thNote"><b>추천 기준(삼성 Insights, DEC-281): LED 픽셀이 보이지 않는 거리 = 피치 1 mm 당 8 ft, 곧 피치(mm) × 2.44 m.</b> 삼성이 피치를 고를 때 '가장 쉬운 경험칙'으로 소개하는 값이며, 삼성도 이 비율에는 여러 이론이 있다고 밝힙니다. 디스플레이 계산기의 '픽셀이 보이지 않는지' 판정과 LED 설계의 모델 추천이 함께 이 값을 씁니다. 아래 표의 거리는 1분각 계산값(× 3.44, 품질 참고값)입니다.</p>
+      <p class="thNote"><b>추천 기준(삼성 Insights, DEC-281): LED 픽셀이 보이지 않는 거리 = 피치 1 mm 당 2.44 m(원문은 8 ft), 곧 피치(mm) × 2.44 m.</b> 삼성이 피치를 고를 때 '가장 쉬운 경험칙'으로 소개하는 값이며, 삼성도 이 비율에는 여러 이론이 있다고 밝힙니다. 디스플레이 계산기의 '픽셀이 보이지 않는지' 판정과 LED 설계의 모델 추천이 함께 이 값을 씁니다. 아래 표의 거리는 1분각 계산값(× 3.44, 품질 참고값)입니다.</p>
       <div class="tableWrap thSum"><table id="thPitchTable">
         <thead><tr><th>피치</th><th>PPI (25.4 ÷ 피치)</th><th>1:1 거리</th><th>콘텐츠 1/2</th><th>콘텐츠 1/3</th><th>삼성 Optimal Viewing Distance</th></tr></thead>
         <tbody>
@@ -571,7 +571,7 @@
           <tr><td class="name">시야각</td><td>THX 40° ~ SMPTE 30°</td><td>가장 가까운 자리(화면 세로 × <b data-k="dcNearH">…</b>)만 판정. 한눈에 보는 거리(화면 세로 × <b data-k="dcNearEase">…</b> = 16:9 화면 가로 60°)는 설명에 적음</td><td>주로 앉기 좋은 범위(대각 × 1.2 ~ 1.63)를 도면에 표시합니다</td></tr>
           <tr><td class="name">올려다보는 각도</td><td>THX 15° 이하 · Extron 눈 회전 25° 이하</td><td>디스플레이 계산기: 맨 앞자리 <b data-k="dcLookUp">…</b>° 이하</td><td>30° 를 유지합니다(오너 결정, DEC-227). THX 15° 와 Extron 25° 는 참고 기준으로만 남깁니다</td></tr>
           <tr><td class="name">화면 크기 기준 최소 거리</td><td>Extron 화면 세로 × 2 (절대 최소) · × 2.5 (권장)</td><td>판정은 화면 세로 × <b data-k="dcNearH">…</b> 로 합니다</td><td>도구 최소는 1.0H, 한눈에 보는 거리(권장)는 1.54H 입니다(오너 결정, DEC-301). Extron 2H · 2.5H 는 04절에 비교 근거로 둡니다</td></tr>
-          <tr><td class="name">LED 피치 거리</td><td>피치 × 2.44 = 픽셀이 보이지 않는 거리 (삼성 Insights '1 mm = 8 ft', DEC-281)</td><td>LED 설계 모델 추천: K = <b data-k="nearK">…</b>, 3.44 는 설명용 · 디스플레이 계산기: × <b data-k="dcLedNear">…</b></td><td>맞췄습니다(DEC-281). 두 탭이 같은 값(display-calc.js 한 곳)을 씁니다. 이전에는 모델 추천 × 2.5 · 계산기 × 3 이었습니다</td></tr>
+          <tr><td class="name">LED 피치 거리</td><td>피치 × 2.44 = 픽셀이 보이지 않는 거리 (삼성 Insights '피치 1 mm 당 2.44 m', DEC-281)</td><td>LED 설계 모델 추천: K = <b data-k="nearK">…</b>, 3.44 는 설명용 · 디스플레이 계산기: × <b data-k="dcLedNear">…</b></td><td>맞췄습니다(DEC-281). 두 탭이 같은 값(display-calc.js 한 곳)을 씁니다. 이전에는 모델 추천 × 2.5 · 계산기 × 3 이었습니다</td></tr>
           <tr><td class="name">LED 해상도</td><td>캐비닛 크기 ÷ 피치</td><td>engine.js 와 같음</td><td>바꿀 것이 없습니다</td></tr>
         </tbody>
       </table></div>
@@ -619,11 +619,11 @@
 
     <div class="footnote">
       <strong>기술 자료</strong>: 읽기 전용 문서입니다. 이 화면은 계산 결과를 바꾸지 않습니다. 01~07절은 표준과 추천 기준이고, 08 · 09절의 <span class="thLive">코드 값</span> 은 계산 모듈에서 직접 읽습니다.
-      <span class="verTag">화면 버전 v594</span>
+      <span class="verTag">화면 버전 v595</span>
     </div>
   </main>
 </div>
 
-<script type="module" src="./theory.js?v=594"></script>
+<script type="module" src="./theory.js?v=595"></script>
 </body>
 </html>

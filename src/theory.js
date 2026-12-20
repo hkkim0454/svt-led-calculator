@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=594';
-import { MODELS } from './models.js?v=594';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=594';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=594';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=594';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=594';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=594';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=594';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=594';
+} from './engine.js?v=595';
+import { MODELS } from './models.js?v=595';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=595';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=595';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=595';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=595';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=595';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=595';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=595';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -127,7 +127,7 @@ export function theoryValues() {
     thExtronNear: [
       ['근거', '픽셀 간격이 1분각보다 작게 보이면 픽셀이 보이지 않습니다', '같은 1분각 원리'],
       ['LCD · 사이니지', `거리 = 픽셀 간격 × ${n0(ARCMIN_K)}`, `같습니다 (× ${n0(DC_RULES.nearArcMin)})`],
-      ['LED', `거리(m) = 피치(mm) × ${(ARCMIN_K / 1000).toFixed(2)}`, `거리(m) = 피치(mm) × ${DC_RULES.ledNearLabel} (삼성 Insights '1 mm = 8 ft')`],
+      ['LED', `거리(m) = 피치(mm) × ${(ARCMIN_K / 1000).toFixed(2)}`, `거리(m) = 피치(mm) × ${DC_RULES.ledNearLabel} (삼성 Insights '피치 1 mm 당 ${DC_RULES.ledNearLabel} m')`],
       ['3 m 에서 허용되는 피치', `${(3000 / ARCMIN_K).toFixed(2)} mm 이하`, `${(3 / DC_RULES.ledNearK).toFixed(2)} mm 이하`],
     ],
     // 01: 거리 기준 한 장 표(DEC-298) — 예시 화면 하나로 가까운 자리 → 먼 자리 순서. 숫자는 모두 계산 모듈 상수에서 온다
