@@ -4,7 +4,7 @@
 //
 // 좌표: 16:9 장표 1920 × 1080. 장표 세로 1080 = 540pt(파워포인트 와이드 기본, PT_RULE.slidePt)이므로 1pt = 2 단위.
 // 글자의 y 는 글자 바닥선(baseline)이다. 장표 안 문구는 모두 예시이고 실제 고객 · 가격 정보는 넣지 않는다.
-import { textLegibility, PT_RULE } from './display-calc.js?v=596';
+import { textLegibility, PT_RULE } from './display-calc.js?v=597';
 
 export const SLIDE_W = 1920, SLIDE_H = 1080, PT_UNIT = SLIDE_H / PT_RULE.slidePt;
 /** 화면 콘텐츠 종류 — 'sample' 은 글자 견본(기존 그림), 나머지는 발표 장표 */
