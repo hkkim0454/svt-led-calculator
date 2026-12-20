@@ -1,38 +1,38 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=606';
-import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=606';
-import { MODELS } from './models.js?v=606';
+import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=607';
+import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=607';
+import { MODELS } from './models.js?v=607';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=606';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=607';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=606';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=606';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=606';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=607';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=607';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=607';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=606';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=606';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=607';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=607';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=606';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=607';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=606';
-import { createViewerGL } from './render3d-gl.js?v=606';
+} from './room-presets.js?v=607';
+import { createViewerGL } from './render3d-gl.js?v=607';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=606';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=606';
-import { normalizeDesign, designsFor } from './room-design.js?v=606';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=606';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=606';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=606';
-import { ledImageFit } from './led-image.js?v=606';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=606';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=606';
-import { steppedValue } from './num-step.js?v=606';
-import { pickStep } from './step-pick.js?v=606';
-import { slideSvgMarkup } from './screen-slides.js?v=606';   // 03 화면 콘텐츠(DEC-311)
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=607';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=607';
+import { normalizeDesign, designsFor } from './room-design.js?v=607';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=607';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=607';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=607';
+import { ledImageFit } from './led-image.js?v=607';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=607';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=607';
+import { steppedValue } from './num-step.js?v=607';
+import { pickStep } from './step-pick.js?v=607';
+import { slideSvgMarkup } from './screen-slides.js?v=607';   // 03 화면 콘텐츠(DEC-311)
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -3605,7 +3605,7 @@ function ledArraySummaryHTML(m, r) {
 //   버튼 둘은 서로 다른 일을 한다 — '권장 크기 적용'은 권장값을 넣고 직접 입력이 되며,
 //   '자동으로 되돌리기'는 권장값이 아니라 자동값(강당 권장값 · 그 밖 4,000×2,300)으로 돌아간다.
 //   버튼을 켜고 끄는 규칙은 led-recommend.js 의 recommendationUiState 에 있다.
-//   배열 직접 지정·사이니지에서는 자리만 남기고 숨긴다.
+//   배열 직접 지정·사이니지에서는 자리까지 접어 숨긴다(DEC-316, 오너 유지보수 결정 — 예전에는 자리를 남겼다).
 function renderLedRecommendation() {
   const box = $('#ledRec'); if (!box) return;
   const btn = $('#ledRecApply'), restore = $('#ledRestoreAuto'), sizeEl = $('#ledRecSize'), note = $('#ledRecNote');
@@ -3613,13 +3613,13 @@ function renderLedRecommendation() {
   const m = models.find(x => x.id === selectedId);
   const rec = (!svCode && mode !== 'manual' && m) ? currentLedRecommendation() : null;
   if (!rec) {
-    box.style.visibility = 'hidden';
+    box.hidden = true;
     if (btn) btn.disabled = true;
     if (restore) restore.disabled = true;
     delete box.dataset.recW; delete box.dataset.recH; delete box.dataset.recSame; delete box.dataset.readability;
     return;
   }
-  box.style.visibility = '';
+  box.hidden = false;
   const sW = spaceWmm(), sH = spaceHmm();
   const curW = num($('#ledW')?.value), curH = num($('#ledH')?.value);
   const ra = computeConfig(m, sW, sH, { ...opts(), mode: 'ledsize', ledW: rec.w, ledH: rec.h });

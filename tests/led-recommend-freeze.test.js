@@ -70,5 +70,8 @@ test('G4 · 배열 직접 지정 · 사이니지에서는 권장 상자를 숨�
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const fn = app.slice(app.indexOf('function renderLedRecommendation()'), app.indexOf('function renderLedFitBar()'));
   assert.match(fn, /const rec = \(!svCode && mode !== 'manual' && m\) \? currentLedRecommendation\(\) : null;/);
-  assert.match(fn, /if \(!rec\) \{\n    box\.style\.visibility = 'hidden';/);
+  // DEC-316(오너 유지보수 결정): 자리만 남기던 방식(visibility)에서 자리까지 접는 방식(hidden)으로 바꿨다. 숨기는 조건은 그대로다
+  assert.match(fn, /if \(!rec\) \{\n    box\.hidden = true;/);
+  assert.match(fn, /\n  box\.hidden = false;\n/);
+  assert.doesNotMatch(fn, /style\.visibility/);
 });

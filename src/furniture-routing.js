@@ -22,9 +22,9 @@
 //   `hasRuntimeFurnitureAsset('corporateChair')`가 true가 되면서 저절로 그것을 고른다.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { FURNITURE_ASSETS, assetFor } from './furniture-assets.js?v=606';
-import { furnitureContract, hasFurnitureContract } from './furniture-contracts.js?v=606';
-import { roomDesign, isPlanned } from './room-design.js?v=606';
+import { FURNITURE_ASSETS, assetFor } from './furniture-assets.js?v=607';
+import { furnitureContract, hasFurnitureContract } from './furniture-contracts.js?v=607';
+import { roomDesign, isPlanned } from './room-design.js?v=607';
 
 /**
  * 지금 실제로 세울 수 있는 가구의 갈래.
