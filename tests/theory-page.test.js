@@ -287,3 +287,9 @@ test('⑪ 가장 가까운 자리(최소 화면 세로 × 1.0 · 한눈에 × 1.
   const js = read('../src/theory.js');
   assert.doesNotMatch(js, /maxWidthAngle/);
 });
+
+test('한 장 요약 그림 — 화면 세로 아래에 대각 인치를 적는다 (DEC-315)', async () => {
+  const { overviewSvg, exampleBasis } = await import('../src/theory-figures.js');
+  const b = exampleBasis(), inch = Math.round(Math.hypot(b.screen.w, b.screen.h) / 25.4);
+  assert.ok(overviewSvg(b).includes(`>${inch}인치<`), `${inch}인치`);
+});

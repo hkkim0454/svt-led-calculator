@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=605';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=605';
-import { seated } from './display-views.js?v=605';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=605';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=606';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT, diagonalInches } from './display-calc.js?v=606';
+import { seated } from './display-views.js?v=606';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=606';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -208,8 +208,11 @@ export function overviewSvg(b = exampleBasis()) {
   const dx = x0 - 12;
   o.push(L(dx, floor, dx, sBot, 'tfDim'), L(dx - 3, floor, dx + 3, floor, 'tfDim'), L(dx - 3, sBot, dx + 3, sBot, 'tfDim'));
   o.push(L(dx, sBot, dx, sTop, 'tfDim'), L(dx - 3, sTop, dx + 3, sTop, 'tfDim'));
-  const hy = (sTop + sBot) / 2 - 4, by = Math.max((sBot + floor) / 2 - 4, hy + 28);
+  //   화면 크기(대각 인치)를 세로 치수 아래에 함께 적는다(DEC-315, 오너 지시) — 실제 영상 표시 영역의 대각
+  const inch = diagonalInches(sc.w, sc.h);
+  const hy = (sTop + sBot) / 2 - 4, by = Math.max((sBot + floor) / 2 - 4, hy + (inch ? 42 : 28));
   o.push(T(dx - 5, hy, '화면 세로', 'tfSub tfDimTxt', 'end'), T(dx - 5, hy + 13, `${f2(H)} m`, 'tfSub tfDimTxt', 'end'));
+  if (inch) o.push(T(dx - 5, hy + 27, `${Math.round(inch)}인치`, 'tfSub tfDimTxt', 'end'));
   o.push(T(dx - 5, by, '하단 높이', 'tfSub tfDimTxt', 'end'), T(dx - 5, by + 13, `${f2(bottom)} m`, 'tfSub tfDimTxt', 'end'));
   // 앉은 사람: 입력값이면 실제 맨 앞줄 · 맨 뒷줄, 예시면 기준 거리
   const people = seats ? [seats.near / 1000, seats.far / 1000] : [near ?? far * 0.5, far];
