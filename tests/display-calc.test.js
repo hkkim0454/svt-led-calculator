@@ -27,16 +27,19 @@ test('① 인치 → 화면 크기는 순수 기하 — 65인치 16:9 = 1,439 ×
 test('② 기준 예 — 여섯 가지 가운데 옆자리 각도만 확인 필요(49°), 나머지 충족', () => {
   const r = viewChecks(base);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.checks.map(c => c.id), ['far', 'near', 'width', 'lookup', 'side', 'ceiling']);
+  assert.deepEqual(r.checks.map(c => c.id), ['far', 'near', 'pixel', 'lookup', 'side', 'ceiling']);    // DEC-299: 가장 가까운 자리(1.54H) · 픽셀 분리
   assert.equal(r.passed, 5);
   assert.equal(byId(r, 'far').pass, true);       // 4.5m ≤ 0.81 × 6 = 4.86m
   near1(r.values.farLimit, 4856.6, 0.1);
-  assert.equal(byId(r, 'near').pass, true);      // 1.8m ≥ 4K 픽셀 0.375mm × 3,438 = 1.29m (DEC-227)
+  assert.equal(byId(r, 'pixel').pass, true);     // 1.8m ≥ 4K 픽셀 0.375mm × 3,438 = 1.29m (DEC-227)
   near1(r.values.nearLimit, 1288.3, 0.1);
-  assert.equal(byId(r, 'near').label, '가장 가까운 자리에서 픽셀이 보이지 않는지');
-  assert.match(byId(r, 'near').detail, /1\.8m ≥ 4K 픽셀 간격 0\.375mm × 3,438\(1분각\) \(1\.29m\)/);
-  near1(r.values.widthAngle, 43.6, 0.1);         // 화면 가로 44°
-  assert.equal(byId(r, 'width').pass, true);
+  assert.equal(byId(r, 'pixel').label, '픽셀이 보이지 않는지');
+  assert.match(byId(r, 'pixel').detail, /1\.8m ≥ 4K 픽셀 간격 0\.375mm × 3,438\(1분각\) \(1\.29m\)/);
+  near1(r.values.widthAngle, 43.6, 0.1);         // 화면 가로 44° (참고값)
+  assert.equal(byId(r, 'near').pass, true);      // 1.8m ≥ 화면 세로 0.81m × 1.54 = 1.25m (DEC-299)
+  near1(r.values.nearSize, s65.h * 1.54, 1e-9);
+  assert.equal(byId(r, 'near').label, '가장 가까운 자리');
+  assert.match(byId(r, 'near').detail, /^1\.8m ≥ 화면 세로 0\.81m × 1\.54 \(1\.25m\) · 맨 앞자리 화면 가로 44°$/);
   near1(r.values.lookUp, 15.8, 0.1);             // 위끝 1.71m, 눈 1.2m, 1.8m 앞
   assert.equal(byId(r, 'lookup').pass, true);
   near1(r.values.sideAngle, 48.7, 0.1);          // 좌석 폭 4.1m 의 끝자리
@@ -53,20 +56,20 @@ test('③ 경계 — 기준과 꼭 같으면 충족, 조금 넘으면 확인 필
     pixelKind: 'led', pixelMm: 0.5, ...o });
   assert.equal(byId(at({ far: 6000 }), 'far').pass, true);
   assert.equal(byId(at({ far: 6001 }), 'far').pass, false);
-  assert.equal(byId(at({ near: 1219.2 }), 'near').pass, true);
-  assert.equal(byId(at({ near: 1219.1, far: 6000 }), 'near').pass, false);
-  assert.match(byId(at({ near: 1219.1 }), 'near').detail, /1\.22m < 피치 0\.5mm × 2\.44 \(1\.22m\)/);
+  assert.equal(byId(at({ near: 1219.2 }), 'pixel').pass, true);
+  assert.equal(byId(at({ near: 1219.1, far: 6000 }), 'pixel').pass, false);
+  assert.match(byId(at({ near: 1219.1 }), 'pixel').detail, /1\.22m < 피치 0\.5mm × 2\.44 \(1\.22m\)/);
   // LED P1.26 은 3,072.384mm 에서 꼭 충족한다(부동소수 꼬리로 떨어지지 않는다).
-  assert.equal(byId(at({ near: 3072.384, pixelMm: 1.26 }), 'near').pass, true);
-  assert.equal(byId(at({ near: 3072.383, pixelMm: 1.26 }), 'near').pass, false);
+  assert.equal(byId(at({ near: 3072.384, pixelMm: 1.26 }), 'pixel').pass, true);
+  assert.equal(byId(at({ near: 3072.383, pixelMm: 1.26 }), 'pixel').pass, false);
   // LCD 는 픽셀 간격 × 3,438 — 0.5mm 면 1,719mm.
-  assert.equal(byId(at({ near: 1719, pixelKind: 'lcd' }), 'near').pass, true);
-  assert.equal(byId(at({ near: 1718, pixelKind: 'lcd' }), 'near').pass, false);
+  assert.equal(byId(at({ near: 1719, pixelKind: 'lcd' }), 'pixel').pass, true);
+  assert.equal(byId(at({ near: 1718, pixelKind: 'lcd' }), 'pixel').pass, false);
   assert.equal(byId(at({ bottom: 2000 }), 'ceiling').pass, true);    // 위끝 3.0m = 천장
   assert.equal(byId(at({ bottom: 2001 }), 'ceiling').pass, false);
-  // 가로 각도 60° 는 거리 = 가로 × (√3 / 2) 일 때다.
-  assert.equal(byId(at({ near: 867 }), 'width').pass, true);
-  assert.equal(byId(at({ near: 860 }), 'width').pass, false);
+  // 가장 가까운 자리는 화면 세로 × 1.54 — 세로 1,000mm 면 1,540mm 에서 꼭 충족한다(DEC-299). 정사각 화면도 세로로만 잰다.
+  assert.equal(byId(at({ near: 1540 }), 'near').pass, true);
+  assert.equal(byId(at({ near: 1539.9 }), 'near').pass, false);
   // 옆자리 45° 는 좌석 반폭 = 거리 일 때다.
   assert.equal(byId(at({ seatSpan: 4000 }), 'side').pass, true);
   assert.equal(byId(at({ seatSpan: 4010 }), 'side').pass, false);
@@ -86,7 +89,8 @@ test('④ 잘못된 입력은 판정하지 않고 이유를 알린다', () => {
   assert.match(viewChecks({ ...base, ceiling: 0 }).error, /천장 높이/);
   // LED 피치를 모르면 오류가 아니라 그 항목만 판정하지 않는다(DEC-266 — 피치 칸을 없애고 LED 설계에서만 가져온다)
   { const r = viewChecks({ ...base, pixelKind: 'led', pixelMm: 0 }); assert.equal(r.ok, true); assert.equal(r.total, 5);
-    assert.equal(r.checks.find(c => c.id === 'near').skipped, true); assert.equal(r.values.nearLimit, null); }
+    assert.equal(r.checks.find(c => c.id === 'pixel').skipped, true); assert.equal(r.values.nearLimit, null);
+    assert.equal(r.checks.find(c => c.id === 'near').skipped, undefined); }    // 화면 크기 기준은 피치가 없어도 판정한다
   assert.match(viewChecks({ ...base, pixelMm: null }).error, /화면 해상도를 확인해 주세요/);
   assert.equal(viewChecks().ok, false);
 });
@@ -103,8 +107,13 @@ test('⑤ 권장 자리 · 좌우 폭 — 가까운 자리 한계 ~ 화면 높�
   assert.equal(defaultSeatSpan(5100), 4100);
   assert.equal(defaultSeatSpan(600), 0);
   assert.equal(VIEW_RULES.farFactor, 6); assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 8 * 0.3048); assert.equal(VIEW_RULES.ledNearLabel, '2.44');
-  assert.equal(VIEW_RULES.nearFactor, undefined);    // 화면 세로 × 1.5 는 DEC-227 에서 없앴다
-  assert.equal(VIEW_RULES.maxWidthAngle, 60); assert.equal(VIEW_RULES.maxLookUp, 30); assert.equal(VIEW_RULES.maxSideAngle, 45);
+  assert.equal(VIEW_RULES.nearFactor, undefined);    // 옛 이름(DEC-227 에서 없앤 × 1.5)은 쓰지 않는다
+  assert.equal(VIEW_RULES.nearH, 1.54); assert.equal(VIEW_RULES.nearHLabel, '1.54');    // 표준(DEC-299)
+  assert.equal(VIEW_RULES.maxWidthAngle, undefined);   // 가로 60° 판정은 1.54H 로 바뀌었다
+  assert.equal(VIEW_RULES.maxLookUp, 30); assert.equal(VIEW_RULES.maxSideAngle, 45);
+  // 권장 자리의 가까운 쪽 = 1.54H 와 픽셀 거리 중 먼 쪽(DEC-299)
+  near1(viewRanges({ screenH: 2000, near: 4000, far: 9000, nearLimit: 1000 }).recNear, 3080, 1e-9);
+  near1(viewRanges({ screenH: 2000, near: 4000, far: 9000, nearLimit: 3657.6 }).recNear, 3657.6, 1e-9);
 });
 
 test('⑥ 탭 — 두 페이지 모두 [LED 설계] [디스플레이 계산기], 지금 페이지에 표시', () => {

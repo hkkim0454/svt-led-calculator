@@ -29,7 +29,8 @@ export const VIEW_RULES = Object.freeze({
   nearArcMin: 3438,    // LCD(TV · 모니터 · 사이니지): 가장 가까운 자리 ≥ 픽셀 간격(mm) × 3,438 — 1분각, 1 ÷ tan(1′) (DEC-227)
   ledNearK: LED_NEAR_VIEW_K,          // LED: 가장 가까운 자리(m) ≥ 피치(mm) × 2.4384 — 삼성 Insights '1 mm = 8 ft' (DEC-281)
   ledNearLabel: LED_NEAR_VIEW_LABEL,  // 화면 표기 '2.44'
-  maxWidthAngle: 60,   // 맨 앞자리에서 화면 가로가 차지하는 각도(°) 상한
+  nearH: 1.54,         // 가장 가까운 자리 ≥ 화면 세로 × 1.54 — 표준(DEC-299, 오너 지정). 16:9 화면 가로 60° 에 해당하는 값(1.5396)
+  nearHLabel: '1.54',  // 화면 표기
   maxLookUp: 30,       // 맨 앞자리에서 화면 위끝을 올려다보는 각도(°) 상한
   maxSideAngle: 45,    // 맨 앞줄 끝자리의 가로 각도(°) 권장 상한
   comfortAngle: 45,    // 편한 자리 범위(화면 가운데 기준 좌우 각도)
@@ -38,7 +39,8 @@ export const VIEW_RULES = Object.freeze({
 });
 
 /**
- * '한눈에 들어오는지' 판정에 쓰는 화면 가로의 기준 영상비(DEC-292, 오너 지정).
+ * 화면 가로의 기준 영상비(DEC-292, 오너 지정). DEC-299 부터 판정은 화면 세로 × 1.54 로 하고, 이 값은 판정 문구에
+ *   '16:9 영역 각도'를 참고로 적을 때만 쓴다.
  *   콘텐츠가 얼마나 크게 보이는지는 화면 세로가 정하므로, 16:9 보다 가로로 긴 화면은 화면 전체 가로가 아니라
  *   세로에서 정해지는 16:9 영역(가로 = 세로 × 16 ÷ 9)으로 잰다. 16:9 이하인 화면은 실제 가로 그대로다.
  */
@@ -123,6 +125,8 @@ const mmTxt = v => v.toLocaleString('ko-KR', { maximumFractionDigits: 3 });
 
 /**
  * 보기 판정 여섯 가지.
+ *   '가장 가까운 자리'(near)는 화면 크기 기준 — 화면 세로 × 1.54 (DEC-299). 모든 화면에 같다.
+ *   '픽셀이 보이지 않는지'(pixel)는 화질 기준 — LED 피치 × 2.44 / LCD 1분각. 두 개념은 따로 판정한다.
  * @param {object} p  { screenW, screenH, bottom, ceiling, near, far, eye, seatSpan, pixelKind, pixelMm, resLabel } — 길이는 모두 mm
  *   screenW·screenH 화면 가로 · 세로 / bottom 바닥~화면 아래 / ceiling 천장 높이
  *   near·far 화면에서 가장 가까운 · 먼 자리까지 / eye 앉은 눈높이 / seatSpan 맨 앞줄 좌석 전체 폭
@@ -143,6 +147,7 @@ export function viewChecks(p = {}) {
   const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
   const span = Math.max(0, Number(seatSpan) || 0);
   const top = b + screenH;
+  const nearSize = screenH * R.nearH;
   const farLimit = screenH * R.farFactor, nearLimit = noPitch ? null : nearLimitMm({ kind: led ? 'led' : 'lcd', pixelMm: px });
   const nearBasis = led ? `피치 ${mmTxt(px)}mm × ${R.ledNearLabel}`
     : `${p.resLabel ? `${p.resLabel} ` : ''}픽셀 간격 ${mmTxt(px)}mm × ${R.nearArcMin.toLocaleString('ko-KR')}(1분각)`;
@@ -155,13 +160,13 @@ export function viewChecks(p = {}) {
   const checks = [
     { id: 'far', label: '가장 먼 자리에서 읽히는지', pass: far <= farLimit,
       detail: `${m2(far)}m ${far <= farLimit ? '≤' : '>'} 화면 높이 ${m2(screenH)}m × ${R.farFactor}배(${m2(farLimit)}m)` },
-    noPitch ? { id: 'near', label: '가장 가까운 자리에서 픽셀이 보이지 않는지', pass: null, skipped: true,
+    { id: 'near', label: '가장 가까운 자리', pass: near >= nearSize - 1e-6,
+      detail: `${m2(near)}m ${near >= nearSize - 1e-6 ? '≥' : '<'} 화면 세로 ${m2(screenH)}m × ${R.nearHLabel} (${m2(nearSize)}m)`
+        + ` · 맨 앞자리 화면 가로 ${deg(widthAngleFull)}°${wide ? ` (16:9 영역 ${deg(widthAngle)}°)` : ''}` },
+    noPitch ? { id: 'pixel', label: '픽셀이 보이지 않는지', pass: null, skipped: true,
       detail: "LED 피치 정보가 없어 판정하지 않습니다. 'LED 설계에서 구성한 화면 적용'을 누르면 피치가 함께 들어옵니다" }
-    : { id: 'near', label: '가장 가까운 자리에서 픽셀이 보이지 않는지', pass: near >= nearLimit,
+    : { id: 'pixel', label: '픽셀이 보이지 않는지', pass: near >= nearLimit,
       detail: `${m2(near)}m ${near >= nearLimit ? '≥' : '<'} ${nearBasis} (${m2(nearLimit)}m)` },
-    { id: 'width', label: '맨 앞자리에서 한눈에 들어오는지', pass: widthAngle <= R.maxWidthAngle,
-      detail: wide ? `맨 앞자리에서 16:9 영역(가로 ${m2(basisW)}m) ${deg(widthAngle)}° (${R.maxWidthAngle}° 이하) · 화면 전체는 ${deg(widthAngleFull)}°`
-        : `맨 앞자리에서 화면 가로 ${deg(widthAngle)}° (${R.maxWidthAngle}° 이하)` },
     { id: 'lookup', label: '올려다보는 각도', pass: lookUp <= R.maxLookUp,
       detail: top <= e ? `화면 위끝(${m2(top)}m)이 눈높이(${m2(e)}m)보다 낮습니다`
         : `맨 앞자리에서 화면 위끝까지 ${deg(lookUp)}° (${R.maxLookUp}° 이하 권장)` },
@@ -173,12 +178,13 @@ export function viewChecks(p = {}) {
   ];
   return {
     ok: true, checks, passed: checks.filter(c => c.pass).length, total: checks.filter(c => !c.skipped).length,
-    values: { top, farLimit, nearLimit, widthAngle, widthAngleFull, widthBasis: basisW, lookUp, sideAngle },
+    values: { top, farLimit, nearLimit, nearSize, widthAngle, widthAngleFull, widthBasis: basisW, lookUp, sideAngle },
   };
 }
 
 /**
  * 결과 요약에 쓰는 값 — 권장 자리 범위와 좌우 폭(편한 45° / 볼 수 있는 60°, 방 가로로 제한).
+ *   권장 자리의 가까운 쪽 = 화면 세로 × 1.54 와 픽셀 거리 가운데 먼 쪽(DEC-299).
  * @param {object} p { screenH, near, far, roomW, nearLimit } mm — nearLimit 은 nearLimitMm() 의 값
  */
 export function viewRanges({ screenH, near, far, roomW, nearLimit } = {}) {
@@ -186,7 +192,7 @@ export function viewRanges({ screenH, near, far, roomW, nearLimit } = {}) {
   const R = VIEW_RULES, half = pos(roomW) ? roomW / 2 : Infinity;
   const at = (d, a) => Math.min(half, d * Math.tan(a / DEG));
   return {
-    recNear: nearLimit, recFar: screenH * R.farFactor,
+    recNear: Math.max(nearLimit, screenH * R.nearH), recFar: screenH * R.farFactor,
     front: { comfort: at(near, R.comfortAngle), view: at(near, R.viewAngle) },
     back: { comfort: at(far, R.comfortAngle), view: at(far, R.viewAngle) },
   };
@@ -197,7 +203,8 @@ export function viewRanges({ screenH, near, far, roomW, nearLimit } = {}) {
 
 /**
  * 자리 하나의 구역. x = 화면 가운데에서 옆으로(mm, 부호 무관), d = 화면 벽에서 떨어진 거리(mm),
- *   nearLimit = 가장 가까운 자리 한계(mm, nearLimitMm() 의 값).
+ *   nearLimit = 픽셀이 보이지 않는 거리(mm, nearLimitMm() 의 값). 너무 가까움의 경계는 이 값과
+ *   화면 세로 × 1.54 가운데 먼 쪽이다(DEC-299).
  * @returns {'comfort'|'view'|'near'|'far'|'side'}
  *   comfort 편한 자리(권장 거리 안 · 45° 이내) / view 볼 수 있는 자리(권장 거리 안 · 60° 이내)
  *   near 너무 가까움 / far 너무 멂 / side 너무 비스듬함 — 뒤의 셋은 '권장 범위 밖'이다.
@@ -205,7 +212,7 @@ export function viewRanges({ screenH, near, far, roomW, nearLimit } = {}) {
 export function seatZone({ x, d, screenH, nearLimit } = {}) {
   const R = VIEW_RULES;
   if (!pos(screenH) || !pos(d) || !pos(nearLimit)) return 'near';
-  if (d < nearLimit) return 'near';
+  if (d < Math.max(nearLimit, screenH * R.nearH)) return 'near';
   if (d > screenH * R.farFactor) return 'far';
   const a = Math.atan(Math.abs(Number(x) || 0) / d) * DEG;
   return a <= R.comfortAngle ? 'comfort' : a <= R.viewAngle ? 'view' : 'side';

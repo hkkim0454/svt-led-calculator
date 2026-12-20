@@ -29,20 +29,22 @@ test('② 화면 — 모델명 없이 인치만. 인치 목록은 DEC-270 에서
 test('③ LED 피치를 모르면 — 오류 없이 그 항목만 판정하지 않고, 나머지 다섯은 그대로', () => {
   const a = viewChecks({ ...base, pixelKind: 'led', pixelMm: null }), b = viewChecks({ ...base, pixelKind: 'led', pixelMm: 1.5 });
   assert.equal(a.ok, true); assert.equal(a.checks.length, 6); assert.equal(a.total, 5); assert.equal(b.total, 6);
-  const n = a.checks.find(c => c.id === 'near');
+  const n = a.checks.find(c => c.id === 'pixel');
   assert.equal(n.skipped, true); assert.equal(n.pass, null); assert.match(n.detail, /피치 정보가 없어 판정하지 않습니다/);
   assert.equal(a.values.nearLimit, null);
-  for (const id of ['far', 'width', 'lookup', 'side', 'ceiling']) assert.deepEqual(a.checks.find(c => c.id === id), b.checks.find(c => c.id === id), id);
-  assert.equal(a.passed, b.passed - (b.checks.find(c => c.id === 'near').pass ? 1 : 0));
+  for (const id of ['far', 'near', 'lookup', 'side', 'ceiling']) assert.deepEqual(a.checks.find(c => c.id === id), b.checks.find(c => c.id === id), id);
+  assert.equal(a.passed, b.passed - (b.checks.find(c => c.id === 'pixel').pass ? 1 : 0));
   // 피치가 있으면 지금까지와 같은 규칙(피치 × 2.4384 m, DEC-281)
   assert.equal(b.values.nearLimit, nearLimitMm({ kind: 'led', pixelMm: 1.5 })); assert.equal(b.values.nearLimit, 3657.6);
   // LCD 는 해상도가 없으면 여전히 오류다
   assert.match(viewChecks({ ...base, pixelKind: 'lcd', pixelMm: 0 }).error, /화면 해상도를 확인해 주세요/);
 });
 
-test('④ 도면에 넘기는 값 — 한계를 모르면 너무 가까움 구역이 생기지 않는다', () => {
+test('④ 도면에 넘기는 값 — 피치를 몰라도 너무 가까움의 경계는 화면 세로 × 1.54 다(DEC-299)', () => {
   assert.equal(NEAR_UNKNOWN_MM, 1);
-  assert.notEqual(seatZone({ x: 0, d: 500, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
+  assert.equal(seatZone({ x: 0, d: 500, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
+  assert.equal(seatZone({ x: 0, d: 2268 * 1.54 - 1, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
+  assert.notEqual(seatZone({ x: 0, d: 2268 * 1.54 + 1, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
   assert.ok(viewRanges({ screenH: 2268, near: 3000, far: 9000, roomW: 8000, nearLimit: NEAR_UNKNOWN_MM }));
 });
 

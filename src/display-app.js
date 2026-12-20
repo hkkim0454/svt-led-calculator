@@ -3,11 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=590';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=590';
-import { createSeatView } from './display-3d.js?v=590';
-import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=590';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=590';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=591';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=591';
+import { createSeatView } from './display-3d.js?v=591';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=591';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=591';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -48,7 +48,7 @@ const specRes = m => m?.display?.resolution?.label === 'FHD' ? 'FHD' : '4K';
 
 /**
  * 지금 고른 화면 — { w, h, title, kindLabel, inch, res, pixelKind, pixelMm, resLabel } (mm). 정할 수 없으면 null.
- *   pixelKind · pixelMm 은 '가장 가까운 자리' 판정에 쓴다(DEC-227): LED 는 피치, LCD 는 화면 세로 ÷ 세로 해상도.
+ *   pixelKind · pixelMm 은 '픽셀이 보이지 않는지' 판정에 쓴다(DEC-227 · DEC-299): LED 는 피치, LCD 는 화면 세로 ÷ 세로 해상도.
  */
 function currentScreen() {
   const kind = $('#dcKind').value;
@@ -96,9 +96,9 @@ function render() {
       : s ? `대각 길이에서 계산한 화면 크기 ${fmt(s.w, 1)} × ${fmt(s.h, 1)} mm 를 씁니다.` : ''; }
   // 피치 안내(DEC-266) — 칸 대신 글자 한 줄. 가져온 값이 있으면 그 값을, 없으면 판정하지 않는다는 사실을 적는다
   $('#dcPitchNote').textContent = Number(applied?.pitch) > 0
-    ? `피치 ${applied.pitch} mm — LED 설계에서 가져온 값으로 '가장 가까운 자리'를 판정합니다(피치 × ${VIEW_RULES.ledNearLabel} m, 삼성 기준 1 mm = 8 ft).`
-    : applied?.kind === 'signage' ? "LED 설계에서 가져온 사이니지 화면입니다. '가장 가까운 자리'는 패널의 픽셀 간격으로 판정합니다."
-    : "피치 정보가 없어 '가장 가까운 자리에서 픽셀이 보이는지'는 판정하지 않습니다. 'LED 설계에서 구성한 화면 적용'을 누르면 피치가 함께 들어옵니다.";
+    ? `피치 ${applied.pitch} mm — LED 설계에서 가져온 값으로 '픽셀이 보이지 않는지'를 판정합니다(피치 × ${VIEW_RULES.ledNearLabel} m, 삼성 기준 1 mm = 8 ft).`
+    : applied?.kind === 'signage' ? "LED 설계에서 가져온 사이니지 화면입니다. '픽셀이 보이지 않는지'는 패널의 픽셀 간격으로 판정합니다."
+    : "피치 정보가 없어 '픽셀이 보이지 않는지'는 판정하지 않습니다. 'LED 설계에서 구성한 화면 적용'을 누르면 피치가 함께 들어옵니다.";
   const roomW = num($('#dcRoomW').value) * 1000;
   const spanIn = $('#dcSeatSpan').value.trim();
   // 좌석 배치(DEC-248) — 회의실 일자형은 테이블 양옆에 앉으므로, 좌석 폭을 비웠을 때의 자동값이 테이블 기준이다
@@ -148,11 +148,11 @@ function render() {
     metric('화면 크기', `${m2(scr.w)} × ${m2(scr.h)}`, 'm', true)
     + metric('대각', scr.inch != null ? fmt(scr.inch, 1) : '—', '인치')
     + metric('화면 위끝', m2(top), 'm')
-    + metric('권장 자리', nearKnown ? `${m2(rg.recNear)} ~ ${m2(rg.recFar)}` : `~ ${m2(rg.recFar)}`, 'm');
+    + metric('권장 자리', `${m2(rg.recNear)} ~ ${m2(rg.recFar)}`, 'm');
   const lines = [
     `${esc(scr.kindLabel)} ${esc(scr.title)} · 가로 ${m2(scr.w)} × 세로 ${m2(scr.h)} m${scr.res ? ` · ${esc(scr.res)}` : ''}`,
     `설치 높이: 하단 ${m2(bottom)} m · 상단 ${m2(top)} m`,
-    `권장 자리: 화면에서 ${nearKnown ? `${m2(rg.recNear)} ~ ${m2(rg.recFar)} m` : `${m2(rg.recFar)} m 까지(가까운 쪽 한계는 피치 정보가 없어 정하지 않음)`} · 맨 앞 ${m2(near)} m · 맨 뒤 ${m2(far)} m`,
+    `권장 자리: 화면에서 ${m2(rg.recNear)} ~ ${m2(rg.recFar)} m(가까운 쪽 = 화면 세로 × ${VIEW_RULES.nearHLabel}${nearKnown ? ' 와 픽셀 거리 중 먼 쪽' : ' · 피치 정보가 없어 픽셀 거리는 반영하지 않음'}) · 맨 앞 ${m2(near)} m · 맨 뒤 ${m2(far)} m`,
     `좌우 폭(편한 45° / 볼 수 있는 60°): 맨 앞 ±${m2(rg.front.comfort)} / ±${m2(rg.front.view)} m · 맨 뒤 ±${m2(rg.back.comfort)} / ±${m2(rg.back.view)} m`,
   ];
   $('#dcSummary').innerHTML = lines.map((t, i) => `<li><i>(${i + 1})</i><span>${t}</span></li>`).join('');
@@ -341,7 +341,7 @@ function applyLedScreen() {
       applied.pixelMm = signagePixelMm(m); applied.resLabel = m.display.resolution.label || null;
       wallNote = ` · LCD 패널 픽셀 간격 ${fmt(applied.pixelMm, 3)} mm 로 판정합니다`;
     } else {
-      wallNote = " · 패널 해상도를 찾지 못해 '가장 가까운 자리' 판정은 하지 않습니다";
+      wallNote = " · 패널 해상도를 찾지 못해 '픽셀이 보이지 않는지' 판정은 하지 않습니다";
     }
   }
   $('#dcKind').value = 'led';

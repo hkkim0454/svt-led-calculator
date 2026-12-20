@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=590"/>
-<link rel="stylesheet" href="./site-tabs.css?v=590"/>
-<link rel="stylesheet" href="./display.css?v=590"/>
+<link rel="stylesheet" href="./styles.css?v=591"/>
+<link rel="stylesheet" href="./site-tabs.css?v=591"/>
+<link rel="stylesheet" href="./display.css?v=591"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -126,7 +126,7 @@
                 <select id="dcRes"><option value="FHD">FHD (세로 1080)</option><option value="4K" selected>4K (세로 2160)</option><option value="8K">8K (세로 4320)</option></select>
               </label>
             </div>
-            <div class="hint">해상도는 '가장 가까운 자리' 판정에 씁니다.</div>
+            <div class="hint">해상도는 '픽셀이 보이지 않는지' 판정에 씁니다.</div>
           </details>
           <div class="hint" id="dcInchNote" role="status"></div>
         </div>
@@ -224,19 +224,20 @@
         <div class="readGrid dcMetrics" id="dcMetrics"></div>
         <ol class="dcSummary" id="dcSummary"></ol>
         <div class="dcRules">
-          <strong>판정 기준</strong> — 먼 자리 ≤ 화면 높이 × 6 · 가까운 자리 ≥ 화면 높이 × 1.5 · 맨 앞자리 화면 가로 60° 이하(16:9 보다 가로로 긴 화면은 세로 기준 16:9 영역으로 잼) ·
+          <strong>판정 기준</strong> — 먼 자리 ≤ 화면 높이 × 6 · 가장 가까운 자리 ≥ 화면 세로 × 1.54(표준, 16:9 화면 가로 60° 에 해당) ·
+          픽셀이 보이지 않는 거리 ≥ LED 피치 × 2.44(삼성 1 mm = 8 ft) / LCD 픽셀 간격 × 3,438(1분각) ·
           올려다보는 각도 30° 이하 · 옆자리 45° 이하 권장. 업계에서 널리 쓰는 경험 기준이며 제품 보증 값이 아닙니다.
         </div>
       </div>
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v590</span>
+        <span class="verTag">화면 버전 v591</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=590"></script>
+<script type="module" src="./display-app.js?v=591"></script>
 </body>
 </html>

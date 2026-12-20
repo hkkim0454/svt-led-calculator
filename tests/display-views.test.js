@@ -30,7 +30,7 @@ test('① 자리 구역 — 권장 거리(가까운 자리 한계 ~ 화면 높�
   assert.deepEqual(['comfort', 'view', 'near', 'far', 'side'].map(zoneGroup), ['comfort', 'view', 'out', 'out', 'out']);
   // 새 기준을 만들지 않았다 — 요약(viewRanges)과 같은 각도 · 같은 배수를 쓴다.
   const src = read('../src/display-calc.js'), fn = src.slice(src.indexOf('export function seatZone'), src.indexOf('export const zoneGroup'));
-  assert.match(fn, /d < nearLimit/); assert.match(fn, /R\.farFactor/);
+  assert.match(fn, /d < Math\.max\(nearLimit, screenH \* R\.nearH\)/); assert.match(fn, /R\.farFactor/);    // DEC-299
   assert.match(fn, /R\.comfortAngle/); assert.match(fn, /R\.viewAngle/);
   assert.doesNotMatch(fn, /\b(45|60|1\.5|6)\b/);
 });

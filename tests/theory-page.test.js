@@ -57,7 +57,7 @@ test('② 코드 값 — 화면에 채우는 숫자가 계산 모듈의 상수 �
   assert.equal(text.dcArcMin, '3,438'); assert.equal(text.dcLedNear, DC.ledNearLabel);   // 가까운 자리 = 삼성 Insights 1 mm = 8 ft(DEC-281)
   assert.equal(text.dcNear, undefined);
   for (const [k, v] of Object.entries(text)) assert.ok(v != null && !/undefined|NaN/.test(v), `${k} = ${v}`);
-  assert.equal(text.dcWidth, String(DC.maxWidthAngle));
+  assert.equal(text.dcNearH, DC.nearHLabel); assert.equal(text.dcNearH, '1.54');    // DEC-299
   assert.equal(text.seatOffBad, String(SEAT.offAxisBadDeg));
   assert.equal(text.seatEye, String(SEATED_EYE_MM));
   // 제품군 표: 시리즈마다 한 줄, 여백 · 예비율이 상수와 같다
@@ -219,11 +219,11 @@ test('⑧ Extron 비디오월 가이드 비교(DEC-268) — 숫자를 공식으�
   assert.match(html, /Videowall Systems Design Guide<\/i> 3판\(2022, Rev E\)/);
 });
 
-test('⑨ Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-296) — 공식으로 다시 계산하면 같고, 판정 규칙은 그대로다', () => {
+test('⑨ Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-296) — 공식으로 다시 계산하면 같고, 도구 표준은 1.54H(DEC-299)', () => {
   const { text, rows } = theoryValues();
-  // 판정 규칙은 그대로: 가로 60° · 올려다보기 30° · LED 피치 × 2.4384
-  assert.equal(DC.maxWidthAngle, 60); assert.equal(DC.maxLookUp, 30); assert.equal(DC.ledNearK, 8 * 0.3048);
-  // 04: 3,840 × 2,160 · P1.5 → 픽셀 3.66 m · 가로 60° 3.33 m(1.54H) · 2H 4.32 m · 2.5H 5.40 m
+  // 판정 규칙: 가장 가까운 자리 화면 세로 × 1.54(DEC-299) · 올려다보기 30° · 픽셀 LED 피치 × 2.4384
+  assert.equal(DC.nearH, 1.54); assert.equal(DC.maxLookUp, 30); assert.equal(DC.ledNearK, 8 * 0.3048);
+  // 04: 3,840 × 2,160 · P1.5 → 표준 3.33 m(1.54H) · 픽셀 3.66 m · 2H 4.32 m · 2.5H 5.40 m
   const flat = rows.thExtronMinH.map(r => r.join(' | ')).join('\n');
   for (const t of ['3.66 m (화면 세로 × 1.69)', '3.33 m (화면 세로 × 1.54)', '화면 세로 × 2 | 4.32 m (화면 세로 × 2.00)', '화면 세로 × 2.5 | 5.40 m (화면 세로 × 2.50)']) assert.ok(flat.includes(t), t);
   assert.equal(text.exWidthH, ((16 / 9) / 2 / Math.tan(Math.PI / 6)).toFixed(2));
@@ -232,7 +232,7 @@ test('⑨ Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-296) 
   assert.equal(text.exMinH, '2'); assert.equal(text.exPrefMinH, '2.5'); assert.equal(text.exMaxH, '8');
   // 05: 기호 인식 좌우 30° = 가로 60° · 눈 회전 위쪽 25° 대비 도구 30°
   const fov = rows.thExtronFov.map(r => r.join(' | ')).join('\n');
-  for (const t of ['좌우 5 ~ 30°', '맨 앞자리 60° 이하 (좌우 30°) | 같습니다', '위쪽 한계 25° (시야 한계 50°)', '도구가 5° 너그럽습니다']) assert.ok(fov.includes(t), t);
+  for (const t of ['좌우 5 ~ 30°', '가장 가까운 자리 화면 세로 × 1.54 = 16:9 화면 가로 60° (좌우 30°) | 같습니다', '위쪽 한계 25° (시야 한계 50°)', '도구가 5° 너그럽습니다']) assert.ok(fov.includes(t), t);
   // 화면: 표 자리 · 03 × 8 행 · 09 행 · 출처
   for (const id of ['thExtronMinH', 'thExtronFov']) assert.match(html, new RegExp(`<tbody id="${id}"></tbody>`));
   assert.match(html, /Extron 비디오월 가이드의 최대 거리 <span data-k="exMaxH">8<\/span>H/);
@@ -255,9 +255,10 @@ test('⑩ 요약 보기 · 거리 기준 한 장 표 · 출처별 비교 · 요�
   assert.match(css, /\.thMain\[data-view="sum"\] section\.card > :not\(h2\):not\(\.secHead\):not\(\.thKey\):not\(\.thSum\)\{display:none\}/);
   assert.match(css, /@page\{size:A4;margin:10mm\}/);
   for (const step of ['01', '03', '04', '05', '06', '07']) assert.ok(new RegExp(`data-step="${step}">[\\s\\S]*?class="[^"]*thSum`).test(html), step);
-  // 01-A 거리 기준 한 장 표: 3,840 × 2,160 · P1.5 → 3.66 · 4.32(5.40) · 5.28 ~ 7.17 · 10.80 · 12.96 m
+  // 01-A 거리 기준 한 장 표: 3,840 × 2,160 · P1.5 → 표준 3.33 · 픽셀 3.66 · Extron 4.32(5.40) · 5.28 ~ 7.17 · 10.80 · 12.96 m
   const sheet = rows.thDistSheet.map(r => r.join(' | ')).join('\n');
-  for (const t of ['| 3.66 m |', '| 4.32 m (권장 5.40 m) |', '| 5.28 m ~ 7.17 m |', '화면 세로 × 5 | 10.80 m', '화면 세로 × 6 | 12.96 m']) assert.ok(sheet.includes(t), t);
+  assert.equal(rows.thDistSheet[0][0], '가장 가까운 자리 (표준)'); assert.equal(rows.thDistSheet[1][0], '픽셀이 보이지 않는 거리 (화질)');
+  for (const t of ['화면 세로 × 1.54 | 3.33 m |', '| 3.66 m |', '| 4.32 m (권장 5.40 m) |', '| 5.28 m ~ 7.17 m |', '화면 세로 × 5 | 10.80 m', '화면 세로 × 6 | 12.96 m']) assert.ok(sheet.includes(t), t);
   assert.equal((1920 / Math.tan(20 * Math.PI / 180) / 1000).toFixed(2), '5.28');
   // 01-B 출처별 비교: 1분각 4K 1.59 · FHD 3.18, THX 40° 2.44 · SMPTE 30° 3.32, 4H = DISCAS BDM 2%
   const cmp = rows.thSourceCmp.map(r => r.join(' | ')).join('\n');
@@ -268,4 +269,16 @@ test('⑩ 요약 보기 · 거리 기준 한 장 표 · 출처별 비교 · 요�
   assert.equal(text.hPerInch, '0.0124526');
   assert.match(html, /<tbody id="thDistSheet"><\/tbody>/); assert.match(html, /<tbody id="thSourceCmp"><\/tbody>/);
   assert.match(html, /설계 적용 원칙<span>일곱 가지<\/span>/);
+});
+
+test('⑪ 가장 가까운 자리(화면 세로 × 1.54)와 픽셀이 보이지 않는 거리를 나눠 적는다(DEC-299)', () => {
+  assert.doesNotMatch(html, /data-k="dcWidth"/);
+  assert.match(html, /<small>② 가장 가까운 자리 \(표준\)<\/small><b>화면 세로 × <span data-k="dcNearH">1\.54<\/span><\/b>/);
+  assert.match(html, /<small>픽셀이 보이지 않는 거리 \(LED\)<\/small>/);
+  assert.match(html, /<td class="name">가장 가까운 자리<\/td><td>가까운 자리 ≥ 화면 세로 × N/);
+  assert.match(html, /<td class="name">픽셀이 보이지 않는지<\/td>/);
+  assert.doesNotMatch(html, /피치\(mm\) × 2\.44 = 최소 시청거리/);
+  assert.doesNotMatch(html, /'가장 가까운 자리' 판정과 LED 설계의 모델 추천/);
+  const js = read('../src/theory.js');
+  assert.doesNotMatch(js, /maxWidthAngle/);
 });
