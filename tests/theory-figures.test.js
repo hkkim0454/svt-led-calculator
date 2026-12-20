@@ -159,10 +159,11 @@ test('⑬ 출처 버튼 — LED 설계 = LED 설계 화면 · 격자, 좌석 · 
   // 같은 화면을 디스플레이 계산기가 가져왔으면 그 출처에서도 같은 격자
   const same = basisFrom({ display: { ...SAVED.display, screen: { ...SAVED.display.screen, w: 4032, h: 2268 } }, ledScreen: SAVED.ledScreen, source: 'display' });
   assert.equal(same.ledGrid, true);
-  // LED 설계의 사이니지 비디오월 — 피치가 없어 가까운 자리 선은 없고 격자는 예시
+  // LED 설계의 사이니지 비디오월 — 피치가 없어 픽셀 거리 선은 없고 격자는 예시. ② 가장 가까운 자리는 화면 세로 × 1.0 이라 피치 없이도 그린다(DEC-301)
   const sv = basisFrom({ ledScreen: { kind: 'signage', name: 'VM55B', cols: 3, rows: 3, w: 3640, h: 2050, pitch: null }, source: 'led' });
   assert.equal(sv.screen.pixelMm, null); assert.equal(basisDistances(sv).near, null); assert.equal(sv.ledGrid, false);
-  assert.doesNotMatch(FIGURES.overview(sv), /② 가장 가까운 자리|NaN/);
+  assert.doesNotMatch(FIGURES.overview(sv), /픽셀 안 보이는 거리|NaN/);
+  assert.match(FIGURES.overview(sv), /② 가장 가까운 자리 2\.05 m/);
   // 고른 출처에 값이 없으면 예시
   assert.equal(basisFrom({ display: SAVED.display, source: 'led' }).source, 'example');
   // 01 요약: 왼쪽 위 구석에 앉은 눈높이

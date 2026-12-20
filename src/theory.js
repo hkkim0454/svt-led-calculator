@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=592';
-import { MODELS } from './models.js?v=592';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=592';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=592';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=592';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=592';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=592';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=592';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=592';
+} from './engine.js?v=593';
+import { MODELS } from './models.js?v=593';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=593';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=593';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=593';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=593';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=593';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=593';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=593';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -70,6 +70,7 @@ export function theoryValues() {
     dcArcMin: n0(DC_RULES.nearArcMin),
     dcLedNear: DC_RULES.ledNearLabel,
     dcNearH: DC_RULES.nearHLabel,
+    dcNearEase: DC_RULES.nearEaseLabel,
     dcLookUp: String(DC_RULES.maxLookUp),
     dcSide: String(DC_RULES.maxSideAngle),
     dcComfort: String(DC_RULES.comfortAngle),
@@ -135,8 +136,9 @@ export function theoryValues() {
       const rec = BDM_GUIDES.find(g => g.eh === 2.5), far = DC_RULES.farFactor;
       const wb = widthBasisMm(X.w, X.h), fov = deg => wb / 2 / Math.tan(deg / 2 * Math.PI / 180);
       return [
-        ['가장 가까운 자리 (표준)', `화면 세로 × ${DC_RULES.nearHLabel}`, m(X.h * DC_RULES.nearH), '화면 전체가 시야에 한 번에 들어오는 거리입니다(16:9 화면 가로 60°)'],
-        ['픽셀이 보이지 않는 거리 (화질)', `LED 피치(mm) × ${DC_RULES.ledNearLabel} · LCD 는 1분각`, m(X.pitch * DC_RULES.ledNearK * 1000), 'LED 소자가 하나하나 보이지 않는 거리입니다. 표준과 별도로 확인합니다'],
+        ['가장 가까운 자리 (최소)', `화면 세로 × ${DC_RULES.nearHLabel}`, m(X.h * DC_RULES.nearH), '이보다 가까우면 눈과 고개를 돌려도 보기 힘듭니다'],
+        ['한눈에 보는 거리 (권장)', `화면 세로 × ${DC_RULES.nearEaseLabel}`, m(X.h * DC_RULES.nearEaseH), '화면 전체가 시야에 한 번에 들어오는 거리입니다(16:9 화면 가로 60°)'],
+        ['픽셀이 보이지 않는 거리 (화질)', `LED 피치(mm) × ${DC_RULES.ledNearLabel} · LCD 는 1분각`, m(X.pitch * DC_RULES.ledNearK * 1000), 'LED 소자가 하나하나 보이지 않는 거리입니다. 최소 기준과 별도로 확인합니다'],
         ['Extron 관제실 기준 (참고)', `화면 세로 × ${E.minH} (권장 × ${E.prefMinH})`, `${m(X.h * E.minH)} (권장 ${m(X.h * E.prefMinH)})`, '눈과 고개를 거의 돌리지 않는 엄격한 기준입니다'],
         ['편한 자리', `화면이 시야에서 ${FOV_STD.smpte} ~ ${FOV_STD.thx}°`, `${m(fov(FOV_STD.thx))} ~ ${m(fov(FOV_STD.smpte))}`, '화면이 시야에 알맞게 들어오는 거리입니다'],
         ['권장 먼 자리', `화면 세로 × ${2 * rec.eh}`, m(X.h * 2 * rec.eh), '일반 회의 자료의 글자가 읽히는 거리입니다(BDM 2.5%)'],
@@ -152,7 +154,7 @@ export function theoryValues() {
         ['픽셀이 보이지 않는 거리 · 4K', '1.5H', `1분각: 화면 세로 × ${adm(2160)}`, `1분각 × ${adm(2160)}`, `LCD 1분각 × ${adm(2160)}`, '같음 (사내 값은 반올림)'],
         ['픽셀이 보이지 않는 거리 · FHD', '3H', `1분각: 화면 세로 × ${adm(1080)}`, `1분각 × ${adm(1080)}`, `LCD 1분각 × ${adm(1080)}`, '같음 (사내 값은 반올림)'],
         ['픽셀이 보이지 않는 거리 · LED', '피치별로 따로 검토', `1분각: 피치(mm) × ${f2(ARCMIN_K / 1000)} m`, `삼성 Insights: 피치(mm) × ${DC_RULES.ledNearLabel} m`, `피치 × ${DC_RULES.ledNearLabel} (삼성)`, '다름 · 도구는 삼성 기준'],
-        ['가장 가까운 자리 · 화면 크기', '1.5H (가정용 최소)', `${E.minH}H 절대 최소 · ${E.prefMinH}H 권장`, '(고정 배수 없음)', `판정 화면 세로 × ${DC_RULES.nearHLabel} (표준)`, '도구 표준 1.54H · Extron 은 더 엄격'],
+        ['가장 가까운 자리 · 화면 크기', '1.5H (가정용 최소)', `${E.minH}H 절대 최소 · ${E.prefMinH}H 권장`, '(고정 배수 없음)', `판정 화면 세로 × ${DC_RULES.nearHLabel} (최소) · 한눈에 보는 거리 × ${DC_RULES.nearEaseLabel} (권장)`, '도구 최소 1.0H · 권장 1.54H · Extron 은 더 엄격'],
         ['편한 자리 · 가까운 쪽', '2.5H (가로 약 39°)', '(없음)', `THX ${FOV_STD.thx}° = 화면 세로 × ${f2(fovH(FOV_STD.thx))}`, `편한 자리 표시 × ${f2(fovH(FOV_STD.thx))}`, '같음'],
         ['편한 자리 · 먼 쪽', '3.3H (가로 약 30°)', '(없음)', `SMPTE ${FOV_STD.smpte}° = 화면 세로 × ${f2(fovH(FOV_STD.smpte))}`, `편한 자리 표시 × ${f2(fovH(FOV_STD.smpte))}`, '같음'],
         ['정밀 분석 최대', '4H (ADM 으로 표기)', `글자 ${E.textMin} ~ ${E.textMax}분각 이상`, `DISCAS BDM ${small.eh}% = × ${2 * small.eh} · ADM 은 해상도 식`, '판정 없음 (BDM 만 사용)', '값은 같고 이름이 다름'],
@@ -165,9 +167,10 @@ export function theoryValues() {
     thExtronMinH: (() => {
       const X = MIN_H_EXAMPLE, E = EXTRON_VW, m = mm => `${(mm / 1000).toFixed(2)} m`, h = mm => `화면 세로 × ${(mm / X.h).toFixed(2)}`;
       const pix = X.pitch * DC_RULES.ledNearK * 1000;
-      const std = X.h * DC_RULES.nearH;
+      const std = X.h * DC_RULES.nearH, ease = X.h * DC_RULES.nearEaseH;
       return [
-        ['가장 가까운 자리 (도구 표준)', `화면 세로 × ${DC_RULES.nearHLabel}`, `${m(std)} (${h(std)})`, '판정에 씁니다'],
+        ['가장 가까운 자리 (도구 최소)', `화면 세로 × ${DC_RULES.nearHLabel}`, `${m(std)} (${h(std)})`, '판정에 씁니다'],
+        ['한눈에 보는 거리 (도구 권장)', `화면 세로 × ${DC_RULES.nearEaseLabel}`, `${m(ease)} (${h(ease)})`, '설명에 적습니다. 이보다 가까우면 눈과 고개를 돌려 봅니다'],
         ['픽셀이 보이지 않는 거리 (도구 화질 판정)', `피치 ${X.pitch} mm × ${DC_RULES.ledNearLabel}`, `${m(pix)} (${h(pix)})`, '따로 판정합니다'],
         ['Extron 절대 최소', `화면 세로 × ${E.minH}`, `${m(X.h * E.minH)} (${h(X.h * E.minH)})`, '비교 근거'],
         ['Extron 권장 최소', `화면 세로 × ${E.prefMinH}`, `${m(X.h * E.prefMinH)} (${h(X.h * E.prefMinH)})`, '비교 근거'],
@@ -175,7 +178,7 @@ export function theoryValues() {
     })(),
     // 05: 시야 각도 — Extron 그림 2-3 과 이 도구
     thExtronFov: [
-      ['화면 가로가 시야에서 차지하는 각도', `기호를 알아보는 범위: 정면에서 좌우 5 ~ ${EXTRON_VW.symbolHalf}°`, `가장 가까운 자리 화면 세로 × ${DC_RULES.nearHLabel} = 16:9 화면 가로 ${NEAR_FOV}° (좌우 ${NEAR_FOV / 2}°)`, '같습니다'],
+      ['화면 가로가 시야에서 차지하는 각도', `기호를 알아보는 범위: 정면에서 좌우 5 ~ ${EXTRON_VW.symbolHalf}°`, `한눈에 보는 거리 화면 세로 × ${DC_RULES.nearEaseLabel} = 16:9 화면 가로 ${NEAR_FOV}° (좌우 ${NEAR_FOV / 2}°)`, '같습니다'],
       ['올려다보는 각도', `눈만 돌려 편하게 볼 수 있는 위쪽 한계 ${EXTRON_VW.eyeUp}° (시야 한계 ${EXTRON_VW.fieldUp}°)`, `맨 앞자리 ${DC_RULES.maxLookUp}° 이하 (THX 15° 는 참고)`, `도구가 ${DC_RULES.maxLookUp - EXTRON_VW.eyeUp}° 너그럽습니다`],
       ['넓은 방 · 옆자리가 많을 때', '비디오월을 휘게(곡면) 배치하면 옆자리의 시야각과 밝기가 좋아집니다', '평면 화면만 계산합니다', '참고'],
     ],

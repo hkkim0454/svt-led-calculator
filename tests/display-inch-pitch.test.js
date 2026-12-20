@@ -40,11 +40,11 @@ test('③ LED 피치를 모르면 — 오류 없이 그 항목만 판정하지 �
   assert.match(viewChecks({ ...base, pixelKind: 'lcd', pixelMm: 0 }).error, /화면 해상도를 확인해 주세요/);
 });
 
-test('④ 도면에 넘기는 값 — 피치를 몰라도 너무 가까움의 경계는 화면 세로 × 1.54 다(DEC-299)', () => {
+test('④ 도면에 넘기는 값 — 피치를 몰라도 너무 가까움의 경계는 화면 세로 × 1.0 이다(DEC-301)', () => {
   assert.equal(NEAR_UNKNOWN_MM, 1);
   assert.equal(seatZone({ x: 0, d: 500, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
-  assert.equal(seatZone({ x: 0, d: 2268 * 1.54 - 1, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
-  assert.notEqual(seatZone({ x: 0, d: 2268 * 1.54 + 1, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
+  assert.equal(seatZone({ x: 0, d: 2268 * 1.0 - 1, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
+  assert.notEqual(seatZone({ x: 0, d: 2268 * 1.0 + 1, screenH: 2268, nearLimit: NEAR_UNKNOWN_MM }), 'near');
   assert.ok(viewRanges({ screenH: 2268, near: 3000, far: 9000, roomW: 8000, nearLimit: NEAR_UNKNOWN_MM }));
 });
 
