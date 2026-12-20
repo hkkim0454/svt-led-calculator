@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=600';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=601';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -393,12 +393,30 @@ export const MEETING3D = Object.freeze({ pitch: 650, endGap: 600, vTableW: 600, 
  *   rowGap: 줄과 줄 사이(직각, mm) · bow: 곡선 줄 가운데가 바깥으로 휘는 깊이(줄 길이 대비) · seg: 곡선 상판 조각 수 · auxGap: 바깥 의자 ~ 보조석(mm).
  *   모두 기본값(0 · 자동 · 직선 · 없음)이면 지금까지의 V자형과 같은 그림이다.
  */
-export const MEETING_V_OPT = Object.freeze({ rowGap: 1800, maxRows: 3, maxPerRow: 16, bow: 0.06, seg: 4, auxGap: 900 });
+export const MEETING_V_OPT = Object.freeze({ rowGap: 1800, maxRows: 3, maxPerRow: 16, bow: 0.06, seg: 4, auxGap: 900, angle: 5, maxAisle: 4000 });
 /** V자형 옵션 정리 — 입력 칸 값(문자열 가능)을 안전한 값으로 */
 export function meetingVOpts(p = {}) {
   const i = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0)));
+  const ang = [0, 5, 10].includes(Number(p.vAngle)) && p.vAngle !== '' && p.vAngle != null ? Number(p.vAngle) : MEETING_V_OPT.angle;
   return { rows: i(p.vRows, MEETING_V_OPT.maxRows), perRow: i(p.vPerRow, MEETING_V_OPT.maxPerRow),
-    curve: p.vCurve === 'curve', aux: p.vAux === 'one' || p.vAux === 'both' ? p.vAux : null };
+    curve: p.vCurve === 'curve', aux: p.vAux === 'one' || p.vAux === 'both' ? p.vAux : null,
+    angle: ang, aisle: Math.max(0, Math.min(MEETING_V_OPT.maxAisle, Number(p.vAisle) || 0)) };   // 줄 각도 · 가운데 통로 폭(DEC-309)
+}
+/** V자형 꼭짓점(가장 먼 자리) 쪽 안쪽 의자 줄의 가로 위치(mm). 통로가 있으면 통로 절반 + 상판 + 의자 간격(DEC-309) */
+function vApexOf(vo, X) {
+  return vo.aisle > 0 ? vo.aisle / 2 + MEETING3D.vTableW + MEETING_TABLE.seatGap : Math.min(MEETING3D.vApexX, Math.max(X, 600));
+}
+/**
+ * V자형 자동 좌석 폭(mm) — '맨 앞줄 좌석 폭'을 비웠을 때. 고른 줄 각도와 통로 폭으로 가장 바깥 줄의 맨 앞 의자 폭을 잰다.
+ *   = 2 × (꼭짓점 쪽 안쪽 줄 + 시청 범위 길이 × tan 각도 + 추가 열 × 줄 간격 / cos 각도). 방 폭(양쪽 벽 여유)을 넘지 않는다. (DEC-309)
+ */
+export function meetingVSpan(p = {}) {
+  const { roomW, roomD, near, far } = p;
+  if (!(roomW > 0 && roomD > 0 && near > 0 && far >= near)) return 0;
+  const vo = meetingVOpts(p), a = vo.angle * Math.PI / 180;
+  const L = Math.max(near, Math.min(far, roomD - 300)) - near;
+  const x = vApexOf(vo, Infinity) + L * Math.tan(a) + vo.rows * MEETING_V_OPT.rowGap / Math.cos(a);
+  return Math.min(2 * x, Math.max(0, roomW - 1000));
 }
 /** 'LED 설계와 같게'(DEC-259) — 가져온 좌석(p.ledSeats)이 있을 때만 쓴다. 없으면 일자형 회의실로 그린다. */
 export const LED_LAYOUT = 'led';
@@ -453,14 +471,20 @@ export function seatLayout(p = {}) {
   // V자형 — 테이블 두 줄이 화면 쪽으로 벌어지고, 바깥쪽에 앉아 안쪽(화면 쪽)을 본다.
   //   추가 열 · 한 줄 인원 · 곡선 · 보조석(DEC-306): 좌석 폭(seatSpan)은 **가장 바깥 줄**의 맨 앞 의자 폭으로 지킨다 — 판정이 보는 값과 그림이 어긋나지 않게.
   const vo = meetingVOpts(p), G = MEETING_V_OPT;
-  const L = back - near, x0 = Math.min(MEETING3D.vApexX, Math.max(X, 600));
-  let k = vo.rows;
-  while (k > 0 && X - k * G.rowGap < x0 + 300) k--;          // 좌석 폭 안에 들어가는 줄 수까지만
-  // 안쪽 줄 맨 앞 의자의 가로 위치 — 줄을 직각으로 rowGap 씩 띄우면 가로로는 rowGap / cos(각도) 씩 옮겨진다
-  const angOf = xi => (L > 0 ? Math.min(MEETING3D.vMaxDeg * Math.PI / 180, Math.atan2(Math.max(0, xi - x0), L)) : 0);
-  let Xin = X - k * G.rowGap;
-  if (k > 0) Xin = Math.max(x0, X - k * G.rowGap / Math.cos(angOf(Xin)));
-  const a = angOf(Xin);
+  const L = back - near, x0 = vApexOf(vo, X);
+  let k = vo.rows, a;
+  if (p.vSpanAuto) {
+    // 좌석 폭을 비웠으면(DEC-309) 고른 줄 각도를 그대로 쓴다 — 방 폭에 걸려 자동 폭이 줄었으면 들어가는 줄 수까지만
+    a = vo.angle * Math.PI / 180;
+    while (k > 0 && x0 + L * Math.tan(a) + k * G.rowGap / Math.cos(a) > X + 1) k--;
+  } else {
+    while (k > 0 && X - k * G.rowGap < x0 + 300) k--;          // 좌석 폭 안에 들어가는 줄 수까지만
+    // 안쪽 줄 맨 앞 의자의 가로 위치 — 줄을 직각으로 rowGap 씩 띄우면 가로로는 rowGap / cos(각도) 씩 옮겨진다
+    const angOf = xi => (L > 0 ? Math.min(MEETING3D.vMaxDeg * Math.PI / 180, Math.atan2(Math.max(0, xi - x0), L)) : 0);
+    let Xin = X - k * G.rowGap;
+    if (k > 0) Xin = Math.max(x0, X - k * G.rowGap / Math.cos(angOf(Xin)));
+    a = angOf(Xin);
+  }
   const arm = L / Math.cos(a), auto = Math.floor(arm / P + 1e-6);
   const m = vo.perRow > 0 ? vo.perRow : auto + 1;             // 한 줄 의자 수(자동이면 지금까지와 같다)
   const step = m > 1 ? arm / (m - 1) : 0;                     // 맨 앞 의자는 '가장 가까운 자리', 맨 뒤 의자는 '가장 먼 자리'

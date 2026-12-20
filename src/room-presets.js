@@ -54,10 +54,10 @@ export function distributeSeats(total, caps) {
 
 // ── 가구 기본 치수(mm) ──────────────────────────────────────────────────────
 // 실제 사무가구 표준값에 맞춘 기준 치수. 렌더 모양의 기준이자 '몇 명 앉나' 계산의 근거.
-import { isOccupied } from './viewangle.js?v=600';
-import { conferenceAVItems } from './conference-av.js?v=600';
-import { controlAVItems } from './control-av.js?v=600';
-import { MONITOR_INCHES, MONITOR_INCH_MIN, MONITOR_INCH_MAX } from './monitors.js?v=600';
+import { isOccupied } from './viewangle.js?v=601';
+import { conferenceAVItems } from './conference-av.js?v=601';
+import { controlAVItems } from './control-av.js?v=601';
+import { MONITOR_INCHES, MONITOR_INCH_MIN, MONITOR_INCH_MAX } from './monitors.js?v=601';
 
 export const FURNITURE = Object.freeze({
   chairPitch: 700,        // 회의용 의자 1인 간격
@@ -330,6 +330,17 @@ export const ROOM_TYPES = Object.freeze([
           { value: 'one', label: '한쪽' },
           { value: 'both', label: '양쪽' },
         ] },
+      // 줄 각도(DEC-309) — 추가 열 · 한 줄 인원 · 곡선 · 보조석 배치에서 줄이 화면 쪽으로 벌어지는 한쪽 각도.
+      //   0° = 평행(오너 렌더링: 평택 컨퍼런스 룸), 5° = 오너 도면(DSR · SR3)에 가까운 기본값, 10° = DEC-306 까지의 값.
+      { key: 'vAngle', label: '줄 각도(한쪽)', type: 'select', default: '5', showWhen: { tableShape: 'v' },
+        choices: [
+          { value: '0', label: '0° 평행' },
+          { value: '5', label: '5°' },
+          { value: '10', label: '10°' },
+        ] },
+      // 가운데 통로 폭(DEC-309) — 0 이면 안쪽 두 줄이 꼭짓점에서 만난다. 값을 넣으면 그만큼 떨어지고 상석은 놓지 않는다.
+      { key: 'vAisle', label: '가운데 통로 폭(mm)', type: 'number', default: 0, min: 0, max: 4000,
+        showWhen: { tableShape: 'v' } },
       // **회의실 세 디자인 전용 옵션**(designs = TABLE_DIR_DESIGNS). 그 밖에서는 화면에 나오지도, 적용되지도 않는다.
       //   가로 = 지금까지의 배치. 세로 = 깊이축이 긴 변이 되는 배치(세로로 긴 실제 도면 대응).
       { key: 'tableDir', label: '테이블 방향', type: 'select', default: 'across',
@@ -667,7 +678,7 @@ function layoutVTable(o, W, D, cz, seed = []) {
 
 // V자형 + 추가 열 — 오너 도면(2026-12-01): V 두 줄 바깥에 같은 각도의 책상 줄이 양쪽에 평행하게 이어진다.
 //   · 추가 열을 쓰면 V 두 줄까지 모두 **좁은 강의용 책상**(rowTw)으로 바꾸고 촘촘하게 놓는다(오너 선택).
-//   · 각도는 도면처럼 **10°**(halfAngle)다. V자형 기본 20° 그대로 줄을 늘리면 바깥 줄일수록 옆으로 크게
+//   · 각도는 처음에 **5°**(halfAngle, DEC-309 — 오너 도면 DSR · SR3 에 가깝다)이고 '줄 각도'로 0° · 10° 도 고른다(DEC-306 까지 10°). V자형 기본 20° 그대로 줄을 늘리면 바깥 줄일수록 옆으로 크게
 //     벌어져, 도면 규모의 방(폭 약 24m)에 한 줄 두세 석밖에 앉지 못한다.
 //   · 줄은 V 팔을 **옆(X)으로만** 옮긴 사본이다 — 모든 줄이 같은 앞뒤 범위를 쓴다(도면과 같다).
 //     옆으로 rowGap / cos(각도) 만큼 옮기면 줄과 줄 사이 직각 거리가 rowGap 이 된다.
@@ -675,7 +686,13 @@ function layoutVTable(o, W, D, cz, seed = []) {
 //   · '좌석 수'는 전체 인원이다 — 상석 1석을 뺀 나머지를 모든 줄에 고르게 나눈다(오너 선택).
 //   · 방 폭이 모자라면 들어가는 줄 수까지만 놓고 알린다.
 //   vRows = 0 이면 여기 오지 않는다(layoutVTable 이 지금까지와 똑같이 그린다).
-export const V_ROWS = Object.freeze({ halfAngle: 10, rowTw: 600, chairOff: 500, rowGap: 1800 });
+export const V_ROWS = Object.freeze({ halfAngle: 5, rowTw: 600, chairOff: 500, rowGap: 1800 });
+// 줄 각도(DEC-309) — '0' · '5' · '10' 만 받는다. 없거나 다른 값이면 기본 halfAngle(5°).
+export const V_ROW_ANGLES = Object.freeze([0, 5, 10]);
+export function vRowAngle(o = {}) {
+  const a = Number(o.vAngle);
+  return o.vAngle !== undefined && o.vAngle !== null && o.vAngle !== '' && V_ROW_ANGLES.includes(a) ? a : V_ROWS.halfAngle;
+}
 // 곡선 줄 · 바깥 보조석(DEC-306) — bow: 줄 길이 대비 가운데가 바깥으로 휘는 깊이 · seg: 곡선 줄을 나누는 상판 수 ·
 //   auxGap: 가장 바깥 의자에서 보조석 의자까지(바깥쪽, mm). 오너 도면(SR3 101호) 비율을 참고한 그림 값이다.
 export const V_CURVE = Object.freeze({ bow: 0.06, seg: 4, auxGap: 900 });
@@ -714,10 +731,13 @@ function vRowItems(items, { c0, dir, out, L, tw, bow, seg, rotDeg, n, chairOff, 
 function layoutVTableRows(o, W, D, cz, seed = []) {
   const F = FURNITURE, V = V_TABLE, R = V_ROWS;
   const items = [...seed], notes = [];
-  const th = R.halfAngle * Math.PI / 180, sin = Math.sin(th), cos = Math.cos(th);
+  const angDeg = vRowAngle(o);                       // 줄 각도(DEC-309). 옵션이 없으면 V_ROWS.halfAngle(5°)
+  const th = angDeg * Math.PI / 180, sin = Math.sin(th), cos = Math.cos(th);
   const tw = R.rowTw;
+  const aisleH = Math.max(0, Math.min(4000, Number(o.vAisle) || 0)) / 2;   // 가운데 통로의 절반(mm)
+  const head = aisleH > 0 ? 0 : 1;                   // 통로가 있으면 상석을 놓지 않는다
   const shiftX = R.rowGap / cos;                     // 줄 하나를 옆으로 옮기는 거리
-  const headBack = tw * sin + F.chairClear;          // 꼭짓점 ~ 상석 의자 중심(깊이)
+  const headBack = tw * sin + (head ? F.chairClear : 0);   // 꼭짓점 ~ 상석 의자 중심(깊이). 통로가 있으면 상판 끝까지
   const depthRoom = D - F.frontClear - F.wallClear - headBack;
   const halfW = W / 2 - F.wallClear;
   const curved = o.vCurve === 'curve', aux = o.vAux === 'one' || o.vAux === 'both' ? o.vAux : null;
@@ -731,7 +751,10 @@ function layoutVTableRows(o, W, D, cz, seed = []) {
   //   V 가 화면 쪽으로 벌어지므로 휜 가운데는 대부분 끝보다 안쪽이라, 곡선이 더 쓰는 폭은 아주 조금이다.
   const uMax = bowK > 0 ? clamp((sin + 4 * bowK) / (8 * bowK), 0, 1) : 1;
   const reach = uMax * sin + 4 * bowK * uMax * (1 - uMax);
-  const maxLFor = k => Math.min(depthRoom / cos, (halfW - k * shiftX - outerW) / reach, capL);
+  //   0° 평행 직선이면 reach = 0 — 길이는 폭과 상관없고, 폭은 줄 수만 정한다.
+  const maxLFor = k => { const free = halfW - aisleH - k * shiftX - outerW;
+    if (free < 0) return 0;
+    return Math.min(depthRoom / cos, reach > 1e-9 ? free / reach : Infinity, capL); };
   // 방 폭에 들어가는 만큼만 줄을 더한다(가장 바깥 줄도 최소 길이는 되어야 한다).
   let k = o.vRows;
   while (k > 0 && maxLFor(k) < V.minL) k--;
@@ -739,14 +762,14 @@ function layoutVTableRows(o, W, D, cz, seed = []) {
   const maxL = clamp(maxLFor(k), V.minL, capL);
   const rowsPerSide = k + 1;                         // V 줄 + 추가 열
   const rowCap = fitCount(maxL - 400, F.chairPitch);
-  const capacity = 1 + rowCap * rowsPerSide * 2;
+  const capacity = head + rowCap * rowsPerSide * 2;
   const rows = rowsPerSide * 2;
   const perRow = o.vPerRow > 0 ? o.vPerRow : 0;                 // 한 줄 인원(DEC-306)
-  const want = perRow ? 1 + perRow * rows : o.seats;
+  const want = perRow ? head + perRow * rows : o.seats;
   const n = clamp(want, 0, capacity);
   // 상석을 뺀 인원을 줄마다 고르게 — 남는 자리는 안쪽 줄부터, 오른쪽·왼쪽 번갈아 하나씩 더한다.
   //   한 줄 인원을 정하면 모든 줄이 그 수(방에 들어가는 만큼)로 같다.
-  const rest = Math.max(0, n - 1);
+  const rest = Math.max(0, n - head);
   const per = Math.floor(rest / rows);
   const cnt = perRow ? Array.from({ length: rows }, () => Math.min(perRow, rowCap))
     : Array.from({ length: rows }, (_, r) => per + (r < rest - per * rows ? 1 : 0));   // r = 줄 순번(안쪽→바깥, 오→왼 번갈아)
@@ -761,26 +784,26 @@ function layoutVTableRows(o, W, D, cz, seed = []) {
     const dir = [s * sin, -cos], out = [s * cos, sin];
     for (let i = 0; i < rowsPerSide; i++) {
       // i = 0 은 V 줄(안쪽 모서리가 꼭짓점을 지난다), i ≥ 1 은 그 줄을 옆으로 i 번 옮긴 추가 열.
-      const c0 = [ax + s * i * shiftX + out[0] * tw / 2, zApex + out[1] * tw / 2];
+      const c0 = [ax + s * (aisleH + i * shiftX) + out[0] * tw / 2, zApex + out[1] * tw / 2];
       const m = cnt[i * 2 + side];
       const outer = i === rowsPerSide - 1;
       const withAux = outer && (aux === 'both' || (aux === 'one' && s === 1));
-      vRowItems(items, { c0, dir, out, L, tw, bow, seg: curved ? V_CURVE.seg : 1, rotDeg: 90 + s * R.halfAngle,
+      vRowItems(items, { c0, dir, out, L, tw, bow, seg: curved ? V_CURVE.seg : 1, rotDeg: 90 + s * angDeg,
         n: m, chairOff: R.chairOff, auxOff: withAux ? R.chairOff + V_CURVE.auxGap : 0 });
       if (withAux) auxN += m;
     }
   });
-  if (n >= 1) items.push(chairAt(ax, zApex + headBack, ax, zApex));   // 상석 — 화면을 바라본다
+  if (head && n >= 1) items.push(chairAt(ax, zApex + headBack, ax, zApex));   // 상석 — 화면을 바라본다(통로가 있으면 없음)
   if (perRow && perRow > rowCap) notes.push(`이 방 크기에서는 V자형 한 줄에 ${rowCap}석까지 들어갑니다.`);
   else if (n < want) notes.push(`이 방 크기에서는 V자형으로 ${capacity}석까지 들어갑니다.`);
   if (o.rug) {
-    const halfX = k * shiftX + L * sin + bow + outerW + 400;
+    const halfX = aisleH + k * shiftX + L * sin + bow + outerW + 400;
     // 러그는 방 안에 머문다 — 옆벽에서 200 mm 안쪽까지(넓은 줄 배치에서 벽 밖으로 나가지 않게, DEC-306)
     const rugW = Math.min(halfX * 2, W - 400), rugX = clamp(ax, 200 + rugW / 2, W - 200 - rugW / 2);
     items.push({ type: 'rug', x: rugX, z: zApex - L * cos / 2 + headBack / 2, rotY: 0, w: rugW, d: span + 1200 });
   }
   if (o.plant) addPlant(items, W, D);
-  const seated = perRow ? 1 + cnt.reduce((a, b) => a + b, 0) : n;
+  const seated = perRow ? head + cnt.reduce((a, b) => a + b, 0) : n;
   return { items, placed: { chairs: seated + auxN }, capacity, notes };
 }
 

@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=600"/>
-<link rel="stylesheet" href="./site-tabs.css?v=600"/>
-<link rel="stylesheet" href="./display.css?v=600"/>
+<link rel="stylesheet" href="./styles.css?v=601"/>
+<link rel="stylesheet" href="./site-tabs.css?v=601"/>
+<link rel="stylesheet" href="./display.css?v=601"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -101,6 +101,9 @@
             <select id="dcVCurve" aria-label="줄 모양"><option value="straight" selected>직선</option><option value="curve">곡선</option></select></label>
           <label class="field"><span class="lab">바깥 보조석 줄</span>
             <select id="dcVAux" aria-label="바깥 보조석 줄"><option value="none" selected>없음</option><option value="one">한쪽</option><option value="both">양쪽</option></select></label>
+          <label class="field"><span class="lab">줄 각도 (한쪽)</span>
+            <select id="dcVAngle" aria-label="줄 각도"><option value="0">0° 평행</option><option value="5" selected>5°</option><option value="10">10°</option></select></label>
+          <label class="field"><span class="lab">가운데 통로 폭 (m)</span><input type="number" id="dcVAisle" min="0" max="4" step="0.1" placeholder="0 = 꼭짓점"/></label>
           <div class="hint" id="dcVHint"></div>
         </div>
         <label class="field"><span class="lab">맨 앞줄 좌석 폭 (m)</span><input type="number" id="dcSeatSpan" min="0" step="0.1" placeholder="자동"/></label>
@@ -242,12 +245,12 @@
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v600</span>
+        <span class="verTag">화면 버전 v601</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=600"></script>
+<script type="module" src="./display-app.js?v=601"></script>
 </body>
 </html>
