@@ -37,6 +37,17 @@ export const VIEW_RULES = Object.freeze({
   wallMargin: 500,     // 좌석 폭 자동값 = 방 가로 − 양쪽 벽 여유(각 500mm)
 });
 
+/**
+ * '한눈에 들어오는지' 판정에 쓰는 화면 가로의 기준 영상비(DEC-292, 오너 지정).
+ *   콘텐츠가 얼마나 크게 보이는지는 화면 세로가 정하므로, 16:9 보다 가로로 긴 화면은 화면 전체 가로가 아니라
+ *   세로에서 정해지는 16:9 영역(가로 = 세로 × 16 ÷ 9)으로 잰다. 16:9 이하인 화면은 실제 가로 그대로다.
+ */
+export const WIDTH_BASIS_ASPECT = 16 / 9;
+/** 판정에 쓰는 화면 가로(mm) — 실제 가로와 '세로 × 16 ÷ 9' 중 작은 쪽. */
+export function widthBasisMm(screenW, screenH) {
+  return (pos(screenW) && pos(screenH)) ? Math.min(screenW, screenH * WIDTH_BASIS_ASPECT) : null;
+}
+
 /** TV · 모니터 해상도 목록 — [가로, 세로]. 사이니지는 모델 자료의 해상도를 쓴다. */
 export const RESOLUTIONS = Object.freeze({
   FHD: Object.freeze([1920, 1080]),
@@ -135,7 +146,10 @@ export function viewChecks(p = {}) {
   const farLimit = screenH * R.farFactor, nearLimit = noPitch ? null : nearLimitMm({ kind: led ? 'led' : 'lcd', pixelMm: px });
   const nearBasis = led ? `피치 ${mmTxt(px)}mm × ${R.ledNearLabel}`
     : `${p.resLabel ? `${p.resLabel} ` : ''}픽셀 간격 ${mmTxt(px)}mm × ${R.nearArcMin.toLocaleString('ko-KR')}(1분각)`;
-  const widthAngle = 2 * Math.atan(screenW / 2 / near) * DEG;
+  // 가로로 긴 화면은 세로 기준 16:9 영역으로 잰다(DEC-292). 화면 전체 각도는 참고로만 적는다.
+  const basisW = widthBasisMm(screenW, screenH), wide = screenW > basisW + 0.5;
+  const widthAngle = 2 * Math.atan(basisW / 2 / near) * DEG;
+  const widthAngleFull = 2 * Math.atan(screenW / 2 / near) * DEG;
   const lookUp = Math.max(0, Math.atan((top - e) / near) * DEG);
   const sideAngle = Math.atan(span / 2 / near) * DEG;
   const checks = [
@@ -146,7 +160,8 @@ export function viewChecks(p = {}) {
     : { id: 'near', label: '가장 가까운 자리에서 픽셀이 보이지 않는지', pass: near >= nearLimit,
       detail: `${m2(near)}m ${near >= nearLimit ? '≥' : '<'} ${nearBasis} (${m2(nearLimit)}m)` },
     { id: 'width', label: '맨 앞자리에서 한눈에 들어오는지', pass: widthAngle <= R.maxWidthAngle,
-      detail: `맨 앞자리에서 화면 가로 ${deg(widthAngle)}° (${R.maxWidthAngle}° 이하)` },
+      detail: wide ? `맨 앞자리에서 16:9 영역(가로 ${m2(basisW)}m) ${deg(widthAngle)}° (${R.maxWidthAngle}° 이하) · 화면 전체는 ${deg(widthAngleFull)}°`
+        : `맨 앞자리에서 화면 가로 ${deg(widthAngle)}° (${R.maxWidthAngle}° 이하)` },
     { id: 'lookup', label: '올려다보는 각도', pass: lookUp <= R.maxLookUp,
       detail: top <= e ? `화면 위끝(${m2(top)}m)이 눈높이(${m2(e)}m)보다 낮습니다`
         : `맨 앞자리에서 화면 위끝까지 ${deg(lookUp)}° (${R.maxLookUp}° 이하 권장)` },
@@ -158,7 +173,7 @@ export function viewChecks(p = {}) {
   ];
   return {
     ok: true, checks, passed: checks.filter(c => c.pass).length, total: checks.filter(c => !c.skipped).length,
-    values: { top, farLimit, nearLimit, widthAngle, lookUp, sideAngle },
+    values: { top, farLimit, nearLimit, widthAngle, widthAngleFull, widthBasis: basisW, lookUp, sideAngle },
   };
 }
 
