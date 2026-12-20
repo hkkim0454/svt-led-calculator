@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=587';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=587';
-import { seated } from './display-views.js?v=587';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=587';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=588';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=588';
+import { seated } from './display-views.js?v=588';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=588';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -29,7 +29,11 @@ export const FOV_STD = Object.freeze({ thx: 40, smpte: 30 });
  *  어림 규칙: 최대 시청 거리 15 ft(4,572 mm)마다 글자 높이 1 in(25.4 mm). */
 export const EXTRON_VW = Object.freeze({
   pixelArcMin: 1, textMin: 15, textMax: 20, textTooSmall: 10, ruleTextMm: 25.4, ruleDistMm: 4572,
+  // 「Environmental Considerations & Human Factors」 16~17쪽(그림 2-3 · 2-4) — 화면 세로(H) 기준 거리와 시야 각도 (DEC-296)
+  minH: 2, prefMinH: 2.5, maxH: 8, eyeUp: 25, fieldUp: 50, symbolHalf: 30,
 });
+/** 04절 '화면 크기 기준 최소 거리' 예시 화면 — 3,840 × 2,160 mm · P1.5 (DEC-296) */
+export const MIN_H_EXAMPLE = Object.freeze({ w: 3840, h: 2160, pitch: 1.5 });
 /** 크기 h 가 거리 d 에서 보이는 각도(분) */
 export const arcMinOf = (h, d) => Math.atan(h / d) * 180 / Math.PI * 60;
 /** am 분각으로 보이는 거리 ÷ 크기 */

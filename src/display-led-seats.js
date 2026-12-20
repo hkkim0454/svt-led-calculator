@@ -4,9 +4,9 @@
 //   그래서 두 탭의 좌석 그림이 어긋날 수 없다. room-presets.js 와 LED 설계 탭의 코드는 읽기만 한다.
 //   좌표: LED 설계는 방 왼쪽 모서리가 x 0, 이 탭은 화면 가운데가 x 0. z(화면에서의 거리)는 같다.
 //   앉은 방향: LED 설계의 rotY(도, 0 = 화면 쪽)를 그대로 라디안으로 바꾼 것이 이 탭의 face 다.
-import { layoutRoom, normalizeOptions, autoDepthForType } from './room-presets.js?v=587';
-import { normalizeDesign } from './room-design.js?v=587';
-import { removeSeats, reconcileSeatEdit } from './seat-edit.js?v=587';
+import { layoutRoom, normalizeOptions, autoDepthForType } from './room-presets.js?v=588';
+import { normalizeDesign } from './room-design.js?v=588';
+import { removeSeats, reconcileSeatEdit } from './seat-edit.js?v=588';
 
 /** 좌석을 그대로 가져올 수 있는 용도 — 회의실 계열과 강의실. 강당(단차) · 상황실(콘솔) · 아이디에이션은 아직 아니다. */
 export const LED_SEAT_TYPES = Object.freeze(['meeting', 'classroom']);

@@ -218,3 +218,25 @@ test('⑧ Extron 비디오월 가이드 비교(DEC-268) — 숫자를 공식으�
   assert.match(html, /href="https:\/\/www\.extron\.com\/article\/videowallsysdg"/);
   assert.match(html, /Videowall Systems Design Guide<\/i> 3판\(2022, Rev E\)/);
 });
+
+test('⑨ Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-296) — 공식으로 다시 계산하면 같고, 판정 규칙은 그대로다', () => {
+  const { text, rows } = theoryValues();
+  // 판정 규칙은 그대로: 가로 60° · 올려다보기 30° · LED 피치 × 2.4384
+  assert.equal(DC.maxWidthAngle, 60); assert.equal(DC.maxLookUp, 30); assert.equal(DC.ledNearK, 8 * 0.3048);
+  // 04: 3,840 × 2,160 · P1.5 → 픽셀 3.66 m · 가로 60° 3.33 m(1.54H) · 2H 4.32 m · 2.5H 5.40 m
+  const flat = rows.thExtronMinH.map(r => r.join(' | ')).join('\n');
+  for (const t of ['3.66 m (화면 세로 × 1.69)', '3.33 m (화면 세로 × 1.54)', '화면 세로 × 2 | 4.32 m (화면 세로 × 2.00)', '화면 세로 × 2.5 | 5.40 m (화면 세로 × 2.50)']) assert.ok(flat.includes(t), t);
+  assert.equal(text.exWidthH, ((16 / 9) / 2 / Math.tan(Math.PI / 6)).toFixed(2));
+  assert.equal(text.exWidthH, '1.54');
+  assert.equal(text.exMinHPix, '3.66'); assert.equal(text.exMinH2, '4.32');
+  assert.equal(text.exMinH, '2'); assert.equal(text.exPrefMinH, '2.5'); assert.equal(text.exMaxH, '8');
+  // 05: 기호 인식 좌우 30° = 가로 60° · 눈 회전 위쪽 25° 대비 도구 30°
+  const fov = rows.thExtronFov.map(r => r.join(' | ')).join('\n');
+  for (const t of ['좌우 5 ~ 30°', '맨 앞자리 60° 이하 (좌우 30°) | 같습니다', '위쪽 한계 25° (시야 한계 50°)', '도구가 5° 너그럽습니다']) assert.ok(fov.includes(t), t);
+  // 화면: 표 자리 · 03 × 8 행 · 09 행 · 출처
+  for (const id of ['thExtronMinH', 'thExtronFov']) assert.match(html, new RegExp(`<tbody id="${id}"></tbody>`));
+  assert.match(html, /Extron 비디오월 가이드의 최대 거리 <span data-k="exMaxH">8<\/span>H/);
+  assert.match(html, /<td class="name">화면 크기 기준 최소 거리<\/td>/);
+  assert.match(html, /Environmental Considerations &amp; Human Factors」\(16~17쪽/);
+  assert.match(html, /ISO 11064-1:2000/);
+});
