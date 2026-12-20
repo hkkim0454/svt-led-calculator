@@ -101,7 +101,7 @@ test('⑧ 와이드 장표(32:9) — 32:9 화면은 한 장, 더 긴 화면은 �
   assert.ok(s.includes('32:9 장표') && !s.includes('좌우로 반복'));
 });
 
-// ── 와이드는 화면 비율만큼 늘어난다 · LED 설계 03 화면 콘텐츠 (DEC-310) ─────────────────────────
+// ── 와이드는 화면 비율만큼 늘어난다 · LED 설계 03 화면 콘텐츠 (DEC-311) ─────────────────────────
 test('⑬ 와이드 장표 — 32:9 는 예전과 같고, 48:9 에서는 한 장으로 꽉 찬다', async () => {
   const { slideLayout: L, slideFit: F, WIDE_W, WIDE_MAX } = await import('../src/screen-slides.js');
   assert.deepEqual(L('wide', 32 / 9), L('wide'));                 // 32:9 · 비율 없음 = DEC-297 그대로
@@ -131,7 +131,7 @@ test('⑭ LED 설계 03 — 화면 콘텐츠 선택칸 · 같은 장표 정의 �
   assert.match(app, /led3dImage\(\) \|\| led3dContentImage\(/, '직접 넣은 이미지가 먼저');
 });
 
-test('⑮ 16:9 글자 견본 — 이름과 16:9 판 그리기 (DEC-311)', async () => {
+test('⑮ 16:9 글자 견본 — 이름과 16:9 판 그리기 (DEC-312)', async () => {
   const { CONTENT_LABEL: CL } = await import('../src/screen-slides.js');
   assert.equal(CL.sample, '16:9 글자 견본');
   assert.match(read('../src/theory.html'), /data-content="sample" class="on" aria-pressed="true">16:9 글자 견본<\/button>/);

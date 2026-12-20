@@ -5,7 +5,7 @@
 //   저장소에 들어 있는 Three.js(src/vendor/three)만 불러온다. 단위: spec 은 mm, Three.js 장면은 m.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from './vendor/three/three.module.min.js';
-import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=602';
+import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=603';
 
 const M = mm => mm / 1000;
 const DEG = Math.PI / 180;
@@ -165,7 +165,7 @@ function screenCanvas(spec, tone = 'dark', maxW = 2048) {
 }
 
 /**
- * 16:9 글자 견본(DEC-311) — 16:9 보다 가로로 긴 화면은 견본을 화면 세로에 맞춘 16:9 판으로 가운데에 그리고,
+ * 16:9 글자 견본(DEC-312) — 16:9 보다 가로로 긴 화면은 견본을 화면 세로에 맞춘 16:9 판으로 가운데에 그리고,
  *   양옆은 견본 바탕색으로 채운다(장표처럼 화면 비율로 늘이지 않는다). 글자 높이는 화면 세로 기준(%EH)이라 그대로다.
  *   16:9 이하 화면은 지금까지처럼 화면 전체에 그린다.
  */
@@ -197,7 +197,7 @@ function sample169Canvas(spec, tone, maxW) {
  */
 function slideCanvas(spec, kind, showJudge, maxW = 2048) {
   const { w, h } = spec.screen, ratio = w / h;
-  const lay = slideLayout(kind, ratio);             // 와이드는 화면 비율만큼 늘어난다(DEC-310)
+  const lay = slideLayout(kind, ratio);             // 와이드는 화면 비율만큼 늘어난다(DEC-311)
   const W = Math.min(ratio > 2.4 ? 4096 : 2048, Math.max(1024, maxW)), H = Math.max(256, Math.min(4096, Math.round(W * h / w)));
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');

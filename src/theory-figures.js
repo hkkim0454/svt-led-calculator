@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=602';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=602';
-import { seated } from './display-views.js?v=602';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=602';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=603';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=603';
+import { seated } from './display-views.js?v=603';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=603';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -318,7 +318,7 @@ export function ehSampleSvg(b = exampleBasis(), opt = {}) {
  *   16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 이어 붙인다.
  */
 function slideSvg(b, kind) {
-  const asp = b.screen.w / b.screen.h, lay = slideLayout(kind, asp);   // 와이드는 화면 비율만큼 늘어난다(DEC-310)
+  const asp = b.screen.w / b.screen.h, lay = slideLayout(kind, asp);   // 와이드는 화면 비율만큼 늘어난다(DEC-311)
   const W = 760, sw = Math.min(700, 300 * asp), sh = sw / asp, sx = (W - sw) / 2, sy = 16, bz = 7, o = [];
   o.push(`<rect class="tfBezelShadow" x="${n(sx - bz + 3)}" y="${n(sy - bz + 6)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
   o.push(`<rect class="tfBezel" x="${n(sx - bz)}" y="${n(sy - bz)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);

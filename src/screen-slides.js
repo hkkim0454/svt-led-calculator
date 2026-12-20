@@ -4,7 +4,7 @@
 //
 // 좌표: 16:9 장표 1920 × 1080. 장표 세로 1080 = 540pt(파워포인트 와이드 기본, PT_RULE.slidePt)이므로 1pt = 2 단위.
 // 글자의 y 는 글자 바닥선(baseline)이다. 장표 안 문구는 모두 예시이고 실제 고객 · 가격 정보는 넣지 않는다.
-import { textLegibility, PT_RULE } from './display-calc.js?v=602';
+import { textLegibility, PT_RULE } from './display-calc.js?v=603';
 
 export const SLIDE_W = 1920, SLIDE_H = 1080, PT_UNIT = SLIDE_H / PT_RULE.slidePt;
 /** 화면 콘텐츠 종류 — 'sample' 은 글자 견본(기존 그림), 나머지는 발표 장표 */
@@ -104,7 +104,7 @@ function dashboard() {
   return { bg: '#10141B', els: o };
 }
 
-// 와이드 장표는 화면 비율만큼 가로로 늘어난다(DEC-310) — 32:9 보다 긴 화면(예: 48:9)에서도 같은 장표를 이어 붙이지 않고
+// 와이드 장표는 화면 비율만큼 가로로 늘어난다(DEC-311) — 32:9 보다 긴 화면(예: 48:9)에서도 같은 장표를 이어 붙이지 않고
 //   한 장으로 꽉 채운다. 왼쪽 기둥과 오른쪽 알림은 폭이 그대로이고, 가운데(KPI 칸 · 추이 그래프)가 늘어난다.
 //   w = 3840(32:9)이면 DEC-297 의 장표와 좌표가 하나도 다르지 않다.
 const WIDE_KPI = [['평균 휘도', '812 nit', '목표 800 nit', 'sub'], ['소비전력', '18.4 kW', '전일 대비 −3%', 'good'], ['송출 콘텐츠', '1,284건', '오늘 누적', 'sub'],
@@ -170,7 +170,7 @@ function wide(w = WIDE_W) {
 
 const BUILD = { report, keynote, dashboard, wide };
 /** 장표 구성 — { bg, els: [{t:'rect'|'line'|'text', ...}], w: 장표 가로(단위, 16:9 = 1920 · 32:9 = 3840) }. 모르는 종류면 null. */
-//   aspect: 화면 가로 ÷ 세로. 와이드 장표만 쓴다 — 32:9 보다 긴 화면이면 그 비율로 늘어나 한 장으로 꽉 찬다(DEC-310).
+//   aspect: 화면 가로 ÷ 세로. 와이드 장표만 쓴다 — 32:9 보다 긴 화면이면 그 비율로 늘어나 한 장으로 꽉 찬다(DEC-311).
 //   상한 WIDE_MAX(12:1)보다 긴 화면은 그 장표를 좌우로 이어 붙인다. 다른 장표는 16:9 그대로다.
 export const WIDE_MAX = SLIDE_H * 12;
 export function slideLayout(kind, aspect) {
@@ -181,7 +181,7 @@ export function slideLayout(kind, aspect) {
 }
 
 /**
- * 장표를 화면(가로 ÷ 세로 = aspect)에 띄운 SVG 문자열 — LED 설계 03 미리보기용(DEC-310). DOM 없음.
+ * 장표를 화면(가로 ÷ 세로 = aspect)에 띄운 SVG 문자열 — LED 설계 03 미리보기용(DEC-311). DOM 없음.
  *   채우는 규칙은 slideFit 과 같다(16:9 장표는 세로를 채우고 가로로 긴 화면은 좌우로 이어 붙인다 · 와이드는 늘어난다).
  * @param {string} kind
  * @param {number} aspect

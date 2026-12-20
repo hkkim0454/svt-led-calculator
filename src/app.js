@@ -1,38 +1,38 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=602';
-import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=602';
-import { MODELS } from './models.js?v=602';
+import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=603';
+import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=603';
+import { MODELS } from './models.js?v=603';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=602';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=603';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=602';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=602';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=602';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=603';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=603';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=603';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=602';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=602';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=603';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=603';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=602';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=603';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=602';
-import { createViewerGL } from './render3d-gl.js?v=602';
+} from './room-presets.js?v=603';
+import { createViewerGL } from './render3d-gl.js?v=603';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=602';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=602';
-import { normalizeDesign, designsFor } from './room-design.js?v=602';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=602';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=602';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=602';
-import { ledImageFit } from './led-image.js?v=602';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=602';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=602';
-import { steppedValue } from './num-step.js?v=602';
-import { pickStep } from './step-pick.js?v=602';
-import { slideSvgMarkup } from './screen-slides.js?v=602';   // 03 화면 콘텐츠(DEC-310)
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=603';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=603';
+import { normalizeDesign, designsFor } from './room-design.js?v=603';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=603';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=603';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=603';
+import { ledImageFit } from './led-image.js?v=603';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=603';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=603';
+import { steppedValue } from './num-step.js?v=603';
+import { pickStep } from './step-pick.js?v=603';
+import { slideSvgMarkup } from './screen-slides.js?v=603';   // 03 화면 콘텐츠(DEC-311)
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -591,7 +591,7 @@ const pvPersonImg = {};            // 커스텀 업로드(키=인물키) dataURL
 // 내장 이미지 경로. photo 항목은 file 필드 사용. 이미지 로드 실패는 콘솔에 파일명 명시(조용한 대체 금지).
 const personBuiltinSrc = p => `img/people/${(PEOPLE[p] && PEOPLE[p].file) || p + '.png'}`;
 let pvImage = null;    // LED 화면에 넣을 이미지(data URL). 세션 한정(구성 저장엔 미포함).
-// LED 화면 콘텐츠(DEC-310) — 'none' 이면 지금처럼 파란 빛. 장표는 디스플레이 계산기 · 기술 자료와 같은 정의(screen-slides.js)를
+// LED 화면 콘텐츠(DEC-311) — 'none' 이면 지금처럼 파란 빛. 장표는 디스플레이 계산기 · 기술 자료와 같은 정의(screen-slides.js)를
 //   LED 실제 크기 비율로 그린 SVG 다. 직접 넣은 이미지(pvImage)가 있으면 그것이 먼저다. 세션 한정.
 let pvContent = 'none';
 const pvContentCache = new Map();
@@ -1246,7 +1246,7 @@ function renderPreview() {
       ? `<div class="rs3LedGridOv" style="background-size:${(Lw / r.cols).toFixed(2)}px ${(Lh / r.rows).toFixed(2)}px"></div>` : '';
     ledExtra = `<img class="rs3LedImg" src="${pvImage}" draggable="false" style="width:${iw.toFixed(1)}px;height:${ih.toFixed(1)}px;left:${left.toFixed(1)}px;top:${top.toFixed(1)}px"/>${ov}`;
   } else if (pvContentSrc(r.actualW / r.actualH)) {
-    // 화면 콘텐츠(DEC-310) — LED 비율로 그린 장표라 LED 를 꼭 맞게 채운다(끌어 옮기기 없음)
+    // 화면 콘텐츠(DEC-311) — LED 비율로 그린 장표라 LED 를 꼭 맞게 채운다(끌어 옮기기 없음)
     pvLedGeom = null;
     const ov = pvShow.cellgrid
       ? `<div class="rs3LedGridOv" style="background-size:${(Lw / r.cols).toFixed(2)}px ${(Lh / r.rows).toFixed(2)}px"></div>` : '';
@@ -1363,7 +1363,7 @@ function led3dImage() {
   return pv3dImg;
 }
 
-// 3D 뷰의 화면 콘텐츠 그림(DEC-310) — 장표 SVG 를 이미지로 읽어 둔다. 다 읽히면 다시 그린다.
+// 3D 뷰의 화면 콘텐츠 그림(DEC-311) — 장표 SVG 를 이미지로 읽어 둔다. 다 읽히면 다시 그린다.
 let pv3dContentImg = null, pv3dContentSrc = null;
 function led3dContentImage(aspect) {
   const src = pvContentSrc(aspect);
@@ -1478,7 +1478,7 @@ function renderPreview3D() {
     items,
     // LED 화면 이미지 — 정면 뷰에서 넣은 그림을 3D에서도 그대로 쓴다(같은 맞춤·같은 위치).
     ledImage: (() => {
-      const img = led3dImage() || led3dContentImage(r.actualW / r.actualH);   // 직접 넣은 이미지가 먼저, 없으면 화면 콘텐츠(DEC-310)
+      const img = led3dImage() || led3dContentImage(r.actualW / r.actualH);   // 직접 넣은 이미지가 먼저, 없으면 화면 콘텐츠(DEC-311)
       if (!img || !img.complete || !img.naturalWidth) return null;
       if (!pvImage) return { img, mode: 'width', panX: 0.5, panY: 0.5, aspect: r.actualW / r.actualH, src: img.src };
       return { img, mode: pvImgMode, panX: pvImgPanX, panY: pvImgPanY,
@@ -4108,7 +4108,7 @@ document.addEventListener('keydown', async e => {
 // 세로 돌리기: 사이니지 패널을 90° 회전(세로 설치). 단독형·비디오월 공통. 다시 누르면 가로로.
 $('#pvRotateBtn')?.addEventListener('click', () => { svPortrait = !svPortrait; renderAll(); });
 // 사람 선택(실사 3종: 남 정장·남 무대·여). 선택 시 사진·키 라벨(남173/여165)이 바뀐다.
-$('#pvContentSel')?.addEventListener('change', e => {   // 화면 콘텐츠(DEC-310)
+$('#pvContentSel')?.addEventListener('change', e => {   // 화면 콘텐츠(DEC-311)
   pvContent = ['report', 'keynote', 'dashboard', 'wide'].includes(e.target.value) ? e.target.value : 'none';
   renderPreview();
 });
