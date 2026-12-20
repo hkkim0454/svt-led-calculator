@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=593';
-import { MODELS } from './models.js?v=593';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=593';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=593';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=593';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=593';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=593';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=593';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=593';
+} from './engine.js?v=594';
+import { MODELS } from './models.js?v=594';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=594';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=594';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=594';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=594';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=594';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=594';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=594';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });

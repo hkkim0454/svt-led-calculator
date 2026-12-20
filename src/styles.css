@@ -1687,3 +1687,19 @@ header.top.menuOpen{position:relative;z-index:50}
   #readout.readTop.readBasis .metric.sub .b{grid-column:1 / -1}
 }
 @media print{ .readBar .readSeg{display:none} }
+
+/* ── 04 산출 스펙 — 상세 보기만 보고서 표 양식(DEC-302, 오너 지정: "이 부분만 컨설팅형" · "요약보기는 디자인 그대로").
+   #readout.readTop.readBasis(상세 보기)에만 건다. 요약 보기 · 카드 바깥 · 사이니지 스펙은 그대로다.
+   색면과 칸 배경을 없애고 가는 선으로 나눈 표로 보이며, 강조는 실제 모듈 크기 숫자 하나에만 둔다. 색은 이미 있는 이름표만 쓴다. */
+#readout.readTop.readBasis{gap:0;background:transparent;border:0;border-radius:0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+#readout.readTop.readBasis .metric{background:transparent}
+/* 칸 사이 선은 왼쪽 · 위쪽 그림자로 긋는다 — 줄이 바뀌어도(2칸 × 2줄) 맞고, 바깥쪽 선은 overflow 로 잘린다 */
+#readout.readTop.readBasis{overflow:hidden}
+#readout.readTop.readBasis .metric.top{box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line)}
+#readout.readTop.readBasis .metric.top .k{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+#readout.readTop.readBasis .metric.top .v{font-weight:800;color:var(--ink)}
+#readout.readTop.readBasis .metric.hero .v{color:var(--accent)}
+#readout.readTop.readBasis .metric.hero .u,#readout.readTop.readBasis .metric.hero .b{color:var(--muted);opacity:1}
+#readout.readTop.readBasis .metricGrp{padding:14px 4px 6px;font-size:12px;color:var(--ink);background:transparent;border-top:2px solid var(--ink)}
+#readout.readTop.readBasis .metric.sub{padding:9px 4px;border-top:1px solid var(--line)}
+#readout.readTop.readBasis .metric.sub .v{font-weight:700}
