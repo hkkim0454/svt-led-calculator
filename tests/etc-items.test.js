@@ -105,3 +105,18 @@ test('⑨ 적용 제품군 — series 를 적은 품목은 그 제품군 모델�
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /filter\(it => etcItemApplies\(it, series\)\)/);
 });
+
+test('⑩ 견적 수량 칸 — 길이 묶음 단위(10M)는 "10m × 3 (30m)" 로 표시 (DEC-285)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const i = app.indexOf('function qtyCell(');
+  assert.ok(i > 0);
+  const body = app.slice(i, app.indexOf('\n}\n', i) + 2);
+  const qtyCell = new Function('esc', `${body}; return qtyCell;`)(s => String(s));
+  assert.equal(qtyCell(3, '10M'), '10m × 3 (30m)');
+  assert.equal(qtyCell(15, '10M'), '10m × 15 (150m)');
+  assert.equal(qtyCell(2, 'EA'), '2 EA');
+  assert.equal(qtyCell(1, '10EA'), '10EA × 1 (10EA)');
+  assert.equal(qtyCell(3, '10EA'), '10EA × 3 (30EA)');
+  assert.match(app, /<td>\$\{qtyCell\(l\.qty, l\.unit\)\}<\/td>/);
+});

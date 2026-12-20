@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=577';
-import { MODELS } from './models.js?v=577';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=577';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=577';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=577';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=577';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=577';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=577';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, arcMinOf, ratioAt } from './theory-figures.js?v=577';
+} from './engine.js?v=580';
+import { MODELS } from './models.js?v=580';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=580';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=580';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=580';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=580';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches } from './display-calc.js?v=580';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=580';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, arcMinOf, ratioAt } from './theory-figures.js?v=580';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -188,7 +188,9 @@ if (typeof document !== 'undefined') {
     const sc = b.screen, parts = [];
     const size = `${fmtMm(sc.w)} × ${fmtMm(sc.h)} mm`;
     const title = sc.title && !sc.title.includes(' mm') ? `${sc.title} · ${size}` : (sc.title || size);   // 이름에 크기가 있으면 다시 붙이지 않는다
-    parts.push(`화면: ${NAMES[src]} · ${title}`);
+    const inch = diagonalInches(sc.w, sc.h);                           // 대각 인치(DEC-287) — 환산은 display-calc.js 의 것을 쓴다
+    const inchTxt = inch && !title.includes('인치') ? ` (대각 ${Math.round(inch)}인치)` : '';   // 이름에 인치가 있으면 다시 붙이지 않는다
+    parts.push(`화면: ${NAMES[src]} · ${title}${inchTxt}`);
     if (src !== 'example') {
       const SEAT_SRC = { led: 'LED 설계 3D 배치', display: '디스플레이 계산기' };
       parts.push(b.seats ? `좌석: ${SEAT_SRC[b.seatsFrom] || '디스플레이 계산기'} · 맨 앞줄 ${(b.seats.near / 1000).toFixed(2)} m · 맨 뒷줄 ${(b.seats.far / 1000).toFixed(2)} m`

@@ -62,7 +62,7 @@ test('⑤ 평가 문구를 두지 않는다 — 근거 문구에 검증 · 적�
 test('⑥ 근거는 engine 결과와 같은 값을 읽는다 — 화면 코드에서 다시 계산하지 않는다', () => {
   // 화면 코드가 근거에 쓰는 것은 모델 값 · engine 결과 · engine 상수뿐이다.
   assert.match(app, /clearanceLoss, WATT_TO_BTU, SPARE_TIERS \} from '\.\/engine\.js\?v=\d+';/);
-  assert.match(app, /import \{ nearLimitMm, VIEW_RULES \} from '\.\/display-calc\.js\?v=\d+';/);   // 최소 시청거리(DEC-285)
+  assert.match(app, /import \{ nearLimitMm, VIEW_RULES \} from '\.\/display-calc\.js\?v=\d+';/);   // 최소 시청거리(DEC-288)
   assert.match(fn, /const clrMm = frameClearanceMm\(m\.series\);/);
   assert.match(fn, /`최대 소비전력 \$\{fmt\(r\.maxW\)\} W × \$\{fmt\(WATT_TO_BTU, 3\)\}`/);
   assert.match(fn, /m\.typicalPower != null \? `캐비닛당 평균 \$\{fmt\(m\.typicalPower\)\} W × \$\{fmt\(n\)\}대` : \(r\.typW != null \? `최대 소비전력 × \$\{DEFAULTS\.powerFactor\}` : ''\)/);
@@ -100,7 +100,7 @@ test('⑧ 스타일 — 04 카드 안에만 걸고, 색은 이미 있는 이름�
   assert.match(block, /@media print\{ \.readBar \.readSeg\{display:none\} \}/);   // DEC-283
 });
 
-test('⑨ 근거에 실제 숫자 — 대각은 인치(")로, 예비 · S-Box 예비 · 화면 값 · 최소 시청거리 근거를 적는다(DEC-285)', () => {
+test('⑨ 근거에 실제 숫자 — 대각은 인치(")로, 예비 · S-Box 예비 · 화면 값 · 최소 시청거리 근거를 적는다(DEC-288)', () => {
   assert.match(fn, /\{ k: '대각', v: fmt\(r\.diagIn, 1\), u: '"', g: '화면', b: `√\(\$\{fmt\(r\.actualW\)\}² \+ \$\{fmt\(r\.actualH\)\}²\) mm ÷ 25\.4 mm` \}/);
   assert.doesNotMatch(fn, /u: "'"/, '대각 단위에 피트 기호를 쓰지 않는다');
   // 예비 캐비닛: engine spareCount 와 같은 갈래(직접 입력 > 삼성 고정 표 > 시리즈 기본율)
