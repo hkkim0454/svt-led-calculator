@@ -116,7 +116,7 @@ line.tfWarn{stroke:var(--warn)} line.bdm3{stroke:var(--bdm3);stroke-width:2.4;st
 rect.bdm2{fill:var(--bdm2)} rect.bdm25{fill:var(--bdm25)} circle.bdm2,circle.bdm25,circle.bdm4{fill:var(--ink-2)}
 rect.bdm3{fill:var(--bdm-pale)} circle.bdm3{fill:var(--bdm3)} rect.bdm4{fill:var(--bdm4);fill-opacity:.45}
 text.tfOk{fill:var(--ok)} text.bdm2,text.bdm25,text.bdm4{fill:var(--ink)} text.tfAcc{fill:var(--accent)}
-text.tfWarn{fill:var(--warn)} text.tfFovNote{fill:var(--warn)} text.bdm3{fill:var(--ink)}
+text.tfWarn{fill:var(--warn)} text.bdm3{fill:var(--ink)}
 .thBasis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-inner);
   background:var(--panel-solid);border:1px solid var(--line);font-size:13px;color:var(--ink)}
 .thBasis > b{font-size:12px;color:var(--muted)}

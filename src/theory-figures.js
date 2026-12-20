@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=586';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=586';
-import { seated } from './display-views.js?v=586';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_COLOR, JUDGE_LABEL } from './screen-slides.js?v=586';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=588';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=588';
+import { seated } from './display-views.js?v=588';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=588';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -20,7 +20,7 @@ export const HOUSE_EH = 2.5;
 const W_PER_DIAG = 16 / Math.hypot(16, 9);
 /** 화면 가로가 deg 로 보이는 거리 ÷ 대각(16:9) */
 export const diagFactor = deg => W_PER_DIAG / (2 * Math.tan(deg / 2 * Math.PI / 180));
-/** 화면 가로가 deg 로 보이는 거리 ÷ 화면 가로 — 영상비와 무관하다(16:9 에서는 대각 × diagFactor 와 같은 거리, DEC-289) */
+/** 화면 가로가 deg 로 보이는 거리 ÷ 화면 가로 — 영상비와 무관하다(16:9 에서는 대각 × diagFactor 와 같은 거리) */
 export const widthFactor = deg => 1 / (2 * Math.tan(deg / 2 * Math.PI / 180));
 /** 그림에 쓰는 시야각 기준 — THX 40° · SMPTE 30° */
 export const FOV_STD = Object.freeze({ thx: 40, smpte: 30 });
@@ -29,10 +29,10 @@ export const FOV_STD = Object.freeze({ thx: 40, smpte: 30 });
  *  어림 규칙: 최대 시청 거리 15 ft(4,572 mm)마다 글자 높이 1 in(25.4 mm). */
 export const EXTRON_VW = Object.freeze({
   pixelArcMin: 1, textMin: 15, textMax: 20, textTooSmall: 10, ruleTextMm: 25.4, ruleDistMm: 4572,
-  // 「Environmental Considerations & Human Factors」 16~17쪽(그림 2-3 · 2-4) — 화면 세로(H) 기준 거리와 시야 각도 (DEC-294)
+  // 「Environmental Considerations & Human Factors」 16~17쪽(그림 2-3 · 2-4) — 화면 세로(H) 기준 거리와 시야 각도 (DEC-296)
   minH: 2, prefMinH: 2.5, maxH: 8, eyeUp: 25, fieldUp: 50, symbolHalf: 30,
 });
-/** 04절 '화면 크기 기준 최소 거리' 예시 화면 — 3,840 × 2,160 mm · P1.5 (DEC-294) */
+/** 04절 '화면 크기 기준 최소 거리' 예시 화면 — 3,840 × 2,160 mm · P1.5 (DEC-296) */
 export const MIN_H_EXAMPLE = Object.freeze({ w: 3840, h: 2160, pitch: 1.5 });
 /** 크기 h 가 거리 d 에서 보이는 각도(분) */
 export const arcMinOf = (h, d) => Math.atan(h / d) * 180 / Math.PI * 60;
@@ -126,19 +126,19 @@ export function basisFrom({ display, ledScreen, source = 'led' } = {}) {
   return out;
 }
 /** 그림 기준의 거리들(m) — 가까운 자리 · 권장(× 5) · 최대 적정(× 6) · 시야각 30 ~ 40°
- *  시야각 거리는 화면 가로로 잰다(16:9 가 아닌 화면에서도 각도가 맞게, DEC-289).
- *  fov: 글자 기준을 우선한다 — 'in' 은 구간 전체가 최대 적정 거리 안, 'part' 는 일부만 안(그 안쪽만 그린다),
- *       'out' 은 구간 전체가 밖(가로로 긴 화면. 편한 자리로 그리지 않고 글자 기준을 따른다고 적는다). */
+ *  시야각 거리는 디스플레이 계산기의 '한눈에 들어오는지' 판정과 같은 기준 가로로 잰다(DEC-294):
+ *  16:9 보다 가로로 긴 화면은 세로에서 정해지는 16:9 영역(가로 = 세로 × 16 ÷ 9), 그 밖은 실제 가로.
+ *  aspect: 'wide' 가로로 긴 화면 / '169' 16:9 / 'narrow' 16:9 보다 좁은 화면 — 계수 표기에만 쓴다. */
 export function basisDistances(b = exampleBasis()) {
   const sc = b.screen, H = sc.h / 1000, Wm = sc.w / 1000, diag = Math.hypot(sc.w, sc.h) / 1000;
   const nl = nearLimitMm({ kind: sc.pixelKind, pixelMm: sc.pixelMm });
-  const limit = H * DC_RULES.farFactor;
-  const c40 = Wm * widthFactor(FOV_STD.thx), c30 = Wm * widthFactor(FOV_STD.smpte);
+  const Wb = widthBasisMm(sc.w, sc.h) / 1000;
+  const r = Wm / H - WIDTH_BASIS_ASPECT;
   return {
-    H, W: Wm, diag, near: nl != null ? nl / 1000 : null,
-    far: H * BDM_K * HOUSE_EH / 100, limit, c40, c30,
-    fov: c40 >= limit ? 'out' : c30 > limit ? 'part' : 'in',
-    wide: Math.abs(Wm / H - 16 / 9) > 0.02,
+    H, W: Wm, Wb, diag, near: nl != null ? nl / 1000 : null,
+    far: H * BDM_K * HOUSE_EH / 100, limit: H * DC_RULES.farFactor,
+    c40: Wb * widthFactor(FOV_STD.thx), c30: Wb * widthFactor(FOV_STD.smpte),
+    aspect: r > 0.02 ? 'wide' : r < -0.02 ? 'narrow' : '169',
   };
 }
 const tickStep = maxM => (maxM > 40 ? 5 : maxM > 16 ? 2 : 1);
@@ -152,8 +152,7 @@ const textW = (t, fs) => [...String(t)].reduce((w, ch) => w + (/[\x20-\x7e]/.tes
 export function overviewSvg(b = exampleBasis()) {
   const D = basisDistances(b), sc = b.screen, H = D.H, seats = b.seats;
   const near = D.near, far = D.far, limit = D.limit, c40 = D.c40, c30 = D.c30;
-  const cTo = Math.min(c30, limit);                // 편한 시야각 구간은 최대 적정 거리까지만 그린다(DEC-289)
-  const reach = Math.max(limit, seats ? seats.far / 1000 : 0, D.fov === 'out' ? 0 : cTo, near || 0);
+  const reach = Math.max(limit, seats ? seats.far / 1000 : 0, c30, near || 0);
   // x0 왼쪽은 화면 치수(하단 높이 · 화면 세로) 자리(DEC-249)
   const x0 = 118, W = 760;
   const nearSub = sc.pixelKind === 'led'
@@ -185,17 +184,19 @@ export function overviewSvg(b = exampleBasis()) {
   });
   // 편한 시야각 구간(바닥 위로 옅게) — 위쪽은 겹치는 이름표 아래로 내린다
   let zt = Math.max(Y(2.6), 92);
-  if (D.fov !== 'out') {
-    for (const lb of labels) if (lb.x1 > X(c40) && lb.x0 < X(cTo)) zt = Math.max(zt, lb.y1 + 8);
-    zt = Math.min(zt, floor - 40);
-    o.unshift(R(X(c40), zt, (cTo - c40) * s, floor - zt, 'tfZoneComfort'));
-    // 구간이 이름표보다 좁으면 이름표를 구간 왼쪽에 붙여 기준선과 겹치지 않게 한다
-    const t1 = `③ 편한 시야각 ${FOV_STD.smpte} ~ ${FOV_STD.thx}°`;
-    const t2 = D.fov === 'part' ? `${f1(c40)} ~ ${f1(cTo)} m (글자 한계까지)` : `${f1(c40)} ~ ${f1(c30)} m`;
-    const narrow = (cTo - c40) * s < Math.max(textW(t1, 12), textW(t2, 11)) + 8;
-    const fx = narrow ? X(c40) - 6 : (X(c40) + X(cTo)) / 2, anc = narrow ? 'end' : 'middle';
-    o.push(T(fx, zt + 15, t1, 'tfLbl tfOn tfHalo', anc), T(fx, zt + 30, t2, 'tfSub tfHalo', anc));
-  }
+  for (const lb of labels) if (lb.x1 > X(c40) && lb.x0 < X(c30)) zt = Math.max(zt, lb.y1 + 8);
+  zt = Math.min(zt, floor - 40);
+  o.unshift(R(X(c40), zt, (c30 - c40) * s, floor - zt, 'tfZoneComfort'));
+  // 구간이 이름표보다 좁으면 이름표를 구간 한쪽 끝에 맞춰, 기준선(세로 점선)을 가로지르지 않는 쪽으로 편다
+  const t1 = `③ 편한 시야각 ${FOV_STD.smpte} ~ ${FOV_STD.thx}°`;
+  const t2 = `${f1(c40)} ~ ${f1(c30)} m${D.aspect === 'wide' ? ' · 세로 기준 16:9' : ''}`;
+  const tw = Math.max(textW(t1, 12), textW(t2, 11));
+  const narrow = (c30 - c40) * s < tw + 8;
+  const hits = (a, bb) => ms.some(m => X(m[0]) > a + 1 && X(m[0]) < bb - 1);
+  const toRight = !hits(X(c40) + 4, X(c40) + 4 + tw) || hits(X(c30) - 4 - tw, X(c30) - 4);
+  const fx = !narrow ? (X(c40) + X(c30)) / 2 : toRight ? X(c40) + 4 : X(c30) - 4;
+  const anc = !narrow ? 'middle' : toRight ? 'start' : 'end';
+  o.push(T(fx, zt + 15, t1, 'tfLbl tfOn tfHalo', anc), T(fx, zt + 30, t2, 'tfSub tfHalo', anc));
   // 벽 · 바닥 · 화면(화면 높이는 실제 비율, 그림 위쪽을 넘으면 줄여 그린다)
   o.push(L(x0, floor, W - 16, floor, 'tfFloor'), L(x0, floor, x0, Math.max(Y(3.2), 20), 'tfWall'));
   const sTop = Math.max(Y(bottom + H), 20), sBot = Math.min(Y(bottom), floor - 8);
@@ -237,9 +238,7 @@ export function overviewSvg(b = exampleBasis()) {
     o.push(L(X(m), floor + 30, X(m), floor + 35, 'tfTick'));
     o.push(T(X(m), floor + 48, m + st > maxM ? `${m} m` : String(m), 'tfAxis', 'middle'));
   }
-  // 가로로 긴 화면 — 시야각 거리가 글자 한계 밖이면 편한 자리로 그리지 않고 이유를 적는다(DEC-289)
-  if (D.fov === 'out') o.push(T(x0, 278, `③ 편한 시야각 ${FOV_STD.smpte} ~ ${FOV_STD.thx}° 는 ${f1(c40)} ~ ${f1(c30)} m 로, 최대 적정 ${f2(limit)} m 보다 멉니다. 가로로 긴 화면이므로 글자 기준(①)을 따릅니다.`, 'tfSub tfFovNote'));
-  return svg(W, D.fov === 'out' ? 288 : 262, '한 장 요약 그림: 가장 가까운 자리 · 편한 시야각 · 가장 먼 자리', o.join(''));
+  return svg(W, 262, '한 장 요약 그림: 가장 가까운 자리 · 편한 시야각 · 가장 먼 자리', o.join(''));
 }
 
 /** 03 BDM 거리 자 — 화면 세로를 1 로 놓고 기준선 넷을 같은 색으로 놓는다. 입력값이면 실제 거리와 맨 뒷줄도. */
@@ -309,15 +308,16 @@ export function ehSampleSvg(b = exampleBasis(), opt = {}) {
 
 /**
  * 03 화면 콘텐츠 — 발표 장표(DEC-293). 디스플레이 계산기 04 '자리에서 본 모습'과 같은 정의(screen-slides.js)를 SVG 로 그린다.
- *   좌석 값이 있으면 가장 먼 자리에서의 판정(읽힘 · 한계 · 안 읽힘)을 글자마다 색 테두리로 보인다.
+ *   장표는 깨끗하게만 그리고(DEC-295), 좌석 값이 있으면 가장 먼 자리에서의 판정 개수를 아래 설명 줄에 적는다.
+ *   16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 이어 붙인다.
  */
 function slideSvg(b, kind) {
   const lay = slideLayout(kind), asp = b.screen.w / b.screen.h;
-  const W = 760, sh = 300, sw = Math.min(600, sh * asp), sx = (W - sw) / 2, sy = 16, bz = 7, o = [];
+  const W = 760, sw = Math.min(700, 300 * asp), sh = sw / asp, sx = (W - sw) / 2, sy = 16, bz = 7, o = [];
   o.push(`<rect class="tfBezelShadow" x="${n(sx - bz + 3)}" y="${n(sy - bz + 6)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
   o.push(`<rect class="tfBezel" x="${n(sx - bz)}" y="${n(sy - bz)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
-  o.push(`<clipPath id="tfSlClip"><rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${sh}" rx="2"/></clipPath>`);
-  o.push(`<rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${sh}" rx="2" fill="${lay.bg}"/>`);
+  o.push(`<clipPath id="tfSlClip"><rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${n(sh)}" rx="2"/></clipPath>`);
+  o.push(`<rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${n(sh)}" rx="2" fill="${lay.bg}"/>`);
   const f = slideFit(sw, sh), g = [];
   for (const el of lay.els) {
     if (el.t === 'rect') g.push(`<rect x="${n(el.x)}" y="${n(el.y)}" width="${n(el.w)}" height="${n(el.h)}" rx="${el.r || 0}" fill="${el.fill}"/>`);
@@ -326,15 +326,12 @@ function slideSvg(b, kind) {
   }
   const far = b.seats ? b.seats.far : null;
   const j = far ? judgeSlide(lay, { d: far, screenW: b.screen.w, screenH: b.screen.h }) : null;
-  if (j) for (const m of j.marks) {
-    const bx = textBox(lay.els[m.i]);
-    g.push(`<rect x="${n(bx.x - 8)}" y="${n(bx.y - 6)}" width="${n(bx.w + 16)}" height="${n(bx.h + 12)}" rx="6" fill="none" stroke="${JUDGE_COLOR[m.grade]}" stroke-width="5"${m.grade === 'ok' ? '' : ' stroke-dasharray="14 9"'}/>`);
-  }
-  o.push(`<g clip-path="url(#tfSlClip)"><g transform="translate(${n(sx + f.x)} ${n(sy + f.y)}) scale(${f.s.toFixed(4)})">${g.join('')}</g></g>`);
+  const body = g.join('');
+  o.push(`<g clip-path="url(#tfSlClip)">${f.xs.map(x => `<g transform="translate(${n(sx + x)} ${n(sy + f.y)}) scale(${f.s.toFixed(4)})">${body}</g>`).join('')}</g>`);
   const cap = j
     ? `가장 먼 자리 ${f2(far / 1000)} m 기준 · ${JUDGE_LABEL.ok} ${j.count.ok} · ${JUDGE_LABEL.edge} ${j.count.edge} · ${JUDGE_LABEL.no} ${j.count.no}${j.maxNoPt != null ? ` · ${j.maxNoPt}pt 이하 주의` : ''}`
     : '좌석 값이 없어 판정은 그리지 않았습니다(디스플레이 계산기에서 좌석을 정하면 보입니다)';
-  o.push(T(W / 2, sy + sh + 30, `${CONTENT_LABEL[kind]} 장표 · 16:9 전체 화면 · ${cap}`, 'tfSub', 'middle'));
+  o.push(T(W / 2, sy + sh + 30, `${CONTENT_LABEL[kind]} 장표 · ${f.xs.length > 1 ? '16:9 장표를 좌우로 반복' : '16:9 전체 화면'} · ${cap}`, 'tfSub', 'middle'));
   return svg(W, sy + sh + 40, `${CONTENT_LABEL[kind]} 장표를 화면에 띄운 모습`, o.join(''));
 }
 
@@ -387,10 +384,8 @@ export function fovTopSvg(b = exampleBasis()) {
   const W = 760, cx = 300, sy = 30, sw = 220, o = [];
   const scale = sw / W_PER_DIAG;                   // 대각 1 의 픽셀
   const d40 = diagFactor(FOV_STD.thx) * scale, d30 = diagFactor(FOV_STD.smpte) * scale;
-  o.push(R(cx - sw / 2, sy - 7, sw, 7, 'tfScreen', 2), T(cx, sy - 12, '화면 (위에서 본 모습)', 'tfSub', 'middle'));
-  // 편한 자리 띠는 글자 기준(최대 적정 거리)까지만 그린다 — 전부 밖이면 그리지 않는다(DEC-289)
-  const dLim = Math.min(d30, D.limit / D.W * sw);
-  if (D.fov !== 'out') o.push(R(cx - sw * 0.9, sy + d40, sw * 1.8, dLim - d40, 'tfZoneComfort', 4));
+  o.push(R(cx - sw / 2, sy - 7, sw, 7, 'tfScreen', 2), T(cx, sy - 12, D.aspect === 'wide' ? '화면의 16:9 영역 (위에서 본 모습)' : '화면 (위에서 본 모습)', 'tfSub', 'middle'));
+  o.push(R(cx - sw * 0.9, sy + d40, sw * 1.8, d30 - d40, 'tfZoneComfort', 4));
   const fan = (d, cls) => `<path class="${cls}" d="M${cx} ${n(sy + d)} L${n(cx - sw / 2)} ${sy} L${n(cx + sw / 2)} ${sy} Z"/>`;
   o.push(fan(d30, 'tfFan tfFan30'), fan(d40, 'tfFan tfFan40'));
   o.push(`<circle class="tfDot tfOkDot" cx="${cx}" cy="${n(sy + d40)}" r="6"/><circle class="tfDot tfAccDot" cx="${cx}" cy="${n(sy + d30)}" r="6"/>`);
@@ -398,21 +393,20 @@ export function fovTopSvg(b = exampleBasis()) {
   const bx = cx + sw * 0.9 + 30;
   o.push(L(bx, sy, bx, sy + d30, 'tfDim'));
   o.push(L(bx - 5, sy + d40, bx + 5, sy + d40, 'tfDim'), L(bx - 5, sy + d30, bx + 5, sy + d30, 'tfDim'));
-  // 16:9 는 익숙한 '대각 ×' 로, 그 밖의 영상비는 '화면 가로 ×' 로 적는다(같은 각도, DEC-289)
-  const fac = deg => (D.wide ? `가로 × ${f2(widthFactor(deg))}` : `대각 × ${f2(diagFactor(deg))}`);
+  // 계수 표기 — 16:9 는 익숙한 '대각 ×', 가로로 긴 화면은 '화면 세로 ×'(세로 기준 16:9 영역, DEC-294), 좁은 화면은 '가로 ×'
+  const fac = deg => (D.aspect === 'wide' ? `세로 × ${f2(WIDTH_BASIS_ASPECT * widthFactor(deg))}`
+    : D.aspect === 'narrow' ? `가로 × ${f2(widthFactor(deg))}` : `대각 × ${f2(diagFactor(deg))}`);
   o.push(T(bx + 12, sy + d40 + 4, `${fac(FOV_STD.thx)} = ${f2(D.c40)} m : 몰입감이 가장 큼`, 'tfLbl'));
   o.push(T(bx + 12, sy + d30 + 4, `${fac(FOV_STD.smpte)} = ${f2(D.c30)} m : 편안함`, 'tfLbl'));
-  o.push(T(bx + 12, sy + (d40 + d30) / 2 + 4, D.fov === 'in' ? '이 사이가 주로 앉기 좋은 자리'
-    : D.fov === 'part' ? `최대 적정 ${f2(D.limit)} m 까지만 (글자 기준)`
-      : `최대 적정 ${f2(D.limit)} m 밖: 글자 기준 우선`, D.fov === 'in' ? 'tfSub' : 'tfSub tfFovNote'));
+  o.push(T(bx + 12, sy + (d40 + d30) / 2 + 4, '이 사이가 주로 앉기 좋은 자리', 'tfSub'));
   let h = sy + d30 + 40;
   if (b.seats) {                                    // 맨 뒷줄 — 그림 아래로 많이 벗어나면 아래 끝에 화살표로
-    const fm = b.seats.far / 1000, fp = fm / D.W * sw, maxP = d30 * 1.45, inside = fp <= maxP;
-    const yy = sy + Math.min(fp, maxP), ang = 2 * Math.atan(b.screen.w / 2 / b.seats.far) * 180 / Math.PI;
+    const fm = b.seats.far / 1000, fp = fm / D.Wb * sw, maxP = d30 * 1.45, inside = fp <= maxP;
+    const yy = sy + Math.min(fp, maxP), ang = 2 * Math.atan(D.Wb * 1000 / 2 / b.seats.far) * 180 / Math.PI;
     o.push(L(cx - sw * 0.9, yy, cx + sw * 0.9, yy, 'tfMark tfSeatLine'));
     o.push(`<path class="tfSeat" d="M${cx} ${n(yy - (inside ? 0 : 0))} m-7 ${inside ? -6 : -12} h14 l-7 12 z"/>`);
-    o.push(T(bx + 12, yy + 4, `맨 뒷줄 ${f2(fm)} m : 화면이 ${f1(ang)}° 로 보임`, 'tfLbl tfSeatTxt'));
-    if (!inside) o.push(T(bx + 12, yy + 20, `실제로는 ${D.wide ? `화면 가로의 ${f1(fm / D.W)}` : `대각의 ${f1(fm / D.diag)}`}배로 더 멉니다`, 'tfSub'));
+    o.push(T(bx + 12, yy + 4, (D.aspect === 'wide' ? `맨 뒷줄 ${f2(fm)} m : 16:9 영역 ${f1(ang)}°` : `맨 뒷줄 ${f2(fm)} m : 화면이 ${f1(ang)}° 로 보임`), 'tfLbl tfSeatTxt'));
+    if (!inside) o.push(T(bx + 12, yy + 20, `실제로는 ${D.aspect === '169' ? `대각의 ${f1(fm / D.diag)}` : `화면 세로의 ${f1(fm / D.H)}`}배로 더 멉니다`, 'tfSub'));
     h = Math.max(h, yy + 34);
   }
   return svg(W, n(h), '시야각: 화면이 30° 와 40° 로 보이는 거리', o.join(''));

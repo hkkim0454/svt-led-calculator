@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=586';
-import { MODELS } from './models.js?v=586';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=586';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=586';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=586';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=586';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches } from './display-calc.js?v=586';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=586';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, arcMinOf, ratioAt } from './theory-figures.js?v=586';
+} from './engine.js?v=588';
+import { MODELS } from './models.js?v=588';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=588';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=588';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=588';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=588';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches } from './display-calc.js?v=588';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=588';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, arcMinOf, ratioAt } from './theory-figures.js?v=588';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -89,7 +89,7 @@ export function theoryValues() {
     exBdmArc: (Math.round(arcMinOf(1, BDM_K) * 10) / 10).toFixed(1),
     exTextMin: String(EXTRON_VW.textMin),
     exTextMax: String(EXTRON_VW.textMax),
-    // 04 · 05: Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-294) — 비교 근거일 뿐 판정 규칙은 바꾸지 않는다
+    // 04 · 05: Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-296) — 비교 근거일 뿐 판정 규칙은 바꾸지 않는다
     exMinH: String(EXTRON_VW.minH),
     exPrefMinH: String(EXTRON_VW.prefMinH),
     exMaxH: String(EXTRON_VW.maxH),
@@ -125,7 +125,7 @@ export function theoryValues() {
       ['LED', `거리(m) = 피치(mm) × ${(ARCMIN_K / 1000).toFixed(2)}`, `거리(m) = 피치(mm) × ${DC_RULES.ledNearLabel} (삼성 Insights '1 mm = 8 ft')`],
       ['3 m 에서 허용되는 피치', `${(3000 / ARCMIN_K).toFixed(2)} mm 이하`, `${(3 / DC_RULES.ledNearK).toFixed(2)} mm 이하`],
     ],
-    // 04: 화면 크기 기준 최소 거리 — Extron 2H · 2.5H 와 이 도구의 판정(픽셀 · 가로 각도) 예시(DEC-294)
+    // 04: 화면 크기 기준 최소 거리 — Extron 2H · 2.5H 와 이 도구의 판정(픽셀 · 가로 각도) 예시(DEC-296)
     thExtronMinH: (() => {
       const X = MIN_H_EXAMPLE, E = EXTRON_VW, m = mm => `${(mm / 1000).toFixed(2)} m`, h = mm => `화면 세로 × ${(mm / X.h).toFixed(2)}`;
       const pix = X.pitch * DC_RULES.ledNearK * 1000;
@@ -167,7 +167,7 @@ export function theoryValues() {
   return { text, rows, check: { cfg, pw } };
 }
 
-/** 16:9 화면에서 가로 각도 상한(maxWidthAngle)이 허용하는 가장 가까운 거리 ÷ 화면 세로 (DEC-294) */
+/** 16:9 화면에서 가로 각도 상한(maxWidthAngle)이 허용하는 가장 가까운 거리 ÷ 화면 세로 (DEC-296) */
 function widthLimitH169() { return (16 / 9) / 2 / Math.tan(DC_RULES.maxWidthAngle / 2 * Math.PI / 180); }
 
 /** 표 본문 HTML. 첫 칸은 이름 칸(td.name)이다. */

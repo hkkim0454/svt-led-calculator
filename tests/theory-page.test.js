@@ -219,7 +219,7 @@ test('⑧ Extron 비디오월 가이드 비교(DEC-268) — 숫자를 공식으�
   assert.match(html, /Videowall Systems Design Guide<\/i> 3판\(2022, Rev E\)/);
 });
 
-test('⑨ Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-294) — 공식으로 다시 계산하면 같고, 판정 규칙은 그대로다', () => {
+test('⑨ Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-296) — 공식으로 다시 계산하면 같고, 판정 규칙은 그대로다', () => {
   const { text, rows } = theoryValues();
   // 판정 규칙은 그대로: 가로 60° · 올려다보기 30° · LED 피치 × 2.4384
   assert.equal(DC.maxWidthAngle, 60); assert.equal(DC.maxLookUp, 30); assert.equal(DC.ledNearK, 8 * 0.3048);

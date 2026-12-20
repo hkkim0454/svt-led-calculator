@@ -4,7 +4,7 @@
 //
 // 좌표: 16:9 장표 1920 × 1080. 장표 세로 1080 = 540pt(파워포인트 와이드 기본, PT_RULE.slidePt)이므로 1pt = 2 단위.
 // 글자의 y 는 글자 바닥선(baseline)이다. 장표 안 문구는 모두 예시이고 실제 고객 · 가격 정보는 넣지 않는다.
-import { textLegibility, PT_RULE } from './display-calc.js?v=586';
+import { textLegibility, PT_RULE } from './display-calc.js?v=588';
 
 export const SLIDE_W = 1920, SLIDE_H = 1080, PT_UNIT = SLIDE_H / PT_RULE.slidePt;
 /** 화면 콘텐츠 종류 — 'sample' 은 글자 견본(기존 그림), 나머지는 발표 장표 */
@@ -140,8 +140,14 @@ export function judgeSlide(layout, { d, screenW, screenH } = {}) {
   return { marks, count, minOkPt: okPts.length ? Math.min(...okPts) : null, maxNoPt: noPts.length ? Math.max(...noPts) : null };
 }
 
-/** 16:9 장표가 화면(가로 × 세로)에 들어가는 자리 — ptToEh 와 같은 규칙(가로로 긴 화면은 세로를 채운다) */
+/**
+ * 16:9 장표가 화면(가로 × 세로)에 들어가는 자리 — ptToEh 와 같은 규칙(가로로 긴 화면은 세로를 채운다).
+ *   xs: 장표를 놓을 가로 위치들(DEC-295). 16:9 보다 가로로 긴 화면은 같은 장표를 가운데에 두고 좌우로 이어 붙여
+ *   화면을 채운다(양 끝은 잘린다). 16:9 이하면 가운데 한 장뿐이다.
+ */
 export function slideFit(w, h) {
-  const s = Math.min(h / SLIDE_H, w / SLIDE_W);
-  return { s, x: (w - SLIDE_W * s) / 2, y: (h - SLIDE_H * s) / 2 };
+  const s = Math.min(h / SLIDE_H, w / SLIDE_W), tw = SLIDE_W * s, x = (w - tw) / 2, xs = [x];
+  for (let k = 1; x - k * tw > -tw + 1e-6; k++) xs.push(x - k * tw, x + k * tw);
+  xs.sort((a, b) => a - b);
+  return { s, x, y: (h - SLIDE_H * s) / 2, xs };
 }
