@@ -5,7 +5,7 @@
 //   저장소에 들어 있는 Three.js(src/vendor/three)만 불러온다. 단위: spec 은 mm, Three.js 장면은 m.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from './vendor/three/three.module.min.js';
-import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=586';
+import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=587';
 
 const M = mm => mm / 1000;
 const DEG = Math.PI / 180;
@@ -182,8 +182,9 @@ function slideCanvas(spec, kind, showJudge, maxW = 2048) {
   const g = c.getContext('2d');
   const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
   g.fillStyle = lay.bg; g.fillRect(0, 0, W, H);
-  const f = slideFit(W, H);
-  g.save(); g.translate(f.x, f.y); g.scale(f.s, f.s);
+  const f = slideFit(W, H), j = showJudge ? judgeSlide(lay, { d: spec.seat.d, screenW: w, screenH: h }) : null;
+  for (const tx0 of f.xs) {                        // 16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 이어 붙인다(DEC-295)
+  g.save(); g.translate(tx0, f.y); g.scale(f.s, f.s);
   for (const el of lay.els) {
     if (el.t === 'rect') {
       g.fillStyle = el.fill; g.beginPath();
@@ -197,7 +198,6 @@ function slideCanvas(spec, kind, showJudge, maxW = 2048) {
       g.fillText(el.text, el.x, el.y);
     }
   }
-  const j = showJudge ? judgeSlide(lay, { d: spec.seat.d, screenW: w, screenH: h }) : null;
   if (j) {
     g.textAlign = 'left';
     for (const m of j.marks) {
@@ -211,6 +211,7 @@ function slideCanvas(spec, kind, showJudge, maxW = 2048) {
     }
   }
   g.restore();
+  }
   return c;
 }
 
@@ -296,7 +297,7 @@ export function createSeatView(host) {
   const world = new THREE.Group(); scene.add(world);
   let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', tone = 'dark', last = null, lookFn = null, zoom = 1, zoomFn = null;
   let sample = 'pt';                                // 글자 견본 — 'pt' 글꼴 크기(기본) · 'eh' %EH (DEC-253)
-  let content = 'sample', judge = true;             // 화면 콘텐츠 — 글자 견본(기본) · 보고서 · 키노트 · 대시보드, 판정 표시(DEC-293)
+  let content = 'sample', judge = false;            // 화면 콘텐츠 — 글자 견본(기본) · 보고서 · 키노트 · 대시보드, 판정 표시(DEC-293)
   // 지금 바라보는 방향(평면) — yaw: 화면 쪽(−z)이 0, 오른쪽(+x)으로 돌면 +(라디안) · hfov: 가로 화각(라디안). (DEC-235)
   const getLook = () => (base ? { yaw: base.yaw + look.yaw * DEG, hfov: 2 * Math.atan(Math.tan(FOV / 2 * DEG) * camera.aspect / zoom) } : null);
 

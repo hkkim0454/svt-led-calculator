@@ -54,11 +54,12 @@ test('⑤ 두 탭이 같은 정의를 쓴다 — 04 3D 는 캔버스, 기술 자
   const d3 = read('../src/display-3d.js'), app = read('../src/display-app.js'), th = read('../src/theory-figures.js');
   assert.match(d3, /from '\.\/screen-slides\.js\?v=\d+'/);
   assert.match(th, /from '\.\/screen-slides\.js\?v=\d+'/);
-  assert.match(d3, /let content = 'sample', judge = true;/, '기본은 글자 견본 · 판정 켬');
+  assert.match(d3, /let content = 'sample', judge = false;/, '기본은 글자 견본 · 판정 끔(DEC-295)');
   assert.match(app, /judgeSlide\(slideLayout\(seatContent\)/);
   const html = read('../src/display.html');
   assert.match(html, /<div class="seg" id="dcSeat3dContent"><button type="button" data-content="sample" class="on"[^>]*>글자 견본<\/button><button type="button" data-content="report"[^>]*>보고서<\/button><button type="button" data-content="keynote"[^>]*>키노트<\/button><button type="button" data-content="dashboard"[^>]*>대시보드<\/button><\/div>/);
   assert.match(html, /id="dcSlideJudge"/);
+  assert.match(html, /<div class="seg" id="dcSeat3dJudge"><button type="button" data-judge="off" class="on">끔<\/button>/, '판정 표시는 처음에 끔');
   // 기술 자료 03: 글자 견본은 그대로, 장표면 장표 SVG
   assert.ok(FIGURES.ehSample().includes('class="tfSample tfOnScreen"'));
   for (const k of ['report', 'keynote', 'dashboard']) {
@@ -71,4 +72,17 @@ test('⑤ 두 탭이 같은 정의를 쓴다 — 04 3D 는 캔버스, 기술 자
 test('⑥ 장표 문구는 예시 — 회사 · 브랜드 이름을 쓰지 않는다', () => {
   const all = SLIDE_KINDS.flatMap(k => slideLayout(k).els.filter(e => e.t === 'text').map(e => e.text)).join(' ');
   assert.doesNotMatch(all, /삼성|Samsung|서울영상|LG|현대/i);
+});
+
+test('⑦ 16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 반복하고, 기술 자료 그림은 테두리 없이 깨끗하다 (DEC-295)', () => {
+  assert.deepEqual(slideFit(1920, 1080).xs, [0]);
+  assert.deepEqual(slideFit(1920, 1400).xs, [0], '세로로 긴 화면은 한 장');
+  const wide = slideFit(5000, 1080);
+  assert.deepEqual(wide.xs.map(Math.round), [-380, 1540, 3460], '가운데 한 장 + 좌우로 이어 붙임');
+  assert.ok(wide.xs[0] <= 0 && wide.xs.at(-1) + SLIDE_W >= 5000, '화면 끝까지 채운다');
+  const b = { screen: { w: 8640, h: 1620 }, seats: { near: 3000, far: 10000 } };
+  const s = FIGURES.ehSample(b, { content: 'dashboard' });
+  assert.equal((s.match(/scale\(/g) || []).length, 3, '장표 세 장');
+  assert.doesNotMatch(s, /stroke-dasharray="14 9"|fill="none" stroke="#/, '판정 테두리 없음');
+  assert.ok(s.includes('16:9 장표를 좌우로 반복') && s.includes('가장 먼 자리 10.00 m 기준'));
 });
