@@ -9,8 +9,8 @@
 //   rotY = 0 이면 LED 벽(-Z)을 바라본다. 의자도 가구도 같은 규칙이다.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { FURNITURE_CONTRACTS } from './furniture-contracts.js?v=576';
-import { panelSize } from './monitors.js?v=576';
+import { FURNITURE_CONTRACTS } from './furniture-contracts.js?v=577';
+import { panelSize } from './monitors.js?v=577';
 
 const DEG = Math.PI / 180;
 
