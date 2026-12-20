@@ -170,7 +170,7 @@ text.tfWarn{fill:var(--warn)} text.bdm3{fill:var(--ink)}
   .thViewBar,.thBasis{display:none!important}
   .thMain[data-view="sum"] section.card:not([data-step="02"])::after{display:none}
   .thPage section[data-step]{box-shadow:none;break-inside:auto;padding:10px 0;margin:0;border:0;border-top:1px solid color-mix(in srgb, black 18%, white);border-radius:0;background:none}
-  .thPage section[data-step] h2,.thPage .grpTitle{break-after:avoid}
+  .thPage section[data-step] h2,.thPage [class~="grpTitle"]{break-after:avoid}
   .thPage .tableWrap,.thPage tr,.thPage .thKey{break-inside:avoid}
   .thMain[data-view="sum"] .thFig{max-width:150mm;margin-left:auto;margin-right:auto}
   /* 요약본은 01 한 장 요약 전체 + 나머지 절의 핵심 한 줄로 찍는다(대표 표 · 그림은 화면에서만) */

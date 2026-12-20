@@ -4,19 +4,22 @@
 //
 // 좌표: 16:9 장표 1920 × 1080. 장표 세로 1080 = 540pt(파워포인트 와이드 기본, PT_RULE.slidePt)이므로 1pt = 2 단위.
 // 글자의 y 는 글자 바닥선(baseline)이다. 장표 안 문구는 모두 예시이고 실제 고객 · 가격 정보는 넣지 않는다.
-import { textLegibility, PT_RULE } from './display-calc.js?v=588';
+import { textLegibility, PT_RULE } from './display-calc.js?v=590';
 
 export const SLIDE_W = 1920, SLIDE_H = 1080, PT_UNIT = SLIDE_H / PT_RULE.slidePt;
 /** 화면 콘텐츠 종류 — 'sample' 은 글자 견본(기존 그림), 나머지는 발표 장표 */
-export const CONTENT_KINDS = Object.freeze(['sample', 'report', 'keynote', 'dashboard']);
-export const SLIDE_KINDS = Object.freeze(['report', 'keynote', 'dashboard']);
-export const CONTENT_LABEL = Object.freeze({ sample: '글자 견본', report: '보고서', keynote: '키노트', dashboard: '대시보드' });
+export const CONTENT_KINDS = Object.freeze(['sample', 'report', 'keynote', 'dashboard', 'wide']);
+export const SLIDE_KINDS = Object.freeze(['report', 'keynote', 'dashboard', 'wide']);
+export const CONTENT_LABEL = Object.freeze({ sample: '글자 견본', report: '보고서', keynote: '키노트', dashboard: '대시보드', wide: '와이드' });
+/** 와이드 장표(DEC-297) — 32:9 = 3840 × 1080 단위. 세로는 다른 장표와 같아(1pt = 2 단위) 글자 크기 규칙이 같다 */
+export const WIDE_W = 3840;
 /** 쓰임새 — 화면에 고를 때 보이는 짧은 설명 */
 export const CONTENT_USE = Object.freeze({
   sample: '글자 크기별 한계 거리',
   report: '회의 보고 · 표와 각주처럼 작은 글자',
   keynote: '발표 · 큰 숫자와 한 줄 메시지',
   dashboard: '상황실 · 작은 수치와 축 글자',
+  wide: '가로로 긴 화면 · 32:9 운영 상황판',
 });
 /** 판정 색 — 읽힘 · 한계 · 안 읽힘 */
 export const JUDGE_COLOR = Object.freeze({ ok: '#22B573', edge: '#F5B400', no: '#E5484D' });
@@ -101,10 +104,65 @@ function dashboard() {
   return { bg: '#10141B', els: o };
 }
 
-const BUILD = { report, keynote, dashboard };
-/** 장표 구성 — { bg, els: [{t:'rect'|'line'|'text', ...}] }. 모르는 종류면 null. */
+function wide() {
+  const ink = '#E8EDF5', sub = '#8A95A8', acc = '#3FD0FF', panel = '#151B27', good = '#3DDC97', warn = '#FFB020', o = [];
+  // 왼쪽 기둥 — 제목 · 전체 가동률 · 현장별 상태
+  o.push(R(72, 72, 64, 6, acc));
+  o.push(Tx(72, 124, 12, 'OPERATIONS WALL  ·  32:9', acc, 700));
+  o.push(Tx(72, 196, 32, '통합 운영 상황판', ink, 700));
+  o.push(Tx(72, 244, 14, '전 현장 실시간 · 2026-06-30 14:30 기준', sub, 500));
+  o.push(R(72, 280, 640, 330, panel, 14), R(72, 280, 6, 330, good, 3));
+  o.push(Tx(112, 342, 14, '전체 가동률', sub, 600), Tx(108, 488, 72, '98.5%', good, 800));
+  o.push(Tx(112, 546, 16, '128 / 130 화면 정상', ink, 600), Tx(112, 586, 12, '목표 97% 이상', sub, 500));
+  o.push(R(72, 640, 640, 370, panel, 14));
+  o.push(Tx(112, 698, 16, '현장별 상태', ink, 700));
+  [['본사 로비', '정상', good], ['교육장 A', '정상', good], ['상황실', '온도 주의', warn], ['물류센터', '점검 예약', sub]].forEach(([nm, st, c], i) => {
+    const y = 766 + i * 66;
+    o.push(R(112, y - 14, 14, 14, c, 7), Tx(146, y, 14, nm, ink, 500), Tx(672, y, 14, st, c, 700, 'right'));
+    if (i < 3) o.push(Ln(112, y + 30, 672, y + 30, 'rgba(255,255,255,.07)', 1.5));
+  });
+  // 가운데 — KPI 다섯 칸 · 24시간 추이
+  [['평균 휘도', '812 nit', '목표 800 nit', sub], ['소비전력', '18.4 kW', '전일 대비 −3%', good], ['송출 콘텐츠', '1,284건', '오늘 누적', sub], ['평균 온도', '38℃', '1곳 주의', warn], ['신호 끊김', '0건', '최근 24시간', good]].forEach(([l, v, dl, c], i) => {
+    const x = 760 + i * 405;
+    o.push(R(x, 140, 380, 210, panel, 14), R(x, 140, 380, 5, c, 2));
+    o.push(Tx(x + 32, 196, 12, l, sub, 600), Tx(x + 32, 286, 40, v, ink, 700), Tx(x + 32, 328, 12, dl, c, 600));
+  });
+  o.push(R(760, 380, 2000, 630, panel, 14));
+  o.push(Tx(800, 438, 16, '24시간 소비전력 추이(kW)', ink, 700));
+  o.push(R(2380, 418, 22, 6, acc, 3), Tx(2414, 428, 12, '오늘', sub, 600), R(2510, 418, 22, 6, 'rgba(255,255,255,.35)', 3), Tx(2544, 428, 12, '어제', sub, 600));
+  const x0 = 880, x1 = 2700, yb = 930, yt = 500, maxV = 25;
+  for (let k = 0; k <= 5; k++) {
+    const y = yb - (yb - yt) * k / 5;
+    o.push(Ln(x0, y, x1, y, 'rgba(255,255,255,.07)', 1.5), Tx(x0 - 16, y + 7, 10, String(maxV * k / 5), sub, 500, 'right'));
+  }
+  const today = [9, 8, 8, 7, 7, 8, 11, 14, 17, 19, 20, 21, 20, 21, 22, 21, 20, 19, 18, 17, 15, 13, 11, 10];
+  const yest = [10, 9, 9, 8, 8, 9, 12, 15, 18, 20, 21, 22, 22, 22, 23, 22, 21, 20, 19, 18, 16, 14, 12, 11];
+  const X = i => x0 + (x1 - x0) * i / 23, Y = v => yb - (yb - yt) * v / maxV;
+  for (let i = 1; i < 24; i++) {
+    o.push(Ln(X(i - 1), Y(yest[i - 1]), X(i), Y(yest[i]), 'rgba(255,255,255,.28)', 3));
+    o.push(Ln(X(i - 1), Y(today[i - 1]), X(i), Y(today[i]), acc, 5));
+  }
+  o.push(R(X(14) - 9, Y(today[14]) - 9, 18, 18, acc, 9));
+  o.push(R(X(14) - 70, Y(today[14]) - 74, 140, 44, '#0B0F16', 8), Tx(X(14), Y(today[14]) - 42, 14, '22.0 kW', ink, 700, 'center'));
+  for (let i = 0; i < 24; i += 3) o.push(Tx(X(i), 972, 10, `${String(i).padStart(2, '0')}시`, sub, 500, 'center'));
+  // 오른쪽 — 최근 알림
+  o.push(R(2800, 140, 968, 870, panel, 14));
+  o.push(Tx(2840, 198, 16, '최근 알림', ink, 700), Tx(3728, 198, 12, '전체 보기', acc, 600, 'right'));
+  [['14:12', '상황실 B-3 캐비닛 온도 46℃', warn], ['13:58', '교육장 A S-Box 2 신호 재연결', good], ['13:20', '본사 로비 밝기 자동 조정 820 → 800', acc], ['12:47', '물류센터 예약 콘텐츠 교체 완료', good], ['11:05', '물류센터 C-1 모듈 점검 예약', sub], ['10:32', '교육장 A 전원 순차 투입 완료', good], ['09:15', '본사 로비 오전 일정 송출 시작', acc]].forEach(([t, msg, c], i) => {
+    const y = 280 + i * 104;
+    o.push(R(2840, y - 15, 14, 14, c, 7), Tx(2874, y, 14, t, sub, 600), Tx(2980, y, 14, msg, ink, 500));
+    if (i < 6) o.push(Ln(2840, y + 44, 3728, y + 44, 'rgba(255,255,255,.07)', 1.5));
+  });
+  o.push(Tx(72, 1052, 10, '운영 상황판 · 예시 자료', sub, 500), Tx(3768, 1052, 10, '32:9 와이드 장표', sub, 500, 'right'));
+  return { bg: '#0B0F16', els: o, w: WIDE_W };
+}
+
+const BUILD = { report, keynote, dashboard, wide };
+/** 장표 구성 — { bg, els: [{t:'rect'|'line'|'text', ...}], w: 장표 가로(단위, 16:9 = 1920 · 32:9 = 3840) }. 모르는 종류면 null. */
 export function slideLayout(kind) {
-  return BUILD[kind] ? BUILD[kind]() : null;
+  if (!BUILD[kind]) return null;
+  const l = BUILD[kind]();
+  return { w: SLIDE_W, ...l };
 }
 
 /** 글자 상자 어림(장표 단위) — 한글 1em · 그 밖 0.58em · 빈칸 0.3em. 캔버스 · SVG 가 같은 값으로 판정 테두리를 그린다. */
@@ -129,7 +187,7 @@ export function judgeSlide(layout, { d, screenW, screenH } = {}) {
   const memo = new Map();
   layout.els.forEach((el, i) => {
     if (el.t !== 'text') return;
-    if (!memo.has(el.pt)) memo.set(el.pt, textLegibility({ d, pt: el.pt, screenW, screenH }));
+    if (!memo.has(el.pt)) memo.set(el.pt, textLegibility({ d, pt: el.pt, screenW, screenH, aspect: (layout.w || SLIDE_W) / SLIDE_H }));
     const j = memo.get(el.pt);
     if (!j) return;
     marks.push({ i, grade: j.grade, pt: el.pt, far: j.far });
@@ -145,8 +203,9 @@ export function judgeSlide(layout, { d, screenW, screenH } = {}) {
  *   xs: 장표를 놓을 가로 위치들(DEC-295). 16:9 보다 가로로 긴 화면은 같은 장표를 가운데에 두고 좌우로 이어 붙여
  *   화면을 채운다(양 끝은 잘린다). 16:9 이하면 가운데 한 장뿐이다.
  */
-export function slideFit(w, h) {
-  const s = Math.min(h / SLIDE_H, w / SLIDE_W), tw = SLIDE_W * s, x = (w - tw) / 2, xs = [x];
+//   slideW: 장표 가로(단위). 32:9 와이드 장표는 3840 — 32:9 보다 좁은 화면에서는 가로를 채우고 위아래가 남는다(DEC-297).
+export function slideFit(w, h, slideW = SLIDE_W) {
+  const s = Math.min(h / SLIDE_H, w / slideW), tw = slideW * s, x = (w - tw) / 2, xs = [x];
   for (let k = 1; x - k * tw > -tw + 1e-6; k++) xs.push(x - k * tw, x + k * tw);
   xs.sort((a, b) => a - b);
   return { s, x, y: (h - SLIDE_H * s) / 2, xs };

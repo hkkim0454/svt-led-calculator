@@ -5,7 +5,7 @@
 //   저장소에 들어 있는 Three.js(src/vendor/three)만 불러온다. 단위: spec 은 mm, Three.js 장면은 m.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from './vendor/three/three.module.min.js';
-import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=588';
+import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=590';
 
 const M = mm => mm / 1000;
 const DEG = Math.PI / 180;
@@ -182,7 +182,7 @@ function slideCanvas(spec, kind, showJudge, maxW = 2048) {
   const g = c.getContext('2d');
   const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
   g.fillStyle = lay.bg; g.fillRect(0, 0, W, H);
-  const f = slideFit(W, H), j = showJudge ? judgeSlide(lay, { d: spec.seat.d, screenW: w, screenH: h }) : null;
+  const f = slideFit(W, H, lay.w), j = showJudge ? judgeSlide(lay, { d: spec.seat.d, screenW: w, screenH: h }) : null;
   for (const tx0 of f.xs) {                        // 16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 이어 붙인다(DEC-295)
   g.save(); g.translate(tx0, f.y); g.scale(f.s, f.s);
   for (const el of lay.els) {
