@@ -1,6 +1,6 @@
 // LED 설계 탭의 BDM 판정 한 줄(DEC-258) — 3D 공간 배치의 맨 뒷줄이 화면 세로의 몇 배인지와 추천 기준(× 5) · 최대 적정(× 6) 판정.
 //   공식은 engine.js(bdmFarViewerM · bdmImageHeightForMm)만 쓴다. DOM 없음.
-import { bdmFarViewerM, bdmImageHeightForMm } from './engine.js?v=605';
+import { bdmFarViewerM, bdmImageHeightForMm } from './engine.js?v=606';
 
 /** 추천 기준 2.5%EH(× 5) · 최대 적정 3%EH(× 6) */
 export const LED_BDM_EH = Object.freeze({ rec: 2.5, max: 3 });
