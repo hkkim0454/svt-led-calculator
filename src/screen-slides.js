@@ -4,22 +4,22 @@
 //
 // 좌표: 16:9 장표 1920 × 1080. 장표 세로 1080 = 540pt(파워포인트 와이드 기본, PT_RULE.slidePt)이므로 1pt = 2 단위.
 // 글자의 y 는 글자 바닥선(baseline)이다. 장표 안 문구는 모두 예시이고 실제 고객 · 가격 정보는 넣지 않는다.
-import { textLegibility, PT_RULE } from './display-calc.js?v=602';
+import { textLegibility, PT_RULE } from './display-calc.js?v=603';
 
 export const SLIDE_W = 1920, SLIDE_H = 1080, PT_UNIT = SLIDE_H / PT_RULE.slidePt;
 /** 화면 콘텐츠 종류 — 'sample' 은 글자 견본(기존 그림), 나머지는 발표 장표 */
 export const CONTENT_KINDS = Object.freeze(['sample', 'report', 'keynote', 'dashboard', 'wide']);
 export const SLIDE_KINDS = Object.freeze(['report', 'keynote', 'dashboard', 'wide']);
-export const CONTENT_LABEL = Object.freeze({ sample: '글자 견본', report: '보고서', keynote: '키노트', dashboard: '대시보드', wide: '와이드' });
+export const CONTENT_LABEL = Object.freeze({ sample: '16:9 글자 견본', report: '보고서', keynote: '키노트', dashboard: '대시보드', wide: '와이드' });
 /** 와이드 장표(DEC-297) — 32:9 = 3840 × 1080 단위. 세로는 다른 장표와 같아(1pt = 2 단위) 글자 크기 규칙이 같다 */
 export const WIDE_W = 3840;
 /** 쓰임새 — 화면에 고를 때 보이는 짧은 설명 */
 export const CONTENT_USE = Object.freeze({
-  sample: '글자 크기별 한계 거리',
+  sample: '16:9 판 · 글자 크기별 한계 거리',
   report: '회의 보고 · 표와 각주처럼 작은 글자',
   keynote: '발표 · 큰 숫자와 한 줄 메시지',
   dashboard: '상황실 · 작은 수치와 축 글자',
-  wide: '가로로 긴 화면 · 32:9 운영 상황판',
+  wide: '가로로 긴 화면 · 화면 비율만큼 늘어나는 운영 상황판',
 });
 /** 판정 색 — 읽힘 · 한계 · 안 읽힘 */
 export const JUDGE_COLOR = Object.freeze({ ok: '#22B573', edge: '#F5B400', no: '#E5484D' });
@@ -104,11 +104,20 @@ function dashboard() {
   return { bg: '#10141B', els: o };
 }
 
-function wide() {
+// 와이드 장표는 화면 비율만큼 가로로 늘어난다(DEC-311) — 32:9 보다 긴 화면(예: 48:9)에서도 같은 장표를 이어 붙이지 않고
+//   한 장으로 꽉 채운다. 왼쪽 기둥과 오른쪽 알림은 폭이 그대로이고, 가운데(KPI 칸 · 추이 그래프)가 늘어난다.
+//   w = 3840(32:9)이면 DEC-297 의 장표와 좌표가 하나도 다르지 않다.
+const WIDE_KPI = [['평균 휘도', '812 nit', '목표 800 nit', 'sub'], ['소비전력', '18.4 kW', '전일 대비 −3%', 'good'], ['송출 콘텐츠', '1,284건', '오늘 누적', 'sub'],
+  ['평균 온도', '38℃', '1곳 주의', 'warn'], ['신호 끊김', '0건', '최근 24시간', 'good'], ['가동 화면', '128대', '전체 130대', 'good'],
+  ['예약 콘텐츠', '36건', '오늘 남음', 'sub'], ['점검 예정', '2곳', '이번 주', 'warn'], ['네트워크 지연', '12 ms', '평균', 'good'], ['밝기 자동 조정', '−2%', '오후 기준', 'sub']];
+function wide(w = WIDE_W) {
   const ink = '#E8EDF5', sub = '#8A95A8', acc = '#3FD0FF', panel = '#151B27', good = '#3DDC97', warn = '#FFB020', o = [];
+  const C = { sub, good, warn };
+  const ratio = `${Math.round(w / (SLIDE_H / 9))}:9`;
+  const rx = w - 1040, cx0 = 760, cw = rx - 40 - cx0;   // 오른쪽 알림 상자 x · 가운데 영역 시작 · 폭(32:9 = 2000)
   // 왼쪽 기둥 — 제목 · 전체 가동률 · 현장별 상태
   o.push(R(72, 72, 64, 6, acc));
-  o.push(Tx(72, 124, 12, 'OPERATIONS WALL  ·  32:9', acc, 700));
+  o.push(Tx(72, 124, 12, `OPERATIONS WALL  ·  ${ratio}`, acc, 700));
   o.push(Tx(72, 196, 32, '통합 운영 상황판', ink, 700));
   o.push(Tx(72, 244, 14, '전 현장 실시간 · 2026-06-30 14:30 기준', sub, 500));
   o.push(R(72, 280, 640, 330, panel, 14), R(72, 280, 6, 330, good, 3));
@@ -121,16 +130,18 @@ function wide() {
     o.push(R(112, y - 14, 14, 14, c, 7), Tx(146, y, 14, nm, ink, 500), Tx(672, y, 14, st, c, 700, 'right'));
     if (i < 3) o.push(Ln(112, y + 30, 672, y + 30, 'rgba(255,255,255,.07)', 1.5));
   });
-  // 가운데 — KPI 다섯 칸 · 24시간 추이
-  [['평균 휘도', '812 nit', '목표 800 nit', sub], ['소비전력', '18.4 kW', '전일 대비 −3%', good], ['송출 콘텐츠', '1,284건', '오늘 누적', sub], ['평균 온도', '38℃', '1곳 주의', warn], ['신호 끊김', '0건', '최근 24시간', good]].forEach(([l, v, dl, c], i) => {
-    const x = 760 + i * 405;
-    o.push(R(x, 140, 380, 210, panel, 14), R(x, 140, 380, 5, c, 2));
+  // 가운데 — KPI 칸(폭 380 이상, 들어가는 만큼 최대 10칸) · 24시간 추이
+  const nK = Math.max(5, Math.min(WIDE_KPI.length, Math.floor((cw + 25) / 405))), kw = (cw - 25 * (nK - 1)) / nK;
+  WIDE_KPI.slice(0, nK).forEach(([l, v, dl, ck], i) => {
+    const x = cx0 + i * (kw + 25), c = C[ck];
+    o.push(R(x, 140, kw, 210, panel, 14), R(x, 140, kw, 5, c, 2));
     o.push(Tx(x + 32, 196, 12, l, sub, 600), Tx(x + 32, 286, 40, v, ink, 700), Tx(x + 32, 328, 12, dl, c, 600));
   });
-  o.push(R(760, 380, 2000, 630, panel, 14));
+  o.push(R(cx0, 380, cw, 630, panel, 14));
   o.push(Tx(800, 438, 16, '24시간 소비전력 추이(kW)', ink, 700));
-  o.push(R(2380, 418, 22, 6, acc, 3), Tx(2414, 428, 12, '오늘', sub, 600), R(2510, 418, 22, 6, 'rgba(255,255,255,.35)', 3), Tx(2544, 428, 12, '어제', sub, 600));
-  const x0 = 880, x1 = 2700, yb = 930, yt = 500, maxV = 25;
+  const lg = cx0 + cw - 380;
+  o.push(R(lg, 418, 22, 6, acc, 3), Tx(lg + 34, 428, 12, '오늘', sub, 600), R(lg + 130, 418, 22, 6, 'rgba(255,255,255,.35)', 3), Tx(lg + 164, 428, 12, '어제', sub, 600));
+  const x0 = 880, x1 = cx0 + cw - 60, yb = 930, yt = 500, maxV = 25;
   for (let k = 0; k <= 5; k++) {
     const y = yb - (yb - yt) * k / 5;
     o.push(Ln(x0, y, x1, y, 'rgba(255,255,255,.07)', 1.5), Tx(x0 - 16, y + 7, 10, String(maxV * k / 5), sub, 500, 'right'));
@@ -146,23 +157,51 @@ function wide() {
   o.push(R(X(14) - 70, Y(today[14]) - 74, 140, 44, '#0B0F16', 8), Tx(X(14), Y(today[14]) - 42, 14, '22.0 kW', ink, 700, 'center'));
   for (let i = 0; i < 24; i += 3) o.push(Tx(X(i), 972, 10, `${String(i).padStart(2, '0')}시`, sub, 500, 'center'));
   // 오른쪽 — 최근 알림
-  o.push(R(2800, 140, 968, 870, panel, 14));
-  o.push(Tx(2840, 198, 16, '최근 알림', ink, 700), Tx(3728, 198, 12, '전체 보기', acc, 600, 'right'));
+  o.push(R(rx, 140, 968, 870, panel, 14));
+  o.push(Tx(rx + 40, 198, 16, '최근 알림', ink, 700), Tx(rx + 928, 198, 12, '전체 보기', acc, 600, 'right'));
   [['14:12', '상황실 B-3 캐비닛 온도 46℃', warn], ['13:58', '교육장 A S-Box 2 신호 재연결', good], ['13:20', '본사 로비 밝기 자동 조정 820 → 800', acc], ['12:47', '물류센터 예약 콘텐츠 교체 완료', good], ['11:05', '물류센터 C-1 모듈 점검 예약', sub], ['10:32', '교육장 A 전원 순차 투입 완료', good], ['09:15', '본사 로비 오전 일정 송출 시작', acc]].forEach(([t, msg, c], i) => {
     const y = 280 + i * 104;
-    o.push(R(2840, y - 15, 14, 14, c, 7), Tx(2874, y, 14, t, sub, 600), Tx(2980, y, 14, msg, ink, 500));
-    if (i < 6) o.push(Ln(2840, y + 44, 3728, y + 44, 'rgba(255,255,255,.07)', 1.5));
+    o.push(R(rx + 40, y - 15, 14, 14, c, 7), Tx(rx + 74, y, 14, t, sub, 600), Tx(rx + 180, y, 14, msg, ink, 500));
+    if (i < 6) o.push(Ln(rx + 40, y + 44, rx + 928, y + 44, 'rgba(255,255,255,.07)', 1.5));
   });
-  o.push(Tx(72, 1052, 10, '운영 상황판 · 예시 자료', sub, 500), Tx(3768, 1052, 10, '32:9 와이드 장표', sub, 500, 'right'));
-  return { bg: '#0B0F16', els: o, w: WIDE_W };
+  o.push(Tx(72, 1052, 10, '운영 상황판 · 예시 자료', sub, 500), Tx(w - 72, 1052, 10, `${ratio} 와이드 장표`, sub, 500, 'right'));
+  return { bg: '#0B0F16', els: o, w };
 }
 
 const BUILD = { report, keynote, dashboard, wide };
 /** 장표 구성 — { bg, els: [{t:'rect'|'line'|'text', ...}], w: 장표 가로(단위, 16:9 = 1920 · 32:9 = 3840) }. 모르는 종류면 null. */
-export function slideLayout(kind) {
+//   aspect: 화면 가로 ÷ 세로. 와이드 장표만 쓴다 — 32:9 보다 긴 화면이면 그 비율로 늘어나 한 장으로 꽉 찬다(DEC-311).
+//   상한 WIDE_MAX(12:1)보다 긴 화면은 그 장표를 좌우로 이어 붙인다. 다른 장표는 16:9 그대로다.
+export const WIDE_MAX = SLIDE_H * 12;
+export function slideLayout(kind, aspect) {
   if (!BUILD[kind]) return null;
-  const l = BUILD[kind]();
+  const ww = kind === 'wide' && Number(aspect) > 0 ? Math.min(WIDE_MAX, Math.max(WIDE_W, Math.round(SLIDE_H * Number(aspect)))) : WIDE_W;
+  const l = kind === 'wide' ? wide(ww) : BUILD[kind]();
   return { w: SLIDE_W, ...l };
+}
+
+/**
+ * 장표를 화면(가로 ÷ 세로 = aspect)에 띄운 SVG 문자열 — LED 설계 03 미리보기용(DEC-311). DOM 없음.
+ *   채우는 규칙은 slideFit 과 같다(16:9 장표는 세로를 채우고 가로로 긴 화면은 좌우로 이어 붙인다 · 와이드는 늘어난다).
+ * @param {string} kind
+ * @param {number} aspect
+ * @param {number} [height=1080]  SVG 세로(px)
+ * @returns {string|null}
+ */
+export function slideSvgMarkup(kind, aspect, height = 1080) {
+  const lay = slideLayout(kind, aspect);
+  if (!lay || !(aspect > 0)) return null;
+  const H = height, W = Math.round(H * aspect), f = slideFit(W, H, lay.w);
+  const e = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const q = v => Math.round(v * 100) / 100;
+  const body = lay.els.map(el => el.t === 'rect'
+    ? `<rect x="${q(el.x)}" y="${q(el.y)}" width="${q(el.w)}" height="${q(el.h)}" rx="${el.r || 0}" fill="${el.fill}"/>`
+    : el.t === 'line'
+    ? `<line x1="${q(el.x1)}" y1="${q(el.y1)}" x2="${q(el.x2)}" y2="${q(el.y2)}" stroke="${el.stroke}" stroke-width="${el.lw}"/>`
+    : `<text x="${q(el.x)}" y="${q(el.y)}" font-size="${q(el.pt * PT_UNIT)}" font-weight="${el.weight}" fill="${el.fill}" text-anchor="${el.align === 'right' ? 'end' : el.align === 'center' ? 'middle' : 'start'}">${e(el.text)}</text>`).join('');
+  const tiles = f.xs.map(x => `<g transform="translate(${q(x)} ${q(f.y)}) scale(${f.s.toFixed(5)})">${body}</g>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">`
+    + `<rect width="${W}" height="${H}" fill="${lay.bg}"/>${tiles}</svg>`;
 }
 
 /** 글자 상자 어림(장표 단위) — 한글 1em · 그 밖 0.58em · 빈칸 0.3em. 캔버스 · SVG 가 같은 값으로 판정 테두리를 그린다. */

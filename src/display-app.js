@@ -3,11 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=602';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts, meetingVSpan } from './display-views.js?v=602';
-import { createSeatView } from './display-3d.js?v=602';
-import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=602';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=602';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=603';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts, meetingVSpan } from './display-views.js?v=603';
+import { createSeatView } from './display-3d.js?v=603';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=603';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=603';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -213,7 +213,7 @@ let seatContent = 'sample', seatJudge = false; // 화면 콘텐츠 · 판정 표
 /** 장표 판정 요약 한 줄 — 글자 견본이면 숨긴다 */
 function renderSlideJudge(spec, p) {
   const box = $('#dcSlideJudge');
-  const j = spec && seatContent !== 'sample' ? judgeSlide(slideLayout(seatContent), { d: spec.seat.d, screenW: p.screenW, screenH: p.screenH }) : null;
+  const j = spec && seatContent !== 'sample' ? judgeSlide(slideLayout(seatContent, p.screenW / p.screenH), { d: spec.seat.d, screenW: p.screenW, screenH: p.screenH }) : null;
   box.hidden = !j;
   if (!j) { box.innerHTML = ''; return; }
   const c = j.count, total = c.ok + c.edge + c.no;

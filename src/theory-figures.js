@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=602';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=602';
-import { seated } from './display-views.js?v=602';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=602';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=603';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=603';
+import { seated } from './display-views.js?v=603';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=603';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -308,7 +308,7 @@ export function ehSampleSvg(b = exampleBasis(), opt = {}) {
     o.push(T(sx - 20, y - h / 2 + 11, `${x.short} · ${c0(b.screen.h * x.eh / 100)} mm`, 'tfSub', 'end'));
   });
   const ratio = asp >= 1 ? `${f2(asp)} : 1` : `1 : ${f2(1 / asp)}`;
-  o.push(T(sx + sw / 2, sy + sh + 30, `화면비 ${ratio}${wide && asp > 1.8 ? ' (가로 일부만 그림)' : ''} · 글자 높이는 실제 비율`, 'tfSub', 'middle'));
+  o.push(T(sx + sw / 2, sy + sh + 30, `16:9 글자 견본${wide && asp > 1.8 ? ` (화면비 ${ratio} 의 가운데 16:9 판)` : ` · 화면비 ${ratio}`} · 글자 높이는 실제 비율`, 'tfSub', 'middle'));
   return svg(W, sy + sh + 40, '화면 세로에서 글자가 차지하는 비율 2 · 2.5 · 3 · 4%', o.join(''));
 }
 
@@ -318,13 +318,13 @@ export function ehSampleSvg(b = exampleBasis(), opt = {}) {
  *   16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 이어 붙인다.
  */
 function slideSvg(b, kind) {
-  const lay = slideLayout(kind), asp = b.screen.w / b.screen.h;
+  const asp = b.screen.w / b.screen.h, lay = slideLayout(kind, asp);   // 와이드는 화면 비율만큼 늘어난다(DEC-311)
   const W = 760, sw = Math.min(700, 300 * asp), sh = sw / asp, sx = (W - sw) / 2, sy = 16, bz = 7, o = [];
   o.push(`<rect class="tfBezelShadow" x="${n(sx - bz + 3)}" y="${n(sy - bz + 6)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
   o.push(`<rect class="tfBezel" x="${n(sx - bz)}" y="${n(sy - bz)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
   o.push(`<clipPath id="tfSlClip"><rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${n(sh)}" rx="2"/></clipPath>`);
   o.push(`<rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${n(sh)}" rx="2" fill="${lay.bg}"/>`);
-  const f = slideFit(sw, sh, lay.w), g = [], tag = lay.w > 1920 ? '32:9' : '16:9';
+  const f = slideFit(sw, sh, lay.w), g = [], tag = lay.w > 1920 ? `${Math.round(lay.w / 120)}:9` : '16:9';
   for (const el of lay.els) {
     if (el.t === 'rect') g.push(`<rect x="${n(el.x)}" y="${n(el.y)}" width="${n(el.w)}" height="${n(el.h)}" rx="${el.r || 0}" fill="${el.fill}"/>`);
     else if (el.t === 'line') g.push(`<line x1="${n(el.x1)}" y1="${n(el.y1)}" x2="${n(el.x2)}" y2="${n(el.y2)}" stroke="${el.stroke}" stroke-width="${el.lw}"/>`);
