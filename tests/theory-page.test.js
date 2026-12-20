@@ -11,6 +11,7 @@ import { RECOMMEND_PARAMS, READABILITY_LIMIT } from '../src/led-recommend.js';
 import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K } from '../src/model-recommend.js';
 import { VIEW_RULES as DC, BDM_GUIDES } from '../src/display-calc.js';
 import { VIEW_RULES as SEAT, SEATED_EYE_MM } from '../src/viewangle.js';
+import { MODELS } from '../src/models.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const html = read('../src/theory.html');
@@ -78,6 +79,21 @@ test('② 코드 값 — 화면에 채우는 숫자가 계산 모듈의 상수 �
   for (const id of Object.keys(rows)) assert.match(html, new RegExp(`<tbody id="${id}"></tbody>`), id);
   // 표 본문은 글자를 이스케이프한다
   assert.equal(rowsHtml([['<a>', 'b&c']]), '<tr><td class="name">&lt;a&gt;</td><td>b&amp;c</td></tr>');
+});
+
+test('③-1 피치 표의 삼성 Optimal Viewing Distance — 빈칸 없음 · 같은 피치 모델의 ovd_m 과 같다(DEC-320)', () => {
+  const pitch = tableRows('thPitchTable');
+  for (const r of pitch) {
+    const p = num(r[0]);
+    assert.ok(!/자료에 없음/.test(r[5]), `P${p}: ${r[5]}`);
+    const ovd = num(r[5]);
+    // 삼성 설계 도구는 1분각 거리(피치 × 3.438)를 0.1 m 단위로 올려 보인다(P2.0 은 7 m 로 표기)
+    const arc = p * 3.438;
+    assert.ok(ovd >= arc - 0.001 && ovd - arc < 0.15, `P${p}: ${ovd} m vs 1분각 ${arc.toFixed(2)} m`);
+    for (const m of MODELS.filter(x => Math.abs(x.pitch - p) < 1e-9 && x.ovd_m != null)) {
+      assert.equal(m.ovd_m, ovd, `${m.name} ovd_m ${m.ovd_m} ≠ 표 ${ovd}`);
+    }
+  }
 });
 
 test('③ 표의 숫자 — 공식으로 다시 계산한 값과 같다', () => {
