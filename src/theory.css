@@ -153,3 +153,31 @@ text.tfWarn{fill:var(--warn)} text.bdm3{fill:var(--ink)}
 /* 03 화면 콘텐츠(DEC-293) — 장표를 고르면 화면 색(검은 / 흰) 선택은 숨긴다(장표가 바탕을 정한다) */
 .thFig[data-content]:not([data-content="sample"]) #thEhScreen{display:none}
 #thEhContent{margin-right:8px}
+
+/* 보기 방식(DEC-298) — 요약 보기: 절마다 제목 · 머리말 · 핵심 · 대표 표와 그림(.thSum)만 보인다. 전체 보기는 지금 내용 그대로. */
+.thViewBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.thViewSeg{display:inline-flex}
+.thViewSeg button{flex:0 0 auto;padding:7px 14px;font-size:13px;white-space:nowrap}
+.thViewTxt{font-size:12.5px;color:var(--muted)}
+.thViewBar #thPrint{margin-left:auto}
+.thMain[data-view="sum"] section.card > :not(h2):not(.secHead):not(.thKey):not(.thSum){display:none}
+.thMain[data-view="sum"] section.card:not([data-step="02"])::after{content:'자세한 식 · 표 · 근거는 맨 위 [전체 보기]에서 볼 수 있습니다.';display:block;margin-top:10px;font-size:12px;color:var(--muted)}
+.thMain[data-view="sum"] .thBasis{display:none}
+
+/* 요약본 인쇄(DEC-298) — 탭 · 단계 바로가기 · 버튼은 빼고, 카드는 그림자 없이 이어서 찍는다. */
+@media print{
+  @page{size:A4;margin:10mm}
+  .thViewBar,.thBasis{display:none!important}
+  .thMain[data-view="sum"] section.card:not([data-step="02"])::after{display:none}
+  .thPage section[data-step]{box-shadow:none;break-inside:auto;padding:10px 0;margin:0;border:0;border-top:1px solid color-mix(in srgb, black 18%, white);border-radius:0;background:none}
+  .thPage section[data-step] h2,.thPage [class~="grpTitle"]{break-after:avoid}
+  .thPage .tableWrap,.thPage tr,.thPage .thKey{break-inside:avoid}
+  .thMain[data-view="sum"] .thFig{max-width:150mm;margin-left:auto;margin-right:auto}
+  /* 요약본은 01 한 장 요약 전체 + 나머지 절의 핵심 한 줄로 찍는다(대표 표 · 그림은 화면에서만) */
+  .thMain[data-view="sum"] section[data-step]:not([data-step="01"]) .thSum{display:none}
+  .thMain[data-view="sum"] section[data-step]:not([data-step="01"]){padding:6px 0}
+  .thMain[data-view="sum"] section[data-step]:not([data-step="01"]) .secHead p{display:none}
+  .thMain[data-view="sum"] .thKey{margin:4px 0 6px}
+  .thMain[data-view="sum"] .thFlow{grid-template-columns:repeat(5,minmax(0,1fr))} .thMain[data-view="sum"] .thFlow li{font-size:10.5px;line-height:1.45;padding:28px 8px 8px}
+  .thMain[data-view="sum"] section[data-step="08"],.thMain[data-view="sum"] section[data-step="09"],.thMain[data-view="sum"] section[data-step="10"],.thMain[data-view="sum"] section[data-step="02"]{display:none}   /* 도구 규칙 · 차이 · 출처는 고객용 요약본에서 뺀다 */
+}

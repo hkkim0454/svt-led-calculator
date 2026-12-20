@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=589';
-import { MODELS } from './models.js?v=589';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=589';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=589';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=589';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=589';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches } from './display-calc.js?v=589';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=589';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, arcMinOf, ratioAt } from './theory-figures.js?v=589';
+} from './engine.js?v=590';
+import { MODELS } from './models.js?v=590';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=590';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=590';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=590';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=590';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=590';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=590';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=590';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -90,6 +90,10 @@ export function theoryValues() {
     exTextMin: String(EXTRON_VW.textMin),
     exTextMax: String(EXTRON_VW.textMax),
     // 04 · 05: Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-296) — 비교 근거일 뿐 판정 규칙은 바꾸지 않는다
+    hPerInch: (9 / Math.hypot(16, 9) * 0.0254).toFixed(7),
+    adm4k: (ARCMIN_K / 2160).toFixed(2),
+    admFhd: (ARCMIN_K / 1080).toFixed(2),
+    arcLed: (ARCMIN_K / 1000).toFixed(2),
     exMinH: String(EXTRON_VW.minH),
     exPrefMinH: String(EXTRON_VW.prefMinH),
     exMaxH: String(EXTRON_VW.maxH),
@@ -125,6 +129,37 @@ export function theoryValues() {
       ['LED', `거리(m) = 피치(mm) × ${(ARCMIN_K / 1000).toFixed(2)}`, `거리(m) = 피치(mm) × ${DC_RULES.ledNearLabel} (삼성 Insights '1 mm = 8 ft')`],
       ['3 m 에서 허용되는 피치', `${(3000 / ARCMIN_K).toFixed(2)} mm 이하`, `${(3 / DC_RULES.ledNearK).toFixed(2)} mm 이하`],
     ],
+    // 01: 거리 기준 한 장 표(DEC-298) — 예시 화면 하나로 가까운 자리 → 먼 자리 순서. 숫자는 모두 계산 모듈 상수에서 온다
+    thDistSheet: (() => {
+      const X = MIN_H_EXAMPLE, E = EXTRON_VW, m = mm => `${(mm / 1000).toFixed(2)} m`;
+      const rec = BDM_GUIDES.find(g => g.eh === 2.5), far = DC_RULES.farFactor;
+      const wb = widthBasisMm(X.w, X.h), fov = deg => wb / 2 / Math.tan(deg / 2 * Math.PI / 180);
+      return [
+        ['가장 가까운 자리 (픽셀)', `LED 피치(mm) × ${DC_RULES.ledNearLabel} · LCD 는 1분각`, m(X.pitch * DC_RULES.ledNearK * 1000), 'LED 소자가 하나하나 보이지 않는 거리입니다'],
+        ['가장 가까운 자리 (화면 크기)', `화면 세로 × ${E.minH} (권장 × ${E.prefMinH})`, `${m(X.h * E.minH)} (권장 ${m(X.h * E.prefMinH)})`, '눈과 고개를 크게 돌리지 않고 화면 전체를 보는 거리입니다'],
+        ['편한 자리', `화면이 시야에서 ${FOV_STD.smpte} ~ ${FOV_STD.thx}°`, `${m(fov(FOV_STD.thx))} ~ ${m(fov(FOV_STD.smpte))}`, '화면이 시야에 알맞게 들어오는 거리입니다'],
+        ['권장 먼 자리', `화면 세로 × ${2 * rec.eh}`, m(X.h * 2 * rec.eh), '일반 회의 자료의 글자가 읽히는 거리입니다(BDM 2.5%)'],
+        ['최대 먼 자리', `화면 세로 × ${far}`, m(X.h * far), '큰 글씨만 읽히는 한계이며, 디스플레이 계산기가 판정에 씁니다'],
+      ];
+    })(),
+    // 01: 출처별 비교(DEC-298) — 사내 자료(「디스플레이 산출」 · GPT 정리) · Extron · 표준과 제조사 · 이 도구를 같은 질문에 나란히
+    thSourceCmp: (() => {
+      const f2 = v => v.toFixed(2), a169 = 16 / 9, fovH = deg => a169 / 2 / Math.tan(deg / 2 * Math.PI / 180);
+      const rec = BDM_GUIDES.find(g => g.eh === 2.5), far = DC_RULES.farFactor, pv = BDM_GUIDES.find(g => g.eh === 4), small = BDM_GUIDES.find(g => g.eh === 2);
+      const adm = res => f2(ARCMIN_K / res), E = EXTRON_VW, wH = f2(a169 / 2 / Math.tan(DC_RULES.maxWidthAngle / 2 * Math.PI / 180));
+      return [
+        ['가장 가까운 자리 · 4K 픽셀', '1.5H', `1분각: 화면 세로 × ${adm(2160)}`, `1분각 × ${adm(2160)}`, `LCD 1분각 × ${adm(2160)}`, '같음 (사내 값은 반올림)'],
+        ['가장 가까운 자리 · FHD 픽셀', '3H', `1분각: 화면 세로 × ${adm(1080)}`, `1분각 × ${adm(1080)}`, `LCD 1분각 × ${adm(1080)}`, '같음 (사내 값은 반올림)'],
+        ['가장 가까운 자리 · LED', '피치별로 따로 검토', `1분각: 피치(mm) × ${f2(ARCMIN_K / 1000)} m`, `삼성 Insights: 피치(mm) × ${DC_RULES.ledNearLabel} m`, `피치 × ${DC_RULES.ledNearLabel} (삼성)`, '다름 · 도구는 삼성 기준'],
+        ['가장 가까운 자리 · 화면 크기', '(없음)', `${E.minH}H 절대 최소 · ${E.prefMinH}H 권장`, '(고정 배수 없음)', `판정 없음 (가로 ${DC_RULES.maxWidthAngle}° ≈ ${wH}H)`, 'Extron 에만 있음 · 비교 근거'],
+        ['편한 자리 · 가까운 쪽', '2.5H (가로 약 39°)', '(없음)', `THX ${FOV_STD.thx}° = 화면 세로 × ${f2(fovH(FOV_STD.thx))}`, `편한 자리 표시 × ${f2(fovH(FOV_STD.thx))}`, '같음'],
+        ['편한 자리 · 먼 쪽', '3.3H (가로 약 30°)', '(없음)', `SMPTE ${FOV_STD.smpte}° = 화면 세로 × ${f2(fovH(FOV_STD.smpte))}`, `편한 자리 표시 × ${f2(fovH(FOV_STD.smpte))}`, '같음'],
+        ['정밀 분석 최대', '4H (ADM 으로 표기)', `글자 ${E.textMin} ~ ${E.textMax}분각 이상`, `DISCAS BDM ${small.eh}% = × ${2 * small.eh} · ADM 은 해상도 식`, '판정 없음 (BDM 만 사용)', '값은 같고 이름이 다름'],
+        ['일반 정보 최대', '6H', '(가장 먼 시청자 기준)', `DISCAS BDM 3% = × 6 · 권장 ${rec.eh}% = × ${2 * rec.eh}`, `판정 × ${far} · 권장 × ${2 * rec.eh}`, '같음'],
+        ['단순 영상 최대', '8H', `최대 ${E.maxH}H`, `DISCAS ${pv.eh}% = × ${2 * pv.eh}`, '권장하지 않음 (큰 글씨 전용)', '같음 · 도구는 권장 밖'],
+        ['올려다보는 각도', '(없음)', `눈 회전 위쪽 ${E.eyeUp}°`, 'THX 15°', `맨 앞자리 ${DC_RULES.maxLookUp}° 이하`, '다름 · 도구 30° 유지(오너 결정)'],
+      ];
+    })(),
     // 04: 화면 크기 기준 최소 거리 — Extron 2H · 2.5H 와 이 도구의 판정(픽셀 · 가로 각도) 예시(DEC-296)
     thExtronMinH: (() => {
       const X = MIN_H_EXAMPLE, E = EXTRON_VW, m = mm => `${(mm / 1000).toFixed(2)} m`, h = mm => `화면 세로 × ${(mm / X.h).toFixed(2)}`;
@@ -186,6 +221,14 @@ if (typeof document !== 'undefined') {
     const tb = document.getElementById(id);
     if (tb) tb.innerHTML = rowsHtml(r);
   }
+  // 보기 방식(DEC-298) — 처음은 요약 보기. 고른 상태는 저장하지 않는다. '요약본 인쇄'는 요약 보기로 바꾼 뒤 인쇄한다.
+  const thMain = document.querySelector('.thMain');
+  const setView = v => {
+    thMain.dataset.view = v;
+    for (const b of document.querySelectorAll('#thView [data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
+  };
+  for (const b of document.querySelectorAll('#thView [data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
+  document.getElementById('thPrint')?.addEventListener('click', () => { setView('sum'); window.print(); });
   // 그림 — 숫자는 theory-figures.js 가 계산 모듈 상수로 그린다(DEC-238).
   //   그림 기준(DEC-241): 디스플레이 계산기와 LED 설계 탭이 이 브라우저에 적어 둔 요약을 **읽기만** 해서 그린다.
   //   저장값이 없거나 '표준 예시'를 고르면 예시(MP012F 4 × 4)로 그린다. 표는 예시 조견표 그대로다.

@@ -25,7 +25,7 @@ test('② 화면의 그림 자리(data-fig)와 그림 함수가 하나씩 짝이
   assert.deepEqual([...keys].sort(), Object.keys(FIGURES).sort());
   assert.equal((html.match(/class="thKey"/g) || []).length, 10);
   assert.equal((html.match(/class="secHead"/g) || []).length, 10);
-  assert.match(html, /<ol class="thFlow">/);
+  assert.match(html, /<ol class="thFlow( thSum)?">/);   // DEC-298: 요약 보기에 보이는 항목은 thSum
 });
 
 test('③ 한 장 요약: 가까운 자리 = 피치 × ledNearK, 먼 자리 = 화면 세로 × 5, 한계 = × farFactor', () => {
@@ -205,7 +205,7 @@ test('⑪ 03 글자 예시는 실제 사이니지처럼 — 검은 베젤 · 화
   assert.ok(s.indexOf('class="tfBezel"') < s.indexOf('class="tfPanel"') && s.indexOf('class="tfPanel"') < s.indexOf('class="tfSample'), '베젤 → 화면 → 글자 순서');
   const html = readFileSync(new URL('../src/theory.html', import.meta.url), 'utf8');
   // DEC-293: 화면 콘텐츠 선택(글자 견본 · 보고서 · 키노트 · 대시보드)을 화면 색 선택 앞에 둔다
-  assert.match(html, /<figure class="thFig" data-fig="ehSample" data-screen="dark" data-content="sample"><div class="seg thScreenSeg" id="thEhContent" role="group" aria-label="화면 콘텐츠">[\s\S]*?<\/div><div class="seg thScreenSeg" id="thEhScreen" role="group" aria-label="화면 색"><button type="button" data-screen="dark" class="on" aria-pressed="true">검은 화면 · 흰 글씨<\/button><button type="button" data-screen="light" aria-pressed="false">흰 화면 · 검은 글씨<\/button><\/div>/);
+  assert.match(html, /<figure class="thFig( thSum)?" data-fig="ehSample" data-screen="dark" data-content="sample"><div class="seg thScreenSeg" id="thEhContent" role="group" aria-label="화면 콘텐츠">[\s\S]*?<\/div><div class="seg thScreenSeg" id="thEhScreen" role="group" aria-label="화면 색"><button type="button" data-screen="dark" class="on" aria-pressed="true">검은 화면 · 흰 글씨<\/button><button type="button" data-screen="light" aria-pressed="false">흰 화면 · 검은 글씨<\/button><\/div>/);
   const js = readFileSync(new URL('../src/theory.js', import.meta.url), 'utf8');
   assert.match(js, /fig\.dataset\.screen = btn\.dataset\.screen;/);
   assert.doesNotMatch(js, /setItem\([^)]*screen/i, '화면 색은 저장하지 않는다');
