@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Theory</title>
-<link rel="stylesheet" href="./styles.css?v=583"/>
-<link rel="stylesheet" href="./site-tabs.css?v=583"/>
-<link rel="stylesheet" href="./theory.css?v=583"/>
+<link rel="stylesheet" href="./styles.css?v=584"/>
+<link rel="stylesheet" href="./site-tabs.css?v=584"/>
+<link rel="stylesheet" href="./theory.css?v=584"/>
 </head>
 <body class="thPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -464,7 +464,7 @@
         <tbody>
           <tr><td class="name">가장 먼 자리에서 읽히는지</td><td>먼 자리 ≤ 화면 세로 × N</td><td>N = <b data-k="dcFar">…</b></td></tr>
           <tr><td class="name">가장 가까운 자리에서 픽셀이 보이지 않는지</td><td>LED: 가까운 자리(m) ≥ 피치(mm) × K<br/>TV · 모니터 · 사이니지: 가까운 자리 ≥ 픽셀 간격 × N (픽셀 간격 = 유효 화면 세로 ÷ 세로 해상도)</td><td>K = <b data-k="dcLedNear">…</b> · N = <b data-k="dcArcMin">…</b> (1분각)</td></tr>
-          <tr><td class="name">맨 앞자리에서 한눈에 들어오는지</td><td>2 × atan(화면 가로 ÷ 2 ÷ 가까운 자리)</td><td><b data-k="dcWidth">…</b>° 이하</td></tr>
+          <tr><td class="name">맨 앞자리에서 한눈에 들어오는지</td><td>2 × atan(화면 가로 ÷ 2 ÷ 가까운 자리). 16:9 보다 가로로 긴 화면은 화면 가로 대신 <b>화면 세로 × 16 ÷ 9</b> 를 씁니다(콘텐츠 크기는 화면 세로가 정하기 때문입니다).</td><td><b data-k="dcWidth">…</b>° 이하</td></tr>
           <tr><td class="name">올려다보는 각도</td><td>atan((화면 위끝 − 눈높이) ÷ 가까운 자리)</td><td><b data-k="dcLookUp">…</b>° 이하</td></tr>
           <tr><td class="name">옆자리 가로 각도</td><td>atan(좌석 폭 ÷ 2 ÷ 가까운 자리)</td><td><b data-k="dcSide">…</b>° 이하</td></tr>
           <tr><td class="name">천장 높이</td><td>하단 높이 + 화면 세로 ≤ 천장</td><td>—</td></tr>
@@ -558,11 +558,11 @@
 
     <div class="footnote">
       <strong>기술 자료</strong>: 읽기 전용 문서입니다. 이 화면은 계산 결과를 바꾸지 않습니다. 01~07절은 표준과 추천 기준이고, 08 · 09절의 <span class="thLive">코드 값</span> 은 계산 모듈에서 직접 읽습니다.
-      <span class="verTag">화면 버전 v583</span>
+      <span class="verTag">화면 버전 v584</span>
     </div>
   </main>
 </div>
 
-<script type="module" src="./theory.js?v=583"></script>
+<script type="module" src="./theory.js?v=584"></script>
 </body>
 </html>
