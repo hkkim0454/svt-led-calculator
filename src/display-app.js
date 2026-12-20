@@ -3,10 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=584';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=584';
-import { createSeatView } from './display-3d.js?v=584';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=584';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=585';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=585';
+import { createSeatView } from './display-3d.js?v=585';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=585';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=585';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -194,11 +195,26 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, layout, nearLimi
 /** 자리에서 본 모습(3D) — 3D 는 처음 그릴 때 한 번만 만든다(DEC-221). */
 let seat3d = null;
 let seatCtx = null;                          // 지금 3D 의 입력과 자리 — 자리 옮기기 버튼이 쓴다
+let seatContent = 'sample', seatJudge = true; // 화면 콘텐츠 · 판정 표시(DEC-293) — 저장하지 않는다
+/** 장표 판정 요약 한 줄 — 글자 견본이면 숨긴다 */
+function renderSlideJudge(spec, p) {
+  const box = $('#dcSlideJudge');
+  const j = spec && seatContent !== 'sample' ? judgeSlide(slideLayout(seatContent), { d: spec.seat.d, screenW: p.screenW, screenH: p.screenH }) : null;
+  box.hidden = !j;
+  if (!j) { box.innerHTML = ''; return; }
+  const c = j.count, total = c.ok + c.edge + c.no;
+  const verdict = c.no ? `<b class="jNo">${c.no}개 ${JUDGE_LABEL.no}</b>` : c.edge ? `<b class="jEdge">${c.edge}개 ${JUDGE_LABEL.edge}</b>` : `<b class="jOk">모두 ${JUDGE_LABEL.ok}</b>`;
+  const tip = j.maxNoPt != null ? ` · ${j.maxNoPt}pt 이하 글자는 이 자리에서 읽기 어렵습니다` : '';
+  box.innerHTML = `${esc(CONTENT_LABEL[seatContent])} 장표 · 이 자리(${m2(spec.seat.d)} m)에서 글자 ${total}개 ${c.no || c.edge ? '중 ' : ''}${verdict}`
+    + ` <span class="jCnt"><i class="jOk"></i>${JUDGE_LABEL.ok} ${c.ok} · <i class="jEdge"></i>${JUDGE_LABEL.edge} ${c.edge} · <i class="jNo"></i>${JUDGE_LABEL.no} ${c.no}</span>`
+    + `${j.minOkPt != null ? ` · 읽히는 가장 작은 글자 ${j.minOkPt}pt` : ''}${esc(tip)}`;
+}
 function renderSeat3d(p) {
   const spec = seatViewSpec(p);
   if (!seat3d) seat3d = createSeatView($('#dcSeat3d'));
   seat3d.update(spec);
   seatCtx = spec ? { p, seat: spec.seat } : null;
+  renderSlideJudge(spec, p);
   $('#dcMiniPlan').innerHTML = seat3d.ok ? miniPlanSvg(spec) : '';
   seat3d.onLook(drawMiniLook);
   drawMiniLook(seat3d.getLook());
@@ -422,7 +438,19 @@ $('#dcSeat3dCtl').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.disabled || !seatCtx) return;
   const { move, preset, tilt, people, screen } = b.dataset;
-  const { sample } = b.dataset;
+  const { sample, content, judge } = b.dataset;
+  if (content) {                               // 화면 콘텐츠 — 글자 견본 · 보고서 · 키노트 · 대시보드 (DEC-293)
+    seatContent = content;
+    for (const x of $('#dcSeat3dContent').querySelectorAll('button')) { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }
+    for (const g of $('#dcSeat3dCtl').querySelectorAll('[data-only="sample"]')) g.hidden = content !== 'sample';
+    $('#dcSeat3dJudgeGrp').hidden = content === 'sample';
+    seat3d?.setContent(content); renderSlideJudge(seatViewSpec(seatCtx.p), seatCtx.p); return;
+  }
+  if (judge) {                                 // 판정 표시 켬 · 끔
+    seatJudge = judge === 'on';
+    for (const x of $('#dcSeat3dJudge').querySelectorAll('button')) x.classList.toggle('on', x === b);
+    seat3d?.setJudge(seatJudge); return;
+  }
   if (tilt) { seat3d?.tilt(Number(tilt)); return; }
   if (people) {
     for (const x of $('#dcSeat3dPeople').querySelectorAll('button')) x.classList.toggle('on', x === b);

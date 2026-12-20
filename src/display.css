@@ -167,6 +167,14 @@
 .dcSeat3dBar .tiny{margin:0}
 .dcSeat3dCtl{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;font-size:13px;color:var(--ink-2)}
 .dcCtlGrp{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dcCtlGrp[hidden]{display:none}
+/* 장표 판정 요약(DEC-293) — 색은 screen-slides.js 의 JUDGE_COLOR 와 같다 */
+.dcSlideJudge{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel-2, rgba(20,24,30,.04));font-size:13px;line-height:1.6;color:var(--ink-2)}
+.dcSlideJudge[hidden]{display:none}
+.dcSlideJudge b{color:var(--ink)}
+.dcSlideJudge .jCnt{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--muted)}
+.dcSlideJudge .jCnt i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:4px}
+.dcSlideJudge .jCnt i.jOk{background:#22B573}.dcSlideJudge .jCnt i.jEdge{background:#F5B400}.dcSlideJudge .jCnt i.jNo{background:#E5484D}
 .dcCtlGrp .tiny{margin:0;min-height:32px}
 .dcCtlGrp .tiny:disabled{opacity:.4;cursor:default}
 .dcCtlLab{font-weight:600;color:var(--muted);margin-right:2px;white-space:nowrap}

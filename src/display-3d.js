@@ -5,6 +5,7 @@
 //   저장소에 들어 있는 Three.js(src/vendor/three)만 불러온다. 단위: spec 은 mm, Three.js 장면은 m.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from './vendor/three/three.module.min.js';
+import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=585';
 
 const M = mm => mm / 1000;
 const DEG = Math.PI / 180;
@@ -164,6 +165,56 @@ function screenCanvas(spec, tone = 'dark', maxW = 2048) {
 }
 
 /**
+ * 발표 장표(보고서 · 키노트 · 대시보드)를 화면 크기에 맞춰 그린 캔버스 (DEC-293).
+ *   장표 구성은 screen-slides.js 가 정하고(기술 자료 탭 그림과 같은 정의), 16:9 장표를 화면에 가득 띄운다
+ *   (가로로 긴 화면은 세로를 채우고 남는 양옆은 장표 바탕색). 판정 표시가 켜져 있으면 글자마다
+ *   지금 자리에서의 판정(읽힘 · 한계 · 안 읽힘)을 색 테두리와 pt 꼬리표로 보인다.
+ * @param {object} spec   seatViewSpec() 결과(screen · seat)
+ * @param {string} kind   'report' | 'keynote' | 'dashboard'
+ * @param {boolean} showJudge
+ * @param {number} maxW
+ */
+function slideCanvas(spec, kind, showJudge, maxW = 2048) {
+  const lay = slideLayout(kind);
+  const { w, h } = spec.screen, ratio = w / h;
+  const W = Math.min(ratio > 2.4 ? 4096 : 2048, Math.max(1024, maxW)), H = Math.max(256, Math.min(4096, Math.round(W * h / w)));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  g.fillStyle = lay.bg; g.fillRect(0, 0, W, H);
+  const f = slideFit(W, H);
+  g.save(); g.translate(f.x, f.y); g.scale(f.s, f.s);
+  for (const el of lay.els) {
+    if (el.t === 'rect') {
+      g.fillStyle = el.fill; g.beginPath();
+      if (el.r) g.roundRect(el.x, el.y, el.w, el.h, el.r); else g.rect(el.x, el.y, el.w, el.h);
+      g.fill();
+    } else if (el.t === 'line') {
+      g.strokeStyle = el.stroke; g.lineWidth = el.lw; g.beginPath(); g.moveTo(el.x1, el.y1); g.lineTo(el.x2, el.y2); g.stroke();
+    } else {
+      g.font = `${el.weight} ${(el.pt * PT_UNIT).toFixed(1)}px ${family}`; g.fillStyle = el.fill;
+      g.textAlign = el.align === 'right' ? 'right' : el.align === 'center' ? 'center' : 'left'; g.textBaseline = 'alphabetic';
+      g.fillText(el.text, el.x, el.y);
+    }
+  }
+  const j = showJudge ? judgeSlide(lay, { d: spec.seat.d, screenW: w, screenH: h }) : null;
+  if (j) {
+    g.textAlign = 'left';
+    for (const m of j.marks) {
+      const b = textBox(lay.els[m.i]), col = JUDGE_COLOR[m.grade];
+      g.strokeStyle = col; g.lineWidth = 4; g.setLineDash(m.grade === 'ok' ? [] : [12, 8]);
+      g.beginPath(); g.roundRect(b.x - 8, b.y - 6, b.w + 16, b.h + 12, 6); g.stroke(); g.setLineDash([]);
+      const tag = `${m.pt}pt`; g.font = `800 22px ${family}`;
+      const tw = g.measureText(tag).width + 14, tx = b.x - 8, ty = b.y - 34;
+      g.fillStyle = col; g.beginPath(); g.roundRect(tx, ty, tw, 26, 5); g.fill();
+      g.fillStyle = m.grade === 'edge' ? '#1C2026' : '#FFFFFF'; g.fillText(tag, tx + 7, ty + 20);
+    }
+  }
+  g.restore();
+  return c;
+}
+
+/**
  * 앉은 관객(뒷모습). 치수는 spec.viewerBody(display-views.js 의 VIEWER3D, mm)를 따른다.
  * 몸통은 어깨 · 목 · 허리를 한 번에 잇는 옆선(단면 반지름)을 돌려 만든 매끈한 한 덩어리이고(LatheGeometry),
  *   앞뒤로 눌러 납작하게 한다. 머리 · 팔 · 다리를 더한다. 사람은 화면(−z) 쪽을 보고 의자 위에 앉는다.
@@ -234,7 +285,7 @@ export function createSeatView(host) {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   } catch {
     host.innerHTML = '<div class="dcSeat3dNo">이 브라우저에서는 3D 를 그릴 수 없습니다(WebGL 꺼짐).</div>';
-    return { ok: false, update() {}, reset() {}, setPeople() {}, setScreen() {}, tilt() {}, getLook() { return null; }, onLook() {}, getZoom() { return 1; }, onZoom() {}, resetZoom() {}, setSample() {} };
+    return { ok: false, update() {}, reset() {}, setPeople() {}, setScreen() {}, tilt() {}, getLook() { return null; }, onLook() {}, getZoom() { return 1; }, onZoom() {}, resetZoom() {}, setSample() {}, setContent() {}, setJudge() {} };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
@@ -245,6 +296,7 @@ export function createSeatView(host) {
   const world = new THREE.Group(); scene.add(world);
   let base = null, look = { yaw: 0, pitch: 0 }, people = 'show', tone = 'dark', last = null, lookFn = null, zoom = 1, zoomFn = null;
   let sample = 'pt';                                // 글자 견본 — 'pt' 글꼴 크기(기본) · 'eh' %EH (DEC-253)
+  let content = 'sample', judge = true;             // 화면 콘텐츠 — 글자 견본(기본) · 보고서 · 키노트 · 대시보드, 판정 표시(DEC-293)
   // 지금 바라보는 방향(평면) — yaw: 화면 쪽(−z)이 0, 오른쪽(+x)으로 돌면 +(라디안) · hfov: 가로 화각(라디안). (DEC-235)
   const getLook = () => (base ? { yaw: base.yaw + look.yaw * DEG, hfov: 2 * Math.atan(Math.tan(FOV / 2 * DEG) * camera.aspect / zoom) } : null);
 
@@ -336,7 +388,8 @@ export function createSeatView(host) {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.03, sh + 0.03, 0.05), new THREE.MeshLambertMaterial({ color: COLOR.frame }));
     frame.position.set(0, sy, 0.025);
     spec = { ...spec, sampleMode: sample };       // 화면 그림에 글자 견본 종류를 알린다(DEC-253)
-    const tex = new THREE.CanvasTexture(screenCanvas(spec, tone, renderer.capabilities.maxTextureSize));
+    const maxTex = renderer.capabilities.maxTextureSize;
+    const tex = new THREE.CanvasTexture(content === 'sample' ? screenCanvas(spec, tone, maxTex) : slideCanvas(spec, content, judge, maxTex));
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const face = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex }));
     face.position.set(0, sy, 0.052);
@@ -401,6 +454,18 @@ export function createSeatView(host) {
     const keep = look; update(last); look = keep; draw();
   }
 
+  // 화면 콘텐츠 — 'sample' 글자 견본 · 'report' · 'keynote' · 'dashboard' 장표, 판정 표시 켬/끔 (DEC-293)
+  function setContent(next) {
+    content = CONTENT_KINDS.includes(next) ? next : 'sample';
+    if (!last) return;
+    const keep = look; update(last); look = keep; draw();
+  }
+  function setJudge(on) {
+    judge = !!on;
+    if (!last || content === 'sample') return;
+    const keep = look; update(last); look = keep; draw();
+  }
+
   // 화면 바탕 — 'dark' 어두운 · 'light' 밝은. 시점은 그대로 두고 장면만 다시 만든다 (DEC-239)
   function setScreen(next) {
     tone = SCREEN_TONES.includes(next) ? next : 'dark';
@@ -415,5 +480,5 @@ export function createSeatView(host) {
   function tilt(deg) { look.pitch += deg; clampLook(); draw(); }
 
   return { ok: true, update, setPeople, setScreen, tilt, getLook, onLook(fn) { lookFn = fn; }, reset() { look = { yaw: 0, pitch: 0 }; wheelZ = 1; setZoom(1); draw(); },
-    getZoom: () => zoom, onZoom(fn) { zoomFn = fn; }, resetZoom() { wheelZ = 1; setZoom(1); }, setSample };
+    getZoom: () => zoom, onZoom(fn) { zoomFn = fn; }, resetZoom() { wheelZ = 1; setZoom(1); }, setSample, setContent, setJudge };
 }

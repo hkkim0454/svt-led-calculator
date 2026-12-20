@@ -135,10 +135,11 @@ test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계
   const app = read('../src/display-app.js'), calc = read('../src/display-calc.js');
   const imports = [...app.matchAll(/from '\.\/([a-z0-9-]+)\.js/g)].map(m => m[1]);
   // 도면 모듈(DEC-208) · 자리 3D(DEC-221) · LED 설계 좌석 가져오기(DEC-259 — 좌석 '배치 계산'만 같은 함수를 쓴다. 3D · 화면 코드는 여전히 불러오지 않는다)
-  assert.deepEqual(imports.sort(), ['display-3d', 'display-calc', 'display-led-seats', 'display-views', 'signage-data']);
+  // 장표 콘텐츠(DEC-293, screen-slides — 기술 자료 탭과 같은 장표 정의) 도 이 탭의 모듈이다
+  assert.deepEqual(imports.sort(), ['display-3d', 'display-calc', 'display-led-seats', 'display-views', 'screen-slides', 'signage-data']);
   // 자리 3D 는 저장소 안의 Three.js 만 불러온다 — LED 설계 탭의 3D(render3d-gl · 가구 · 공간 디자인)를 쓰지 않는다
   const d3 = read('../src/display-3d.js');
-  assert.deepEqual([...d3.matchAll(/^import .* from '([^']+)';$/gm)].map(m => m[1]), ['./vendor/three/three.module.min.js']);
+  assert.deepEqual([...d3.matchAll(/^import .* from '([^']+)';$/gm)].map(m => m[1].replace(/\?v=\d+$/, '')), ['./vendor/three/three.module.min.js', './screen-slides.js']);
   assert.doesNotMatch(d3.replace(/\/\/.*$/gm, ''), /render3d|furniture|room-design|engine\.js|localStorage/);
   assert.equal([...calc.matchAll(/^import /gm)].length, 0, 'display-calc.js 는 아무것도 불러오지 않는다');
   assert.doesNotMatch(calc, /document|window|localStorage/);

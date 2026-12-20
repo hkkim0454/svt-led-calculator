@@ -35,7 +35,8 @@ test('③ 바탕은 어두운 · 밝은 두 가지이고 기본은 어두운 바
   assert.match(g3, /const SCREEN = \{\n  dark: \{[^\n]*label: LABEL_DARK \},\n  light: \{[^\n]*label: LABEL \},\n\};/);
   assert.match(g3, /function screenCanvas\(spec, tone = 'dark', maxW = 2048\)/);
   assert.match(g3, /people = 'show', tone = 'dark', last = null/);
-  assert.match(g3, /new THREE\.CanvasTexture\(screenCanvas\(spec, tone, renderer\.capabilities\.maxTextureSize\)\)/);
+  // 글자 견본이면 바탕(tone)을 따르고, 장표(DEC-293)면 장표가 정한 바탕을 쓴다
+  assert.match(g3, /new THREE\.CanvasTexture\(content === 'sample' \? screenCanvas\(spec, tone, maxTex\) : slideCanvas\(spec, content, judge, maxTex\)\)/);
   // 어두운 바탕의 이름표 색은 도면의 어두운 화면 색과 같다
   const css = read('../src/display.css');
   for (const [k, v] of [['bdm2', '#3FD1BE'], ['bdm25', '#2A9D90'], ['bdm3', '#FFA040'], ['bdm4', '#A3A8B0']]) {
