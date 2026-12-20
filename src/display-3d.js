@@ -5,7 +5,7 @@
 //   저장소에 들어 있는 Three.js(src/vendor/three)만 불러온다. 단위: spec 은 mm, Three.js 장면은 m.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from './vendor/three/three.module.min.js';
-import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=599';
+import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=600';
 
 const M = mm => mm / 1000;
 const DEG = Math.PI / 180;
@@ -16,10 +16,10 @@ const LOOK = { yaw: 90, pitch: 55, step: 0.25 }; // 둘러보기 한계(°)와 �
 // 장면 색 — 3D 그림 전용(도면 색은 display.css).
 const COLOR = { bg: 0xe9ecef, floor: 0xcfc9bf, wall: 0xe4e7eb, front: 0xd9dde2, ceil: 0xd8dbe0,
   frame: 0x15181d, chair: 0x8fb3a0, viewer: 0x6f7782, hair: 0x3c3a39, table: 0xb9a58a, tableBase: 0x5a5f66 };
-// 이름표 색 — BDM 기준선의 밝은 화면 색과 같다(display.css 의 --bdm2 · --bdm25 · --bdm3 · --bdm4)
-const LABEL = { bdm2: '#00695C', bdm25: '#26A69A', bdm3: '#E07A00', bdm4: '#8A9097' };
+// 이름표 색 — 도면의 읽힘 단계 색(신호등형, DEC-308)과 같다: ×4 청록(--bdm2) · ×5 노랑(--rd-y) · ×6 주황(--rd-o) · ×8 회색(--bdm4)
+const LABEL = { bdm2: '#00695C', bdm25: '#E9B800', bdm3: '#F07C1A', bdm4: '#8A9097' };
 // 어두운 바탕용 이름표 색 — display.css 의 어두운 화면 값과 같다
-const LABEL_DARK = { bdm2: '#3FD1BE', bdm25: '#2A9D90', bdm3: '#FFA040', bdm4: '#A3A8B0' };
+const LABEL_DARK = { bdm2: '#3FD1BE', bdm25: '#D9AE0A', bdm3: '#E8792B', bdm4: '#A3A8B0' };
 // 화면 그림의 바탕 두 가지(DEC-239) — 'dark' 어두운 무대(기본) · 'light' 밝은 보고서
 const SCREEN = {
   dark: { ink: '#F3F5F8', sub: 'rgba(255,255,255,.62)', hair: 'rgba(255,255,255,.16)', accent: '#4C97FF', chipInk: '#0B0E14', label: LABEL_DARK },

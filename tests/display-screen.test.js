@@ -39,8 +39,9 @@ test('③ 바탕은 어두운 · 밝은 두 가지이고 기본은 어두운 바
   assert.match(g3, /new THREE\.CanvasTexture\(content === 'sample' \? screenCanvas\(spec, tone, maxTex\) : slideCanvas\(spec, content, judge, maxTex\)\)/);
   // 어두운 바탕의 이름표 색은 도면의 어두운 화면 색과 같다
   const css = read('../src/display.css');
-  for (const [k, v] of [['bdm2', '#3FD1BE'], ['bdm25', '#2A9D90'], ['bdm3', '#FFA040'], ['bdm4', '#A3A8B0']]) {
-    assert.match(css, new RegExp(`--${k}:${v}`)); assert.match(g3, new RegExp(`${k}: '${v}'`));
+  // DEC-308: ×5 · ×6 은 신호등형 읽힘 단계 색(--rd-y · --rd-o)을 쓴다
+  for (const [k, c, v] of [['bdm2', 'bdm2', '#3FD1BE'], ['bdm25', 'rd-y', '#D9AE0A'], ['bdm3', 'rd-o', '#E8792B'], ['bdm4', 'bdm4', '#A3A8B0']]) {
+    assert.match(css, new RegExp(`--${c}:${v}`)); assert.match(g3, new RegExp(`${k}: '${v}'`));
   }
 });
 
