@@ -8,9 +8,10 @@ import { FIGURES } from '../src/theory-figures.js';
 
 const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
 
-test('① 콘텐츠는 글자 견본(기본) · 보고서 · 키노트 · 대시보드 — 장표 셋은 16:9, 1pt = 2 단위', () => {
-  assert.deepEqual([...CONTENT_KINDS], ['sample', 'report', 'keynote', 'dashboard']);
-  assert.deepEqual([...SLIDE_KINDS], ['report', 'keynote', 'dashboard']);
+test('① 콘텐츠는 글자 견본(기본) · 보고서 · 키노트 · 대시보드 · 와이드 — 장표는 16:9(와이드만 32:9), 1pt = 2 단위', () => {
+  assert.deepEqual([...CONTENT_KINDS], ['sample', 'report', 'keynote', 'dashboard', 'wide']);
+  assert.deepEqual([...SLIDE_KINDS], ['report', 'keynote', 'dashboard', 'wide']);
+  assert.equal(slideLayout('report').w, 1920); assert.equal(slideLayout('wide').w, 3840);
   assert.equal(SLIDE_W / SLIDE_H, 16 / 9); assert.equal(PT_UNIT, 2);
   for (const k of SLIDE_KINDS) {
     const l = slideLayout(k);
@@ -57,12 +58,12 @@ test('⑤ 두 탭이 같은 정의를 쓴다 — 04 3D 는 캔버스, 기술 자
   assert.match(d3, /let content = 'sample', judge = false;/, '기본은 글자 견본 · 판정 끔(DEC-295)');
   assert.match(app, /judgeSlide\(slideLayout\(seatContent\)/);
   const html = read('../src/display.html');
-  assert.match(html, /<div class="seg" id="dcSeat3dContent"><button type="button" data-content="sample" class="on"[^>]*>글자 견본<\/button><button type="button" data-content="report"[^>]*>보고서<\/button><button type="button" data-content="keynote"[^>]*>키노트<\/button><button type="button" data-content="dashboard"[^>]*>대시보드<\/button><\/div>/);
+  assert.match(html, /<div class="seg" id="dcSeat3dContent"><button type="button" data-content="sample" class="on"[^>]*>글자 견본<\/button><button type="button" data-content="report"[^>]*>보고서<\/button><button type="button" data-content="keynote"[^>]*>키노트<\/button><button type="button" data-content="dashboard"[^>]*>대시보드<\/button><button type="button" data-content="wide"[^>]*>와이드<\/button><\/div>/);
   assert.match(html, /id="dcSlideJudge"/);
   assert.match(html, /<div class="seg" id="dcSeat3dJudge"><button type="button" data-judge="off" class="on">끔<\/button>/, '판정 표시는 처음에 끔');
   // 기술 자료 03: 글자 견본은 그대로, 장표면 장표 SVG
   assert.ok(FIGURES.ehSample().includes('class="tfSample tfOnScreen"'));
-  for (const k of ['report', 'keynote', 'dashboard']) {
+  for (const k of ['report', 'keynote', 'dashboard', 'wide']) {
     const s = FIGURES.ehSample(undefined, { content: k });
     assert.ok(s.includes('clip-path="url(#tfSlClip)"') && !s.includes('tfSample'), k);
     assert.ok(s.includes('좌석 값이 없어 판정은 그리지 않았습니다'), '예시 그림에는 좌석이 없다');
@@ -85,4 +86,17 @@ test('⑦ 16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 반복�
   assert.equal((s.match(/scale\(/g) || []).length, 3, '장표 세 장');
   assert.doesNotMatch(s, /stroke-dasharray="14 9"|fill="none" stroke="#/, '판정 테두리 없음');
   assert.ok(s.includes('16:9 장표를 좌우로 반복') && s.includes('가장 먼 자리 10.00 m 기준'));
+});
+
+test('⑧ 와이드 장표(32:9) — 32:9 화면은 한 장, 더 긴 화면은 반복, 좁은 화면은 가로를 채우고 글자는 그만큼 작게 판정 (DEC-297)', () => {
+  assert.deepEqual(slideFit(3840, 1080, 3840).xs, [0]);
+  assert.equal(slideFit(7680, 1080, 3840).xs.length, 3, '64:9 화면은 가운데 + 좌우');
+  const n = slideFit(1920, 1080, 3840); assert.equal(n.s, 0.5); assert.ok(n.y > 0, '16:9 화면에서는 위아래가 남는다');
+  // 같은 pt 라도 32:9 장표를 16:9 화면에 띄우면 장표 세로가 절반 → %EH 도 절반
+  assert.ok(Math.abs(ptToEh(20, 1920, 1080, 32 / 9) - ptToEh(20, 1920, 1080) / 2) < 1e-9);
+  assert.equal(ptToEh(20, 3840, 1080, 32 / 9), ptToEh(20, 3840, 1080), '32:9 화면에서는 두 장표의 글자 크기가 같다');
+  const wideJ = judgeSlide(slideLayout('wide'), { d: 6000, screenW: 8640, screenH: 2430 });
+  assert.ok(wideJ.count.ok + wideJ.count.edge + wideJ.count.no >= 40);
+  const s = FIGURES.ehSample({ screen: { w: 8640, h: 2430 }, seats: { near: 3000, far: 9000 } }, { content: 'wide' });
+  assert.ok(s.includes('32:9 장표') && !s.includes('좌우로 반복'));
 });

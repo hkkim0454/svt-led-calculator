@@ -351,9 +351,10 @@ export const PT_RULE = Object.freeze({ slidePt: 540, aspect: 16 / 9, glyph: 0.87
 export const PT_SAMPLES = Object.freeze([44, 32, 24, 18, 14, 10]);
 
 /** 글꼴 크기 pt → 화면 세로 대비 글자 높이(%EH). 화면 크기가 없으면 null. */
-export function ptToEh(pt, screenW, screenH) {
-  if (!(pt > 0) || !(screenW > 0) || !(screenH > 0)) return null;
-  const slideH = Math.min(screenH, screenW / PT_RULE.aspect);
+//   aspect: 장표의 가로 ÷ 세로(기본 16:9). 32:9 와이드 장표(DEC-297)는 장표 세로가 화면 세로보다 작아질 수 있어 따로 넘긴다.
+export function ptToEh(pt, screenW, screenH, aspect = PT_RULE.aspect) {
+  if (!(pt > 0) || !(screenW > 0) || !(screenH > 0) || !(aspect > 0)) return null;
+  const slideH = Math.min(screenH, screenW / aspect);
   return pt / PT_RULE.slidePt * PT_RULE.glyph * slideH / screenH * 100;
 }
 
@@ -363,8 +364,8 @@ export function ptToEh(pt, screenW, screenH) {
  *   far × LEGIBLE_MARGIN 이하 → 'ok'(읽힘) · far 이하 → 'edge'(한계, 여유 10% 미만) · far 초과 → 'no'(안 읽힘).
  */
 export const LEGIBLE_MARGIN = 0.9;
-export function textLegibility({ d, pt, screenW, screenH } = {}) {
-  const eh = ptToEh(pt, screenW, screenH);
+export function textLegibility({ d, pt, screenW, screenH, aspect } = {}) {
+  const eh = ptToEh(pt, screenW, screenH, aspect);
   if (eh == null || !(d > 0)) return null;
   const far = bdmDistance(screenH, eh);
   return { pt, eh, far, grade: d <= far * LEGIBLE_MARGIN ? 'ok' : d <= far ? 'edge' : 'no' };
