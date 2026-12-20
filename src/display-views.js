@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=595';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=596';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -95,6 +95,12 @@ export function sideViewSvg(p = {}) {
   const lookUp = Math.max(0, Math.atan((top - eye) / near) * DEG);
   for (const [d, cls] of [[far, 'dvSight far'], [near, 'dvSight']]) {
     o.push(line(X(d), Y(eye), X(0) + 5, Y(top), cls), line(X(d), Y(eye), X(0) + 5, Y(bottom), cls));
+  }
+  // 한눈에 보는 거리(DEC-304) — 상단 보기와 같은 위치의 세로 점선
+  const ease = nearEaseMm(screenH);
+  if (ease != null && ease < roomD) {
+    o.push(line(X(ease), Y(ceiling), X(ease), floorY, 'dvEase'));
+    o.push(txt(X(ease) + 4, Y(ceiling) + 12, `한눈에 ×${VIEW_RULES.nearEaseLabel}`, 'dvEaseLbl', 'start'));
   }
   o.push(rect(X(0), Y(top), 5, screenH * s, 'dvScreen'));
   o.push(seated(X(far), Y(eye), floorY, s, 'far'), seated(X(near), Y(eye), floorY, s));
@@ -242,6 +248,15 @@ export function planViewSvg(p = {}) {
     const crowded = [near, far].some(d => Y(g.d) > Y(d) - 14 && Y(g.d) < Y(d) + 36);
     if (!crowded) o.push(txt(X(-half) + 6, Y(g.d) - 5, `BDM ×${fx(g.factor)} ${g.short}`, `dvBdmLbl ${g.id}${g.key ? ' key' : ''}`, 'start'));
     side.push([Y(g.d), f2(g.d), `${g.eh}% EH`, `dvBdmDim ${g.id}${g.key ? ' key' : ''}`]);
+  }
+  // 한눈에 보는 거리(DEC-304) — 화면 세로 × 1.54 위치의 파란 점선. 판정이 아니라 참고선이다: 이보다 가까운 자리는 눈과 고개를 돌려 본다.
+  //   선 위 이름은 BDM 선과 같은 규칙으로 맨 앞줄 · 맨 뒷줄 글자와 겹치면 생략하고, 오른쪽 여백의 거리는 그대로 적는다.
+  const ease = nearEaseMm(screenH);
+  if (ease != null && ease < roomD) {
+    o.push(line(X(-half), Y(ease), X(half), Y(ease), 'dvEase'));
+    const crowded = [near, far].some(d => Y(ease) > Y(d) - 14 && Y(ease) < Y(d) + 36);
+    if (!crowded) o.push(txt(X(half) - 6, Y(ease) - 5, `한눈에 보는 거리 ×${R.nearEaseLabel}`, 'dvEaseLbl', 'end'));
+    side.push([Y(ease), f2(ease), '한눈에 봄', 'dvEaseDim']);
   }
   // 회의실 배치 — 테이블과 의자를 바닥 위에 옅게 그린다(교육장은 지금처럼 줄만, DEC-248)
   if (layoutOf(p) !== 'class') {
