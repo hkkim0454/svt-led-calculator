@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { computeConfig, bdmFarViewerM, WATT_TO_BTU, frameClearanceMm, SPARE_TIERS } from '../src/engine.js';
-import { nearLimitMm } from '../src/display-calc.js';
+import { nearLimitMm, nearSizeMm } from '../src/display-calc.js';
 import { MODELS } from '../src/models.js';
 
 const src = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
@@ -62,7 +62,7 @@ test('⑤ 평가 문구를 두지 않는다 — 근거 문구에 검증 · 적�
 test('⑥ 근거는 engine 결과와 같은 값을 읽는다 — 화면 코드에서 다시 계산하지 않는다', () => {
   // 화면 코드가 근거에 쓰는 것은 모델 값 · engine 결과 · engine 상수뿐이다.
   assert.match(app, /clearanceLoss, WATT_TO_BTU, SPARE_TIERS \} from '\.\/engine\.js\?v=\d+';/);
-  assert.match(app, /import \{ nearLimitMm, VIEW_RULES \} from '\.\/display-calc\.js\?v=\d+';/);   // 최소 시청거리(DEC-288)
+  assert.match(app, /import \{ nearLimitMm, nearSizeMm, VIEW_RULES \} from '\.\/display-calc\.js\?v=\d+';/);   // 시청 거리(DEC-288 · DEC-300)
   assert.match(fn, /const clrMm = frameClearanceMm\(m\.series\);/);
   assert.match(fn, /`최대 소비전력 \$\{fmt\(r\.maxW\)\} W × \$\{fmt\(WATT_TO_BTU, 3\)\}`/);
   assert.match(fn, /m\.typicalPower != null \? `캐비닛당 평균 \$\{fmt\(m\.typicalPower\)\} W × \$\{fmt\(n\)\}대` : \(r\.typW != null \? `최대 소비전력 × \$\{DEFAULTS\.powerFactor\}` : ''\)/);
@@ -109,9 +109,15 @@ test('⑨ 근거에 실제 숫자 — 대각은 인치(")로, 예비 · S-Box �
   assert.match(fn, /b: fillBasis \+ spareBasis, top: true/);
   assert.match(fn, /· 예비 \$\{fmt\(r\.sboxSpares\)\}대\(기본 1대\)`/);
   for (const t of ['화소` }', "'전체 해상도가 16:9'", '× 9 = ${trim1(aspect * 9)}', '삼성 configurator 수량 규칙']) assert.ok(fn.includes(t), t);
-  // 최소 시청거리 = 디스플레이 계산기와 같은 함수(삼성 Insights 1 mm = 8 ft)
+  // 시청 거리(DEC-300) — 디스플레이 계산기와 같은 함수 · 같은 용어(DEC-299)
+  //   최소 시청거리 = 화면 세로 × 1.54(nearSizeMm) · 픽셀 안 보이는 거리 = 피치 × 2.44(nearLimitMm)
+  assert.match(fn, /const minViewM = r\.actualH > 0 \? nearSizeMm\(r\.actualH\) \/ 1000 : null;/);
   assert.match(fn, /const nearM = m\.pitch > 0 \? nearLimitMm\(\{ kind: 'led', pixelMm: m\.pitch \}\) \/ 1000 : null;/);
-  assert.match(fn, /k: '최소 시청거리'[^\n]*g: '시청 거리'[^\n]*삼성 Insights 1 mm = 8 ft/);
+  assert.match(fn, /k: '최소 시청거리', v: fmt\(minViewM, 1\)[^\n]*g: '시청 거리'[^\n]*16:9 화면 가로 60°, 표준/);
+  assert.match(fn, /k: '픽셀 안 보이는 거리', v: fmt\(nearM, 1\)[^\n]*g: '시청 거리'[^\n]*삼성 Insights 1 mm = 8 ft, 화질 기준/);
+  assert.doesNotMatch(fn, /k: '최소 시청거리', v: fmt\(nearM/, '피치 기준 값을 최소 시청거리로 부르지 않는다');
+  { const v = computeConfig(MODELS.find(x => x.id === 'MP012F'), 6000, 3400, { mode: 'fill' });
+    assert.equal(nearSizeMm(v.actualH), v.actualH * 1.54); assert.equal(nearSizeMm(0), null); }
   // 근거 식이 engine 결과와 같다 — MP012F(삼성 검증) 6 × 3.4 m
   const m = MODELS.find(x => x.id === 'MP012F');
   const r = computeConfig(m, 6000, 3400, { mode: 'fill' });
