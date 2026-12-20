@@ -17,11 +17,11 @@ function body(name) {
 const fn = body('renderReadout');
 
 test('① 마크업 — 결론 줄과 [요약 보기 | 상세 보기] 선택(DEC-283)은 격자 바로 앞에 있고, 처음에는 숨겨 둔다', () => {
-  assert.match(html, /<div class="readBar"><p class="readLead" id="readLead" hidden><\/p><div class="seg readSeg" id="readViewSeg" role="group" aria-label="산출 스펙 보기 방식" hidden><button type="button" id="readSumBtn" aria-pressed="false">요약 보기<\/button><button type="button" id="readBasisBtn" aria-pressed="true">상세 보기<\/button><\/div><\/div>\n\s*<div class="readGrid" id="readout"><\/div>/);
+  assert.match(html, /<div class="readBar"><p class="readLead" id="readLead" hidden><\/p><div class="seg readSeg" id="readViewSeg" role="group" aria-label="산출 스펙 보기 방식" hidden><button type="button" id="readSumBtn" aria-pressed="true">요약 보기<\/button><button type="button" id="readBasisBtn" aria-pressed="false">상세 보기<\/button><\/div><\/div>\n\s*<div class="readGrid" id="readout"><\/div>/);
 });
 
-test('② 상세 보기(근거)가 처음 상태이고, 두 버튼으로만 바뀌며 저장하지 않는다', () => {
-  assert.match(app, /\nlet readBasisOn = true;\n/);
+test('② 요약 보기가 처음 상태이고(DEC-284), 두 버튼으로만 바뀌며 저장하지 않는다', () => {
+  assert.match(app, /\nlet readBasisOn = false;\n/);
   assert.match(app, /\$\('#readBasisBtn'\)\?\.addEventListener\('click', \(\) => \{ readBasisOn = true; renderReadout\(\); \}\);/);
   assert.match(app, /\$\('#readSumBtn'\)\?\.addEventListener\('click', \(\) => \{ readBasisOn = false; renderReadout\(\); \}\);/);
   assert.equal((app.match(/readBasisOn\s*=[^=]/g) || []).length, 3, '값을 바꾸는 곳은 선언과 두 버튼뿐이다');

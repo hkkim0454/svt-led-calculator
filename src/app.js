@@ -2416,8 +2416,8 @@ function renderSignageReadout(box) {
   box.innerHTML = cells.map(c => `<div class="metric${c.hero ? ' hero' : ''}"><div class="k">${c.k}</div><div class="v">${c.v}<span class="u">${c.u || ''}</span></div></div>`).join('') + ioHTML + srcHTML;
 }
 
-// 04 산출 스펙의 보기 방식(DEC-283): '요약 보기' = 타일, '상세 보기' = 근거 줄(DEC-280). 처음에는 상세 보기로 켜 둔다. 저장하지 않는다(새로 열면 다시 켜짐).
-let readBasisOn = true;
+// 04 산출 스펙의 보기 방식(DEC-283): '요약 보기' = 타일, '상세 보기' = 근거 줄(DEC-280). 처음에는 요약 보기로 연다(DEC-284). 저장하지 않는다(새로 열면 다시 켜짐).
+let readBasisOn = false;
 function renderReadout() {
   saveLastScreen();
   const box = $('#readout'), nt = $('#notices'); nt.innerHTML = '';
