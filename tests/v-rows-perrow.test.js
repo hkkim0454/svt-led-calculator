@@ -63,7 +63,7 @@ test('⑦ 화면 연결 — 디스플레이 탭에 V자형 옵션 칸이 있고 
   const html = readFileSync(new URL('../src/display.html', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../src/display-app.js', import.meta.url), 'utf8');
   for (const id of ['dcVOpts', 'dcVRows', 'dcVPerRow', 'dcVCurve', 'dcVAux', 'dcVHint']) assert.match(html, new RegExp(`id="${id}"`));
-  assert.match(app, /'dcVRows', 'dcVPerRow', 'dcVCurve', 'dcVAux', 'dcVAngle', 'dcVAisle'\]/);
+  assert.match(app, /'dcVRows', 'dcVPerRow', 'dcVCurve', 'dcVAux', 'dcVAngle', 'dcVAisle'(, 'dcVType')?\]/);   // DEC-319: 배치 타입 칸이 뒤에 붙었다
   assert.match(app, /\$\('#dcVOpts'\)\.hidden = layout !== 'meetingV'/);
   assert.match(app, /ro\.vPerRow/);
 });
