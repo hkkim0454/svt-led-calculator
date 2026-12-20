@@ -5,9 +5,9 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=573';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=573';
-import { seated } from './display-views.js?v=573';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { MODELS } from './models.js?v=574';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=574';
+import { seated } from './display-views.js?v=574';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -143,7 +143,7 @@ export function overviewSvg(b = exampleBasis()) {
   // x0 왼쪽은 화면 치수(하단 높이 · 화면 세로) 자리(DEC-249)
   const x0 = 118, W = 760;
   const nearSub = sc.pixelKind === 'led'
-    ? `피치 ${f2(sc.pixelMm)} mm × ${DC_RULES.ledNearK}` : `픽셀 간격 ${f2(sc.pixelMm)} mm × ${c0(DC_RULES.nearArcMin)}`;
+    ? `피치 ${f2(sc.pixelMm)} mm × ${DC_RULES.ledNearLabel}` : `픽셀 간격 ${f2(sc.pixelMm)} mm × ${c0(DC_RULES.nearArcMin)}`;
   const ms = [];
   if (near != null) ms.push([near, 'tfOk', `② 가장 가까운 자리 ${f2(near)} m`, nearSub]);
   ms.push([far, 'tfAcc', `① 권장 시청거리 ${f2(far)} m`, `화면 세로 × ${BDM_K * HOUSE_EH / 100} (추천 기준)`]);
@@ -315,7 +315,7 @@ export function pitchBarsSvg(b = exampleBasis()) {
     if (r.house != null) o.push(L(X(r.house), y + 1, X(r.house), y + 23, 'tfHouse'));
   });
   o.push(R(x0, 4, 14, 10, 'tfBar', 2), T(x0 + 20, 13, `1분각 계산 (피치 × ${f2(ARCMIN_K / 1000)})`, 'tfSub'));
-  o.push(L(x0 + 230, 2, x0 + 230, 16, 'tfHouse'), T(x0 + 238, 13, `추천 기준 (피치 × ${DC_RULES.ledNearK}) · 디스플레이 계산기 판정`, 'tfSub'));
+  o.push(L(x0 + 230, 2, x0 + 230, 16, 'tfHouse'), T(x0 + 238, 13, `삼성 기준 (피치 × ${DC_RULES.ledNearLabel}, 1 mm = 8 ft) · 계산기 판정`, 'tfSub'));
   return svg(W, bottom + 26, '피치별 최소 시청거리 막대그래프', o.join(''));
 }
 

@@ -5,6 +5,16 @@
 //   기준(화면 높이 배수 · 시야각)은 업계에서 널리 쓰는 경험 기준이며 제품 보증 값이 아니다.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * LED 최소 시청거리 배수(m / 피치 mm) — 삼성 Insights 경험칙 '피치 1 mm 당 시청거리 8 ft'(DEC-281).
+ *   거리(m) = 피치(mm) × 8 × 0.3048 = 피치(mm) × 2.4384. 이보다 가까우면 LED 소자가 하나하나 보이기 시작한다.
+ *   디스플레이 계산기(가장 가까운 자리 판정)와 LED 모델 추천(model-recommend.js 근거리 안전)이 함께 쓰는 단일 값이다.
+ *   1분각 계산값(× 3.44)은 품질 참고값으로만 따로 둔다(model-recommend.js PREMIUM_NEAR_VIEW_K).
+ */
+export const LED_NEAR_VIEW_K = 8 * 0.3048;
+/** 화면 · 문서에 적는 배수 표기(소수 둘째 자리). */
+export const LED_NEAR_VIEW_LABEL = '2.44';
+
 /** 영상비 목록 — [가로, 세로]. */
 export const ASPECTS = Object.freeze({
   '16:9': Object.freeze([16, 9]),
@@ -17,7 +27,8 @@ export const ASPECTS = Object.freeze({
 export const VIEW_RULES = Object.freeze({
   farFactor: 6,        // 가장 먼 자리 ≤ 화면 높이 × 6
   nearArcMin: 3438,    // LCD(TV · 모니터 · 사이니지): 가장 가까운 자리 ≥ 픽셀 간격(mm) × 3,438 — 1분각, 1 ÷ tan(1′) (DEC-227)
-  ledNearK: 3,         // LED: 가장 가까운 자리(m) ≥ 피치(mm) × 3 — 오너 기준 '최소 시청거리' (DEC-227)
+  ledNearK: LED_NEAR_VIEW_K,          // LED: 가장 가까운 자리(m) ≥ 피치(mm) × 2.4384 — 삼성 Insights '1 mm = 8 ft' (DEC-281)
+  ledNearLabel: LED_NEAR_VIEW_LABEL,  // 화면 표기 '2.44'
   maxWidthAngle: 60,   // 맨 앞자리에서 화면 가로가 차지하는 각도(°) 상한
   maxLookUp: 30,       // 맨 앞자리에서 화면 위끝을 올려다보는 각도(°) 상한
   maxSideAngle: 45,    // 맨 앞줄 끝자리의 가로 각도(°) 권장 상한
@@ -48,8 +59,8 @@ export function lcdPixelMm({ diagMm, resW, resH, screenH } = {}) {
 }
 
 /**
- * 가장 가까운 자리 한계(mm) — 픽셀이 보이지 않는 거리 (DEC-227).
- *   LED  : 피치(mm) × 3 = 거리(m)              → pixelMm × ledNearK × 1000
+ * 가장 가까운 자리 한계(mm) — 픽셀이 보이지 않는 거리 (DEC-227 · DEC-281).
+ *   LED  : 피치(mm) × 2.4384(1 mm = 8 ft) = 거리(m) → pixelMm × ledNearK × 1000
  *   LCD  : 픽셀 간격(mm) × 3,438(1분각)          → 4K 는 화면 세로 × 1.59, FHD 는 × 3.18 과 같다
  * @param {{kind:'led'|'lcd', pixelMm:number}} p  pixelMm = LED 피치 또는 LCD 픽셀 간격(화면 세로 ÷ 세로 해상도)
  * @returns {number|null}
@@ -59,7 +70,7 @@ export const NEAR_UNKNOWN_MM = 1;
 export function nearLimitMm({ kind, pixelMm } = {}) {
   if (!pos(pixelMm)) return null;
   const mm = kind === 'led' ? pixelMm * VIEW_RULES.ledNearK * 1000 : pixelMm * VIEW_RULES.nearArcMin;
-  return Math.round(mm * 1e6) / 1e6;     // 1.26 × 3000 = 3780.0000000000005 같은 부동소수 꼬리를 지운다 — 3.78m 입력이 경계에서 떨어지지 않게
+  return Math.round(mm * 1e6) / 1e6;     // 부동소수 꼬리를 지운다(예: 1.26 × 3000 = 3780.0000000000005) — 경계값 입력이 떨어지지 않게
 }
 
 /** 대각 인치 + 영상비 → 화면 가로 · 세로(mm). 순수 기하다(제품 스펙을 지어내지 않는다). */
@@ -122,7 +133,7 @@ export function viewChecks(p = {}) {
   const span = Math.max(0, Number(seatSpan) || 0);
   const top = b + screenH;
   const farLimit = screenH * R.farFactor, nearLimit = noPitch ? null : nearLimitMm({ kind: led ? 'led' : 'lcd', pixelMm: px });
-  const nearBasis = led ? `피치 ${mmTxt(px)}mm × ${R.ledNearK}`
+  const nearBasis = led ? `피치 ${mmTxt(px)}mm × ${R.ledNearLabel}`
     : `${p.resLabel ? `${p.resLabel} ` : ''}픽셀 간격 ${mmTxt(px)}mm × ${R.nearArcMin.toLocaleString('ko-KR')}(1분각)`;
   const widthAngle = 2 * Math.atan(screenW / 2 / near) * DEG;
   const lookUp = Math.max(0, Math.atan((top - e) / near) * DEG);

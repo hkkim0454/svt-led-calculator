@@ -48,17 +48,17 @@ test('② 기준 예 — 여섯 가지 가운데 옆자리 각도만 확인 필�
 
 test('③ 경계 — 기준과 꼭 같으면 충족, 조금 넘으면 확인 필요', () => {
   const h = 1000, w = 1000;
-  // 가까운 자리 경계는 LED 피치 0.5mm → 0.5 × 3 = 1.5m 로 잰다(DEC-227).
+  // 가까운 자리 경계는 LED 피치 0.5mm → 0.5 × 2.4384 = 1.2192m 로 잰다(DEC-281, 삼성 Insights '1 mm = 8 ft').
   const at = o => viewChecks({ screenW: w, screenH: h, bottom: 0, ceiling: 3000, near: 2000, far: 6000, eye: 1200, seatSpan: 0,
     pixelKind: 'led', pixelMm: 0.5, ...o });
   assert.equal(byId(at({ far: 6000 }), 'far').pass, true);
   assert.equal(byId(at({ far: 6001 }), 'far').pass, false);
-  assert.equal(byId(at({ near: 1500 }), 'near').pass, true);
-  assert.equal(byId(at({ near: 1499, far: 6000 }), 'near').pass, false);
-  assert.match(byId(at({ near: 1499 }), 'near').detail, /1\.5m < 피치 0\.5mm × 3 \(1\.5m\)/);
-  // LED P1.26 은 3.78m 에서 꼭 충족한다(부동소수 꼬리로 떨어지지 않는다).
-  assert.equal(byId(at({ near: 3780, pixelMm: 1.26 }), 'near').pass, true);
-  assert.equal(byId(at({ near: 3779, pixelMm: 1.26 }), 'near').pass, false);
+  assert.equal(byId(at({ near: 1219.2 }), 'near').pass, true);
+  assert.equal(byId(at({ near: 1219.1, far: 6000 }), 'near').pass, false);
+  assert.match(byId(at({ near: 1219.1 }), 'near').detail, /1\.22m < 피치 0\.5mm × 2\.44 \(1\.22m\)/);
+  // LED P1.26 은 3,072.384mm 에서 꼭 충족한다(부동소수 꼬리로 떨어지지 않는다).
+  assert.equal(byId(at({ near: 3072.384, pixelMm: 1.26 }), 'near').pass, true);
+  assert.equal(byId(at({ near: 3072.383, pixelMm: 1.26 }), 'near').pass, false);
   // LCD 는 픽셀 간격 × 3,438 — 0.5mm 면 1,719mm.
   assert.equal(byId(at({ near: 1719, pixelKind: 'lcd' }), 'near').pass, true);
   assert.equal(byId(at({ near: 1718, pixelKind: 'lcd' }), 'near').pass, false);
@@ -102,7 +102,7 @@ test('⑤ 권장 자리 · 좌우 폭 — 가까운 자리 한계 ~ 화면 높�
   assert.equal(viewRanges({ screenH: 0, near: 1, far: 2 }), null);
   assert.equal(defaultSeatSpan(5100), 4100);
   assert.equal(defaultSeatSpan(600), 0);
-  assert.equal(VIEW_RULES.farFactor, 6); assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 3);
+  assert.equal(VIEW_RULES.farFactor, 6); assert.equal(VIEW_RULES.nearArcMin, 3438); assert.equal(VIEW_RULES.ledNearK, 8 * 0.3048); assert.equal(VIEW_RULES.ledNearLabel, '2.44');
   assert.equal(VIEW_RULES.nearFactor, undefined);    // 화면 세로 × 1.5 는 DEC-227 에서 없앴다
   assert.equal(VIEW_RULES.maxWidthAngle, 60); assert.equal(VIEW_RULES.maxLookUp, 30); assert.equal(VIEW_RULES.maxSideAngle, 45);
 });
@@ -181,13 +181,14 @@ test('⑨ LED 설계에서 구성한 화면 적용 — LED 설계가 적어 둔 
   assert.match(app, /const a = \(applied && applied\.w === w && applied\.h === h\) \? applied : null;/);
 });
 
-test('⑨ 가장 가까운 자리 = 픽셀이 보이지 않는 거리 — LED 피치 × 3, LCD 픽셀 간격 × 3,438(1분각) (DEC-227)', () => {
+test('⑨ 가장 가까운 자리 = 픽셀이 보이지 않는 거리 — LED 피치 × 2.4384(삼성 1 mm = 8 ft), LCD 픽셀 간격 × 3,438(1분각) (DEC-227 · DEC-281)', () => {
   // 3,438 은 1 ÷ tan(1′) 이다.
   near1(1 / Math.tan(Math.PI / 180 / 60), VIEW_RULES.nearArcMin, 0.5);
-  // LED: 피치(mm) × 3 = 거리(m) — 오너 기준.
-  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 1.26 }), 3780);
-  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 0.84 }), 2520);
-  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 2.5 }), 7500);
+  // LED: 피치(mm) × 8 ft = 피치 × 2.4384 m — 삼성 Insights 경험칙(DEC-281).
+  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 1 }), 2438.4);
+  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 1.26 }), 3072.384);
+  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 0.84 }), 2048.256);
+  assert.equal(nearLimitMm({ kind: 'led', pixelMm: 2.5 }), 6096);
   // LCD: 4K 는 화면 세로 × 1.59, FHD 는 × 3.18 (기술 근거 탭 04절).
   const h = s65.h;
   near1(nearLimitMm({ kind: 'lcd', pixelMm: h / RESOLUTIONS['4K'][1] }) / h, 1.59, 0.005);

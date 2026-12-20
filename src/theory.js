@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=573';
-import { MODELS } from './models.js?v=573';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=573';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=573';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=573';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=573';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=573';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=573';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, arcMinOf, ratioAt } from './theory-figures.js?v=573';
+} from './engine.js?v=574';
+import { MODELS } from './models.js?v=574';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=574';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=574';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=574';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=574';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES } from './display-calc.js?v=574';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=574';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, arcMinOf, ratioAt } from './theory-figures.js?v=574';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -62,13 +62,13 @@ export function theoryValues() {
     recFloor: `${n0(LED_REQUEST_DEFAULT.w)} × ${n0(LED_REQUEST_DEFAULT.h)}`,
     hallFloor: `${n0(AUDITORIUM_LED_MIN.w)} × ${n0(AUDITORIUM_LED_MIN.h)}`,
     readability: String(READABILITY_LIMIT),
-    nearK: String(NEAR_VIEW_K),
+    nearK: NEAR_VIEW_K === DC_RULES.ledNearK ? DC_RULES.ledNearLabel : String(NEAR_VIEW_K),
     premiumK: PREMIUM_NEAR_VIEW_K.toFixed(2),
     fitFloor: pct(FIT_FLOOR),
     fitLoss: pct(FIT_LOSS_WARN),
     dcFar: String(DC_RULES.farFactor),
     dcArcMin: n0(DC_RULES.nearArcMin),
-    dcLedNear: String(DC_RULES.ledNearK),
+    dcLedNear: DC_RULES.ledNearLabel,
     dcWidth: String(DC_RULES.maxWidthAngle),
     dcLookUp: String(DC_RULES.maxLookUp),
     dcSide: String(DC_RULES.maxSideAngle),
@@ -111,11 +111,11 @@ export function theoryValues() {
     thBdmGuides: BDM_GUIDES.map(g => [
       g.name + (g.key ? ' · 판정 기준과 같은 선' : ''), `${g.eh}%`, `화면 세로 × ${2 * g.eh}`,
     ]),
-    // 04: 가장 가까운 자리 — Extron(1분각)과 이 도구(DEC-227)
+    // 04: 가장 가까운 자리 — Extron(1분각)과 이 도구(DEC-227 · DEC-281 삼성 Insights)
     thExtronNear: [
       ['근거', '픽셀 간격이 1분각보다 작게 보이면 픽셀이 보이지 않습니다', '같은 1분각 원리'],
       ['LCD · 사이니지', `거리 = 픽셀 간격 × ${n0(ARCMIN_K)}`, `같습니다 (× ${n0(DC_RULES.nearArcMin)})`],
-      ['LED', `거리(m) = 피치(mm) × ${(ARCMIN_K / 1000).toFixed(2)}`, `거리(m) = 피치(mm) × ${DC_RULES.ledNearK} (오너 기준, DEC-227)`],
+      ['LED', `거리(m) = 피치(mm) × ${(ARCMIN_K / 1000).toFixed(2)}`, `거리(m) = 피치(mm) × ${DC_RULES.ledNearLabel} (삼성 Insights '1 mm = 8 ft')`],
       ['3 m 에서 허용되는 피치', `${(3000 / ARCMIN_K).toFixed(2)} mm 이하`, `${(3 / DC_RULES.ledNearK).toFixed(2)} mm 이하`],
     ],
     // 06: 글자 가독성 — Extron 기준과 BDM
