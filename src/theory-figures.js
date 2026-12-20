@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=611';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT, diagonalInches } from './display-calc.js?v=611';
-import { seated } from './display-views.js?v=611';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=611';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=612';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT, diagonalInches } from './display-calc.js?v=612';
+import { seated } from './display-views.js?v=612';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=612';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -445,7 +445,6 @@ export function cabinetGridSvg(b = exampleBasis()) {
   const gx = 40, gy = 34, maxW = 448, maxH = 300;
   let cw = Math.min(112, maxW / L0.cols), ch = cw * cabH / cabW;
   if (ch * L0.rows > maxH) { ch = maxH / L0.rows; cw = ch * cabW / cabH; }
-  const txt = cw >= 80 && ch >= 30;
   const gw = cw * L0.cols, gh = ch * L0.rows;
   // 실제 LED 월처럼: 검은 테두리 · 그림자 · 어두운 화면 · 은은한 빛 · LED 점 무늬 (색은 기기 색이라 테마와 무관)
   o.push('<defs><pattern id="tfLedDots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" class="tfLedDot"/></pattern>'
@@ -455,10 +454,8 @@ export function cabinetGridSvg(b = exampleBasis()) {
   o.push(`<rect class="tfLedFace" x="${gx}" y="${gy}" width="${n(gw)}" height="${n(gh)}"/>`);
   o.push(`<rect x="${gx}" y="${gy}" width="${n(gw)}" height="${n(gh)}" fill="url(#tfLedGlow)"/>`);
   o.push(`<rect x="${gx}" y="${gy}" width="${n(gw)}" height="${n(gh)}" fill="url(#tfLedDots)"/>`);
-  for (let r = 0; r < L0.rows; r++) for (let c = 0; c < L0.cols; c++) {
-    o.push(R(gx + c * cw, gy + r * ch, cw, ch, 'tfCab'));
-    if (txt) o.push(T(gx + c * cw + cw / 2, gy + r * ch + ch / 2 + 4, `${rw} × ${rh}`, 'tfCabTxt', 'middle'));
-  }
+  // 칸 안에는 글자를 쓰지 않고 격자만 그린다(DEC-321). 캐비닛 1장 해상도는 오른쪽 설명에 있다.
+  for (let r = 0; r < L0.rows; r++) for (let c = 0; c < L0.cols; c++) o.push(R(gx + c * cw, gy + r * ch, cw, ch, 'tfCab'));
   o.push(L(gx, gy - 14, gx + gw, gy - 14, 'tfDim'), T(gx + gw / 2, gy - 20, `${L0.cols}장 · ${c1(L0.w)} mm`, 'tfSub', 'middle'));
   o.push(L(gx + gw + 14, gy, gx + gw + 14, gy + gh, 'tfDim'), T(gx + gw + 20, gy + gh / 2 + 4, `${L0.rows}장 · ${c1(L0.h)} mm`, 'tfSub'));
   const ix = Math.max(gx + gw + 128, 600);

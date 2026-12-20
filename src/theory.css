@@ -78,7 +78,7 @@
 .tfSvg{display:block;width:100%;height:auto;min-width:520px;max-width:1060px;margin:0 auto;font-family:var(--sans)}   /* 그림은 폭 760 기준으로 그렸다 — 칸이 넓어져도 글자가 커지지 않게 이전 크기(1,060px)에서 멈춘다(DEC-247) */
 .tfTxt{font-size:13px;fill:var(--ink)} .tfLbl{font-size:12px;font-weight:700;fill:var(--ink)}
 .tfSub{font-size:11px;fill:var(--muted)} .tfBandTxt{font-size:11px;font-weight:700;fill:var(--ink)}
-.tfSegTxt{font-size:11px;font-weight:700;fill:var(--ink)} text.tfSegTxt.bdm2{fill:var(--panel-solid)} text.tfSegTxt.bdm25,text.tfSegTxt.bdm3,text.tfSegTxt.bdm4{fill:var(--ink)}   /* 진한 삼성 파랑 위 글자는 흰색(어두운 화면에서는 바탕색) — DEC-254 */ .tfCabTxt{font-size:11px;fill:var(--ink-2)}
+.tfSegTxt{font-size:11px;font-weight:700;fill:var(--ink)} text.tfSegTxt.bdm2{fill:var(--panel-solid)} text.tfSegTxt.bdm25,text.tfSegTxt.bdm3,text.tfSegTxt.bdm4{fill:var(--ink)}   /* 진한 삼성 파랑 위 글자는 흰색(어두운 화면에서는 바탕색) — DEC-254 */
 .tfAxis,.tfTick{stroke:var(--muted);stroke-width:1} .tfHalo{paint-order:stroke;stroke:var(--field-fill);stroke-width:4px;stroke-linejoin:round} .tfDim{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
 .tfFloor{stroke:var(--ink-2);stroke-width:1.5} .tfWall{fill:var(--line)} .tfOn{fill:var(--ink)}
 .tfScreen{fill:var(--ink)} .tfScreenFace{fill:var(--panel-solid);stroke:var(--ink-2);stroke-width:1.5}
@@ -110,7 +110,6 @@
 .tfGlowA{stop-color:var(--accent);stop-opacity:.28} .tfGlowB{stop-color:var(--accent);stop-opacity:0}
 .tfLedDot{fill:white;opacity:.10}
 .tfCab{fill:none;stroke:color-mix(in srgb, black 55%, white);stroke-width:1}
-text.tfCabTxt{fill:white;opacity:.85}
 /* 색 이름 — 선은 stroke, 면은 fill 로 같은 색 */
 line.tfOk{stroke:var(--ok)} line.bdm2,line.bdm25,line.bdm4{stroke:var(--ink-2)} line.tfAcc{stroke:var(--accent)}
 line.tfWarn{stroke:var(--warn)} line.bdm3{stroke:var(--bdm3);stroke-width:2.4;stroke-dasharray:none}
