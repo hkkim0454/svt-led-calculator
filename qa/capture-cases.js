@@ -19,7 +19,7 @@ const 기본 = { model: CANONICAL_DEFAULTS.model, ledBaseMm: 1000, ledWmm: 4000,
 const 회의실옵션 = Object.freeze({ tableShape: 'boat', seats: 12, tableDir: 'across', credenza: true,
   sideMonitor: 'none', sideMonitorIn: '55', rug: true, plant: true });
 // 대회의실은 기본 배치가 곡선 4줄이다(DEC-317) — 디자인을 고를 때 넣는 값과 같게 적는다.
-const 대회의실옵션 = Object.freeze({ ...회의실옵션, tableShape: 'v', vRows: 1, vCurve: 'curve', vPerRow: 12,
+const 대회의실옵션 = Object.freeze({ ...회의실옵션, lcLayout: 'curve4', tableShape: 'v', vRows: 1, vCurve: 'curve', vPerRow: 12,
   vAngle: '5', vAisle: 0 });
 const 강의실옵션 = Object.freeze({ deskType: 'single', rows: 4, cols: 4, aisle: true, podium: true, plant: false });
 const 상황실옵션 = Object.freeze({ consoleRows: 2, perRow: 4, tiers: 1, riserH: 200, tierStartRow: 0,
