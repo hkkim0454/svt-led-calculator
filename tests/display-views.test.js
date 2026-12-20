@@ -257,10 +257,10 @@ test('⑯ 화면 계약 — 앉은 관객 표시 칸, 3D 는 관객 치수를 sp
   assert.match(g3, /people === 'ghost' \? \[\.\.\.spec\.viewers\]\.sort\(\(a, b\) => dist\(a\) - dist\(b\)\)/);
   assert.match(g3, /const chairs = spec\.chairs\.filter\(c => !c\.own\);/);
   assert.match(g3, /const KO = '가나다라마바사아자차카타파하', EN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';/);
-  // 이름표 색은 BDM 기준선의 밝은 화면 색과 같다
+  // 이름표 색은 도면의 읽힘 단계 색과 같다(DEC-308: ×5 · ×6 은 신호등형 --rd-y · --rd-o)
   const css = read('../src/display.css');
-  for (const [k, v] of [['bdm2', '#00695C'], ['bdm25', '#26A69A'], ['bdm3', '#E07A00'], ['bdm4', '#8A9097']]) {
-    assert.match(css, new RegExp(`--${k}:${v}`)); assert.match(g3, new RegExp(`${k}: '${v}'`));
+  for (const [k, c, v] of [['bdm2', 'bdm2', '#00695C'], ['bdm25', 'rd-y', '#E9B800'], ['bdm3', 'rd-o', '#F07C1A'], ['bdm4', 'bdm4', '#8A9097']]) {
+    assert.match(css, new RegExp(`--${c}:${v}`)); assert.match(g3, new RegExp(`${k}: '${v}'`));
   }
 });
 
