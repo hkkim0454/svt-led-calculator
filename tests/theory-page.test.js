@@ -240,3 +240,32 @@ test('⑨ Extron 16~17쪽 화면 크기 기준 거리 · 시야 각도(DEC-296) 
   assert.match(html, /Environmental Considerations &amp; Human Factors」\(16~17쪽/);
   assert.match(html, /ISO 11064-1:2000/);
 });
+
+test('⑩ 요약 보기 · 거리 기준 한 장 표 · 출처별 비교 · 요약본 인쇄(DEC-298) — 처음은 요약, 숫자는 계산 모듈 상수로 다시 계산하면 같다', () => {
+  const { text, rows } = theoryValues();
+  // 처음 화면은 요약 보기, 전환 버튼 · 인쇄 버튼이 있다(저장하지 않음)
+  assert.match(html, /<main class="thMain" data-view="sum">/);
+  assert.match(html, /<div class="seg thViewSeg" id="thView" role="group" aria-label="기술 자료 보기 방식"><button type="button" data-view="sum" aria-pressed="true">요약 보기<\/button><button type="button" data-view="full" aria-pressed="false">전체 보기<\/button><\/div>/);
+  assert.match(html, /<button type="button" class="ghost tiny" id="thPrint">요약본 인쇄<\/button>/);
+  const js = read('../src/theory.js');
+  assert.match(js, /setView\('sum'\); window\.print\(\)/);
+  assert.doesNotMatch(js.slice(js.indexOf('// 보기 방식(DEC-298)')), /localStorage\.setItem\([^)]*view/i);
+  // 요약 보기 CSS: 절마다 제목 · 머리말 · 핵심 · .thSum 만 보인다. 인쇄는 01 전체 + 03 ~ 07 핵심
+  const css = read('../src/theory.css');
+  assert.match(css, /\.thMain\[data-view="sum"\] section\.card > :not\(h2\):not\(\.secHead\):not\(\.thKey\):not\(\.thSum\)\{display:none\}/);
+  assert.match(css, /@page\{size:A4;margin:10mm\}/);
+  for (const step of ['01', '03', '04', '05', '06', '07']) assert.ok(new RegExp(`data-step="${step}">[\\s\\S]*?class="[^"]*thSum`).test(html), step);
+  // 01-A 거리 기준 한 장 표: 3,840 × 2,160 · P1.5 → 3.66 · 4.32(5.40) · 5.28 ~ 7.17 · 10.80 · 12.96 m
+  const sheet = rows.thDistSheet.map(r => r.join(' | ')).join('\n');
+  for (const t of ['| 3.66 m |', '| 4.32 m (권장 5.40 m) |', '| 5.28 m ~ 7.17 m |', '화면 세로 × 5 | 10.80 m', '화면 세로 × 6 | 12.96 m']) assert.ok(sheet.includes(t), t);
+  assert.equal((1920 / Math.tan(20 * Math.PI / 180) / 1000).toFixed(2), '5.28');
+  // 01-B 출처별 비교: 1분각 4K 1.59 · FHD 3.18, THX 40° 2.44 · SMPTE 30° 3.32, 4H = DISCAS BDM 2%
+  const cmp = rows.thSourceCmp.map(r => r.join(' | ')).join('\n');
+  assert.equal(rows.thSourceCmp.length, 10);
+  for (const t of ['1.5H | 1분각: 화면 세로 × 1.59', '3H | 1분각: 화면 세로 × 3.18', 'THX 40° = 화면 세로 × 2.44', 'SMPTE 30° = 화면 세로 × 3.32', 'DISCAS BDM 2% = × 4', '값은 같고 이름이 다름', '8H | 최대 8H', '삼성 Insights: 피치(mm) × 2.44 m']) assert.ok(cmp.includes(t), t);
+  assert.equal(text.adm4k, '1.59'); assert.equal(text.admFhd, '3.18'); assert.equal(text.arcLed, '3.44');
+  // 01-C 계산식: 16:9 화면 세로(m) = 대각(인치) × 0.0124526
+  assert.equal(text.hPerInch, '0.0124526');
+  assert.match(html, /<tbody id="thDistSheet"><\/tbody>/); assert.match(html, /<tbody id="thSourceCmp"><\/tbody>/);
+  assert.match(html, /설계 적용 원칙<span>일곱 가지<\/span>/);
+});
