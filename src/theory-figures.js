@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=604';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=604';
-import { seated } from './display-views.js?v=604';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=604';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=605';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=605';
+import { seated } from './display-views.js?v=605';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=605';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -337,7 +337,7 @@ function slideSvg(b, kind) {
   const cap = j
     ? `가장 먼 자리 ${f2(far / 1000)} m 기준 · ${JUDGE_LABEL.ok} ${j.count.ok} · ${JUDGE_LABEL.edge} ${j.count.edge} · ${JUDGE_LABEL.no} ${j.count.no}${j.maxNoPt != null ? ` · ${j.maxNoPt}pt 이하 주의` : ''}`
     : '좌석 값이 없어 판정은 그리지 않았습니다(디스플레이 계산기에서 좌석을 정하면 보입니다)';
-  o.push(T(W / 2, sy + sh + 30, `${CONTENT_LABEL[kind]} 장표 · ${f.xs.length > 1 ? `${tag} 장표를 좌우로 반복` : `${tag} 장표`} · ${cap}`, 'tfSub', 'middle'));
+  o.push(T(W / 2, sy + sh + 30, `${CONTENT_LABEL[kind]} ${tag} 장표${f.xs.length > 1 ? ' · 좌우로 반복' : ''} · ${cap}`, 'tfSub', 'middle'));
   return svg(W, sy + sh + 40, `${CONTENT_LABEL[kind]} 장표를 화면에 띄운 모습`, o.join(''));
 }
 

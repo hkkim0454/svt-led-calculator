@@ -3,11 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, MEETING_LIMIT, meetingTooLong, meetingSeatSpan, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=604';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts, meetingVSpan } from './display-views.js?v=604';
-import { createSeatView } from './display-3d.js?v=604';
-import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=604';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=604';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, MEETING_LIMIT, meetingTooLong, meetingSeatSpan, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=605';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts, meetingVSpan } from './display-views.js?v=605';
+import { createSeatView } from './display-3d.js?v=605';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=605';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=605';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -231,7 +231,9 @@ function renderSlideJudge(spec, p) {
   const c = j.count, total = c.ok + c.edge + c.no;
   const verdict = c.no ? `<b class="jNo">${c.no}개 ${JUDGE_LABEL.no}</b>` : c.edge ? `<b class="jEdge">${c.edge}개 ${JUDGE_LABEL.edge}</b>` : `<b class="jOk">모두 ${JUDGE_LABEL.ok}</b>`;
   const tip = j.maxNoPt != null ? ` · ${j.maxNoPt}pt 이하 글자는 이 자리에서 읽기 어렵습니다` : '';
-  box.innerHTML = `${esc(CONTENT_LABEL[seatContent])} 장표 · 이 자리(${m2(spec.seat.d)} m)에서 글자 ${total}개 ${c.no || c.edge ? '중 ' : ''}${verdict}`
+  // 장표 비율(DEC-314) — 16:9 장표는 16:9, 와이드는 지금 화면에 맞춰 늘어난 실제 비율
+  const lay = slideLayout(seatContent, p.screenW / p.screenH), ratioTxt = lay && lay.w > 1920 ? `${Math.round(lay.w / 120)}:9` : '16:9';
+  box.innerHTML = `${esc(CONTENT_LABEL[seatContent])} ${ratioTxt} 장표 · 이 자리(${m2(spec.seat.d)} m)에서 글자 ${total}개 ${c.no || c.edge ? '중 ' : ''}${verdict}`
     + ` <span class="jCnt"><i class="jOk"></i>${JUDGE_LABEL.ok} ${c.ok} · <i class="jEdge"></i>${JUDGE_LABEL.edge} ${c.edge} · <i class="jNo"></i>${JUDGE_LABEL.no} ${c.no}</span>`
     + `${j.minOkPt != null ? ` · 읽히는 가장 작은 글자 ${j.minOkPt}pt` : ''}${esc(tip)}`;
 }

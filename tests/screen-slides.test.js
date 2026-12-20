@@ -58,7 +58,7 @@ test('⑤ 두 탭이 같은 정의를 쓴다 — 04 3D 는 캔버스, 기술 자
   assert.match(d3, /let content = 'sample', judge = false;/, '기본은 글자 견본 · 판정 끔(DEC-295)');
   assert.match(app, /judgeSlide\(slideLayout\(seatContent, p\.screenW \/ p\.screenH\)/);
   const html = read('../src/display.html');
-  assert.match(html, /<div class="seg" id="dcSeat3dContent"><button type="button" data-content="sample" class="on"[^>]*>16:9 글자 견본<\/button><button type="button" data-content="report"[^>]*>보고서<\/button><button type="button" data-content="keynote"[^>]*>키노트<\/button><button type="button" data-content="dashboard"[^>]*>대시보드<\/button><button type="button" data-content="wide"[^>]*>와이드<\/button><\/div>/);
+  assert.match(html, /<div class="seg" id="dcSeat3dContent"><button type="button" data-content="sample" class="on"[^>]*>16:9 글자 견본<\/button><button type="button" data-content="report"[^>]*>보고서 16:9<\/button><button type="button" data-content="keynote"[^>]*>키노트 16:9<\/button><button type="button" data-content="dashboard"[^>]*>대시보드 16:9<\/button><button type="button" data-content="wide"[^>]*>와이드 32:9 이상<\/button><\/div>/);
   assert.match(html, /id="dcSlideJudge"/);
   assert.match(html, /<div class="seg" id="dcSeat3dJudge"><button type="button" data-judge="off" class="on">끔<\/button>/, '판정 표시는 처음에 끔');
   // 기술 자료 03: 글자 견본은 그대로, 장표면 장표 SVG
@@ -85,7 +85,7 @@ test('⑦ 16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 반복�
   const s = FIGURES.ehSample(b, { content: 'dashboard' });
   assert.equal((s.match(/scale\(/g) || []).length, 3, '장표 세 장');
   assert.doesNotMatch(s, /stroke-dasharray="14 9"|fill="none" stroke="#/, '판정 테두리 없음');
-  assert.ok(s.includes('16:9 장표를 좌우로 반복') && s.includes('가장 먼 자리 10.00 m 기준'));
+  assert.ok(s.includes('16:9 장표 · 좌우로 반복') && s.includes('가장 먼 자리 10.00 m 기준'));
 });
 
 test('⑧ 와이드 장표(32:9) — 32:9 화면은 한 장, 더 긴 화면은 반복, 좁은 화면은 가로를 채우고 글자는 그만큼 작게 판정 (DEC-297)', () => {
@@ -138,4 +138,14 @@ test('⑮ 16:9 글자 견본 — 이름과 16:9 판 그리기 (DEC-312)', async 
   const d3 = read('../src/display-3d.js');
   assert.match(d3, /content === 'sample' \? sample169Canvas\(/);
   assert.match(d3, /screen: \{ \.\.\.spec\.screen, w: h \* R169 \}/, '16:9 판은 화면 세로에 맞춘다');
+});
+
+test('⑯ 비율 표기 — 모든 장표와 선택 버튼에 비율을 적는다 (DEC-314)', async () => {
+  const { slideLayout: L, CONTENT_RATIO } = await import('../src/screen-slides.js');
+  assert.deepEqual(CONTENT_RATIO, { sample: '16:9', report: '16:9', keynote: '16:9', dashboard: '16:9', wide: '32:9 이상' });
+  for (const k of ['report', 'keynote', 'dashboard']) assert.ok(L(k).els.some(e => e.t === 'text' && e.text.startsWith('16:9 장표')), k);
+  assert.ok(L('wide', 48 / 9).els.some(e => e.t === 'text' && e.text === '48:9 와이드 장표'));
+  const th = read('../src/theory.html'), idx = read('../src/index.html');
+  for (const t of ['16:9 글자 견본', '보고서 16:9', '키노트 16:9', '대시보드 16:9', '와이드 32:9 이상']) assert.ok(th.includes(`>${t}</button>`), t);
+  for (const t of ['보고서 16:9', '키노트 16:9', '대시보드 16:9', '와이드 32:9 이상']) assert.ok(idx.includes(`>${t}</option>`), t);
 });
