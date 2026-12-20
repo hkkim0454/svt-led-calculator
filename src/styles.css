@@ -1672,8 +1672,8 @@ header.top.menuOpen{position:relative;z-index:50}
    구역별 '항목 · 값 · 근거' 줄로 보인다. 끄면 위의 격자 그대로다. 색은 이미 있는 이름표만 쓴다. */
 .readBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
 .readBar .readLead{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--ink);line-height:1.4;font-variant-numeric:tabular-nums}
-.readBar #readBasisBtn{flex:0 0 auto;margin-left:auto}
-.readBar #readBasisBtn.on{background:var(--seg-on);color:var(--seg-on-ink);border-color:transparent}
+.readBar .readSeg{flex:0 0 auto;margin-left:auto}
+.readBar .readSeg button{flex:0 0 auto;padding:6px 12px;font-size:12.5px;white-space:nowrap}
 #readout .b{font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.45;font-variant-numeric:tabular-nums}
 #readout.readTop.readBasis .metric.top .b{margin-top:7px}
 #readout.readTop.readBasis .metric.hero .b{color:inherit;opacity:.82}
@@ -1686,4 +1686,4 @@ header.top.menuOpen{position:relative;z-index:50}
   #readout.readTop.readBasis .metric.sub{grid-template-columns:minmax(96px,38%) 1fr}
   #readout.readTop.readBasis .metric.sub .b{grid-column:1 / -1}
 }
-@media print{ .readBar #readBasisBtn{display:none} }
+@media print{ .readBar .readSeg{display:none} }

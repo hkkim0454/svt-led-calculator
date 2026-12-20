@@ -1,36 +1,36 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU } from './engine.js?v=575';
-import { MODELS } from './models.js?v=575';
+import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU } from './engine.js?v=576';
+import { MODELS } from './models.js?v=576';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=575';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=576';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=575';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=575';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=575';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=576';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=576';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=576';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=575';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=575';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=576';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=576';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=575';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=576';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize,
-} from './room-presets.js?v=575';
-import { createViewerGL } from './render3d-gl.js?v=575';
+} from './room-presets.js?v=576';
+import { createViewerGL } from './render3d-gl.js?v=576';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=575';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=575';
-import { normalizeDesign, designsFor } from './room-design.js?v=575';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=575';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=575';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=575';
-import { ledImageFit } from './led-image.js?v=575';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=575';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=575';
-import { steppedValue } from './num-step.js?v=575';
-import { pickStep } from './step-pick.js?v=575';
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=576';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=576';
+import { normalizeDesign, designsFor } from './room-design.js?v=576';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=576';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=576';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=576';
+import { ledImageFit } from './led-image.js?v=576';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=576';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=576';
+import { steppedValue } from './num-step.js?v=576';
+import { pickStep } from './step-pick.js?v=576';
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -2416,15 +2416,15 @@ function renderSignageReadout(box) {
   box.innerHTML = cells.map(c => `<div class="metric${c.hero ? ' hero' : ''}"><div class="k">${c.k}</div><div class="v">${c.v}<span class="u">${c.u || ''}</span></div></div>`).join('') + ioHTML + srcHTML;
 }
 
-// 04 산출 스펙의 '요약 보기' 버튼(DEC-282, 옛 이름 '근거 보기' DEC-280) — 처음에는 켜 둔다. 저장하지 않는다(새로 열면 다시 켜짐).
+// 04 산출 스펙의 보기 방식(DEC-283): '요약 보기' = 타일, '상세 보기' = 근거 줄(DEC-280). 처음에는 상세 보기로 켜 둔다. 저장하지 않는다(새로 열면 다시 켜짐).
 let readBasisOn = true;
 function renderReadout() {
   saveLastScreen();
   const box = $('#readout'), nt = $('#notices'); nt.innerHTML = '';
   box.classList.toggle('svSpec', !!svCode);   // 사이니지 스펙만 글자 20% 축소(이사 요청 2026-09-14)
   box.classList.toggle('readTop', !svCode);   // LED 스펙은 핵심 값 4개를 윗줄에 크게(DEC-214). 사이니지 스펙은 기존 격자 그대로
-  const lead = $('#readLead'), bbtn = $('#readBasisBtn');
-  const hideLead = () => { if (lead) { lead.hidden = true; lead.textContent = ''; } if (bbtn) bbtn.hidden = true; box.classList.remove('readBasis'); };
+  const lead = $('#readLead'), rseg = $('#readViewSeg'), bbtn = $('#readBasisBtn'), sbtn = $('#readSumBtn');
+  const hideLead = () => { if (lead) { lead.hidden = true; lead.textContent = ''; } if (rseg) rseg.hidden = true; box.classList.remove('readBasis'); };
   if (svCode) { renderSignageReadout(box); hideLead(); const vs = $('#vSplitInfo'); if (vs) vs.hidden = true; return; }
   const m = models.find(x => x.id === selectedId);
   if (!m) { hideLead(); box.innerHTML = ''; const vs = $('#vSplitInfo'); if (vs) vs.hidden = true; return; }
@@ -2499,7 +2499,8 @@ function renderReadout() {
     : `<div class="metric ${c.top ? 'top' : 'sub'}${c.hero ? ' hero' : ''}"><div class="k">${c.k}</div><div class="v"><span class="n">${c.v}</span><span class="u">${c.u || ''}</span></div>${basisOn ? `<div class="b">${c.b ? esc(c.b) : '<span class="vdash">—</span>'}</div>` : ''}</div>`).join('');
   // 결론 한 줄(DEC-280) — 무엇으로 어떤 화면이 되는지 먼저 말한다. 배치가 안 되면 두지 않는다.
   if (lead) { lead.hidden = !r.fits; lead.textContent = r.fits ? `${m.name} ${r.cols} × ${r.rows}(${fmt(n)}대)로 ${trim3(r.actualW / 1000)} × ${trim3(r.actualH / 1000)} m 화면이 됩니다.` : ''; }
-  if (bbtn) { bbtn.hidden = !r.fits; bbtn.setAttribute('aria-pressed', String(readBasisOn)); bbtn.classList.toggle('on', readBasisOn); }
+  if (rseg) rseg.hidden = !r.fits;
+  for (const [b, on] of [[bbtn, readBasisOn], [sbtn, !readBasisOn]]) if (b) { b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
 
   if (!r.fits) nt.innerHTML = `<div class="notice warn">⚠ 지정 조건으로 캐비닛이 배치되지 않습니다.</div>`;
   // BDM 판정 한 줄(DEC-258) — 3D 공간 배치의 맨 뒷줄이 실제 화면 세로의 몇 배인가. 판정 · 공식은 led-bdm.js · engine.js.
@@ -3810,7 +3811,8 @@ const EDGE_MARGIN = 100;   // 설치 공간 가장자리 여유(mm, 각 변) —
 // 예비율 칸: 값을 지우면 자동 모드로 복귀(환산 % 다시 표시), 숫자를 넣으면 그 값이 우선.
 $('#spareRate').addEventListener('input', () => { spareEdited = $('#spareRate').value !== ''; renderAll(); });
 $('#redundancy').addEventListener('change', renderAll);
-$('#readBasisBtn')?.addEventListener('click', () => { readBasisOn = !readBasisOn; renderReadout(); });   // 04 근거 보기(DEC-280)
+$('#readBasisBtn')?.addEventListener('click', () => { readBasisOn = true; renderReadout(); });    // 04 상세 보기(DEC-283)
+$('#readSumBtn')?.addEventListener('click', () => { readBasisOn = false; renderReadout(); });     // 04 요약 보기(DEC-283)
 $('#gbicFB').addEventListener('change', renderAll);
 ['etcCost', 'etcSell'].forEach(id => $('#' + id)?.addEventListener('input', renderQuote));
 // 기타 품목 수량 입력(DEC-273) — 표는 renderEtcItems 가 그리고, 입력은 여기서 받는다.
