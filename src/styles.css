@@ -319,16 +319,22 @@ input:focus{outline:none;background:var(--field-fill-focus);box-shadow:0 0 0 4px
 /* LED 벽. 검은 테두리(베젤)+파란 네온은 renderPreview의 인라인 box-shadow(ledGlow)에서 적용. */
 .rs3Led{position:absolute;transform:translateZ(10px);border-radius:2px;background:#14161a}
 .rs3Grid{position:absolute;inset:0;display:grid;box-sizing:border-box}
-/* LED 캐비닛 셀: 평평한(그라데이션 제거) 매트 검정 + 촘촘한 LED 픽셀 매트릭스 + 얇은 모듈 심.
-   비디오월(광택·그라데이션) 느낌을 없애고 실제 LED 모듈처럼 균일하게 보이도록. */
+/* LED 캐비닛 셀 — 기술 자료 07절 캐비닛 격자와 같은 모습(DEC-321): 남색 면(검정 93% + 삼성 파랑) + 옅은 흰 LED 점.
+   기기 색이라 밝은 · 어두운 화면 모두 같고, PNG 저장에서도 같게 나오도록 고정 색으로 적는다.
+   사이니지(svPanel)는 아래 따로 정한 회색 판으로 덮어쓴다. */
 .rs3Grid>i{
   background:
-    radial-gradient(circle at 50% 50%, rgba(150,172,210,.32) 0 32%, transparent 38%) 0 0 / 2.4px 2.4px,
-    #14171c;
-  box-shadow: inset 0 0 0 .5px rgba(0,0,0,.6);
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.12) 0 30%, transparent 36%) 0 0 / 2.4px 2.4px,
+    #000912;
+  box-shadow:none;
   border-radius:0;
 }
+/* LED 캐비닛 이음선(셀 사이 간격으로 보이는 LED 바탕) = 07절과 같은 회색(검정 55%). 사이니지는 예전 바탕 그대로. */
+.rs3Frame:not(.svPanel) .rs3Led{background:#737373}
+.rs3Frame:not(.svPanel).noCellGrid .rs3Led{background:#000912}
 .rs3Glow{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,rgba(47,127,246,.22),transparent 60%);animation:rs3Breathe 6s ease-in-out infinite;pointer-events:none}
+/* LED 화면의 빛 — 07절처럼 왼쪽 위(35% · 30%)에서 퍼지는 삼성 파랑(DEC-321). 사이니지는 위 기본 빛 그대로. */
+.rs3Frame:not(.svPanel) .rs3Glow{background:radial-gradient(90% 90% at 35% 30%,rgba(0,122,255,.28),rgba(0,122,255,0))}
 /* 캐비닛 번호(2D 오버레이, v2 1-2): 열=캐비닛 위(밝은 글자+그림자), 행=벽(어두운 글자).
    오버레이는 스케일 캔버스 안이라 글자를 1/fit로 역보정 → 화면상 항상 14px(v2 1-1 B안). */
 .rs3Num{position:absolute;transform:translate(-50%,-50%);font-size:calc(8.4px / var(--fit,1));font-weight:700;font-family:var(--mono);pointer-events:none;white-space:nowrap}
@@ -1119,8 +1125,9 @@ body.pvZoomOpen .pvZoomBtn{display:none}   /* 이미 크게 보기 상태면 버
 .rs3LedImg{position:absolute;object-fit:fill;cursor:grab;user-select:none;-webkit-user-drag:none;touch-action:none}
 .rs3LedImg:active{cursor:grabbing}
 .rs3LedGridOv{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,rgba(0,0,0,.5) 0 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.5) 0 1px,transparent 1px);background-position:0 0}
-/* LED 격자 OFF → 그냥 검정(픽셀 텍스처·이음새 제거) */
+/* 격자 OFF → 사이니지는 그냥 검정(예전 그대로). LED 는 이음선만 없애고 남색 면 · LED 점은 남긴다(DEC-321). */
 .rs3Frame.noCellGrid .rs3Grid>i{background:#0a0c10!important}
+.rs3Frame.noCellGrid:not(.svPanel) .rs3Grid>i{background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.12) 0 30%, transparent 36%) 0 0 / 2.4px 2.4px, #000912!important}
 
 /* 공간 초과 시 '공간 넓혀 확장' 안내 — 문구와 버튼이 한 줄에 자연스럽게 붙고 좁으면 줄바꿈. */
 .notice.fitExpand{display:flex;flex-wrap:wrap;align-items:center;gap:8px}

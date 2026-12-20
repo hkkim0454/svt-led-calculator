@@ -223,5 +223,23 @@ test('⑯ 07 캐비닛 격자는 실제 LED 월처럼 — 검은 테두리 · �
   assert.ok(g.indexOf('tfLedFace') < g.indexOf('class="tfCab"'), '화면을 먼저 그리고 그 위에 캐비닛 이음선');
   assert.doesNotMatch(g, /tfCabOut/);
   assert.match(css, /\.tfLedFace\{fill:color-mix\(in srgb, black 93%, var\(--accent\)\)\}/);
-  assert.match(css, /text\.tfCabTxt\{fill:white/);
+  // 칸 안에는 글자 없이 격자만(DEC-321) — 캐비닛 1장 해상도는 오른쪽 설명에만 있다
+  assert.doesNotMatch(g, /tfCabTxt/);
+  assert.equal((g.match(/640 × 360/g) || []).length, 1, '640 × 360 은 오른쪽 설명 한 번만');
+  assert.doesNotMatch(css, /tfCabTxt/);
+});
+
+test('⑯-1 LED 설계 정면 뷰의 LED 는 07절과 같은 모습 — 남색 면 · 흰 LED 점 · 회색 이음선 · 왼쪽 위 빛, 사이니지는 그대로(DEC-321)', () => {
+  const st = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(st, /\.rs3Grid>i\{\s*background:\s*radial-gradient\(circle at 50% 50%, rgba\(255,255,255,\.12\)[^}]*#000912;/);
+  assert.match(st, /\.rs3Frame:not\(\.svPanel\) \.rs3Led\{background:#737373\}/);
+  assert.match(st, /\.rs3Frame:not\(\.svPanel\) \.rs3Glow\{background:radial-gradient\(90% 90% at 35% 30%,rgba\(0,122,255,\.28\)/);
+  assert.match(st, /\.rs3Frame\.noCellGrid:not\(\.svPanel\) \.rs3Grid>i\{[^}]*#000912!important\}/);
+  // 사이니지의 회색 판 · 격자 OFF 검정은 예전 그대로
+  assert.match(st, /\.rs3Frame\.svPanel \.rs3Grid>i\{\s*background:linear-gradient\(160deg,#2b3037,#1e2228 60%,#23272d\);/);
+  assert.match(st, /\.rs3Frame\.noCellGrid \.rs3Grid>i\{background:#0a0c10!important\}/);
+  // 07절 그림과 같은 색: 면 = 검정 93% + 삼성 파랑(#007AFF) · 이음선 = 검정 55% + 흰색
+  const mix = (k, c) => Math.round(c * (1 - k));
+  assert.equal([0, 122, 255].map(c => mix(.93, c).toString(16).padStart(2, '0')).join(''), '000912');
+  assert.equal(mix(.55, 255).toString(16), '73');
 });
