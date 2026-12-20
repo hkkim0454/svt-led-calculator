@@ -54,10 +54,10 @@ export function distributeSeats(total, caps) {
 
 // ── 가구 기본 치수(mm) ──────────────────────────────────────────────────────
 // 실제 사무가구 표준값에 맞춘 기준 치수. 렌더 모양의 기준이자 '몇 명 앉나' 계산의 근거.
-import { isOccupied } from './viewangle.js?v=608';
-import { conferenceAVItems } from './conference-av.js?v=608';
-import { controlAVItems } from './control-av.js?v=608';
-import { MONITOR_INCHES, MONITOR_INCH_MIN, MONITOR_INCH_MAX } from './monitors.js?v=608';
+import { isOccupied } from './viewangle.js?v=609';
+import { conferenceAVItems } from './conference-av.js?v=609';
+import { controlAVItems } from './control-av.js?v=609';
+import { MONITOR_INCHES, MONITOR_INCH_MIN, MONITOR_INCH_MAX } from './monitors.js?v=609';
 
 export const FURNITURE = Object.freeze({
   chairPitch: 700,        // 회의용 의자 1인 간격
@@ -255,8 +255,19 @@ export const U_TABLE_AV_DESIGNS = Object.freeze(['largeConference']);
 // 대회의실(오너 요청 2026-12-20): 4줄 테이블 다자회의실. 곡선 4줄 · 안쪽 두 줄이 끝에서 만나고 상석 1석.
 //   개인 모니터 · 프롬프터는 U자 테이블에서만 생기므로 이 기본 배치에는 없다.
 //   평행 4줄(평택형)은 같은 칸에서 줄 각도 0° · 가운데 통로 2,000 mm 로 바꾸면 된다.
+// 대회의실 배치 타입(DEC-318) — 고르면 테이블 모양 · 줄 수 · 곡선 · 줄 각도 · 통로가 한 번에 바뀐다.
+//   세부 칸은 그 뒤에도 사람이 직접 고칠 수 있다(이 표는 '고를 때 넣는 값'일 뿐이다).
+export const LARGE_CONF_LAYOUTS = Object.freeze({
+  curve4: Object.freeze({ tableShape: 'v', vRows: 1, vCurve: 'curve', vPerRow: 12, vAngle: '5', vAisle: 0 }),
+  parallel4: Object.freeze({ tableShape: 'v', vRows: 1, vCurve: 'straight', vPerRow: 12, vAngle: '0', vAisle: 2000 }),
+  curve2: Object.freeze({ tableShape: 'v', vRows: 0, vCurve: 'curve', vPerRow: 12, vAngle: '5', vAisle: 0 }),
+});
+/** 대회의실 배치 타입 → 넣을 옵션. 모르는 값이면 빈 객체(아무것도 바꾸지 않는다). */
+export function largeConfLayout(id) {
+  return LARGE_CONF_LAYOUTS[id] || {};
+}
 export const DESIGN_OPTION_DEFAULTS = Object.freeze({
-  largeConference: Object.freeze({ tableShape: 'v', vRows: 1, vCurve: 'curve', vPerRow: 12, vAngle: '5', vAisle: 0 }),
+  largeConference: Object.freeze({ lcLayout: 'curve4', ...LARGE_CONF_LAYOUTS.curve4 }),
 });
 /** 그 디자인을 고를 때 넣을 옵션. 없으면 빈 객체(아무것도 바꾸지 않는다). */
 export function designOptionDefaults(designId) {
@@ -311,6 +322,14 @@ export const ROOM_TYPES = Object.freeze([
   {
     id: 'meeting', label: '회의실', depthFactor: 0.85, minDepth: 4000,
     options: [
+      // **대회의실 전용**(DEC-318). 고르면 아래 세부 칸이 한 번에 바뀐다(app.js 가 LARGE_CONF_LAYOUTS 를 넣는다).
+      { key: 'lcLayout', label: '배치 타입', type: 'select', default: 'curve4',
+        designs: ['largeConference'],
+        choices: [
+          { value: 'curve4', label: '곡선 4줄' },
+          { value: 'parallel4', label: '평행 4줄' },
+          { value: 'curve2', label: '곡선 2줄' },
+        ] },
       { key: 'tableShape', label: '테이블 모양', type: 'select', default: 'boat',
         choices: [
           { value: 'boat', label: '보트형(회의용)' },

@@ -3,7 +3,7 @@
 // All formulas verified against Samsung official configurator (MP012F, 2026-07-23).
 
 // 기구 키트 자료(품번 · 선택표)만 읽는다. 모델 목록(MODELS)은 쓰지 않는다(DEC-260).
-import { MECH_KITS, POWER_GROUP } from './models.js?v=608';
+import { MECH_KITS, POWER_GROUP } from './models.js?v=609';
 
 export const WATT_TO_BTU = 3.412142;   // W -> BTU/hr
 export const MM_PER_INCH = 25.4;

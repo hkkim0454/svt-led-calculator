@@ -11,7 +11,7 @@ const appSrc = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 
 test('① 대회의실 기본 배치는 곡선 4줄(V · 추가 열 1 · 곡선 · 한 줄 12석 · 5° · 통로 0)', () => {
   assert.deepEqual({ ...designOptionDefaults('largeConference') },
-    { tableShape: 'v', vRows: 1, vCurve: 'curve', vPerRow: 12, vAngle: '5', vAisle: 0 });
+    { lcLayout: 'curve4', tableShape: 'v', vRows: 1, vCurve: 'curve', vPerRow: 12, vAngle: '5', vAisle: 0 });
 });
 
 test('② 다른 여덟 디자인은 기본 배치를 넣지 않는다', () => {
@@ -39,4 +39,26 @@ test('⑤ 기준 촬영 대회의실 2컷은 새 기본 배치로 찍고, Recomm
     for (const [k, v] of Object.entries(designOptionDefaults('largeConference'))) assert.equal(c.options[k], v, `${id} ${k}`);
   }
   assert.equal(RECOMMEND_V1_OPTIONS['largeconf-interior'].tableShape, 'boat');
+});
+
+// ── 배치 타입 선택칸 (DEC-318) ──────────────────────────────────────────────
+import { LARGE_CONF_LAYOUTS, largeConfLayout, optionsForDesign } from '../src/room-presets.js';
+
+test('⑥ 배치 타입 셋: 곡선 4줄 · 평행 4줄 · 곡선 2줄 — 좌석 수', () => {
+  assert.deepEqual(Object.keys(LARGE_CONF_LAYOUTS), ['curve4', 'parallel4', 'curve2']);
+  const seats = id => {
+    const o = normalizeOptions('meeting', { ...largeConfLayout(id), design: 'largeConference' });
+    return (layoutRoom('meeting', o, { W: 14000, D: 14000, design: 'largeConference' }).items).filter(i => i.type === 'chair').length;
+  };
+  assert.equal(seats('parallel4'), 48, '평행 4줄 = 12 × 4, 상석 없음');
+  assert.equal(seats('curve2'), 25, '곡선 2줄 = 12 × 2 + 상석 1');
+  assert.ok(seats('curve4') > seats('curve2'));
+  assert.deepEqual(largeConfLayout('nope'), {});
+});
+
+test('⑦ 배치 타입 칸은 대회의실에만 보이고, 고르면 세부 값을 한 번에 넣는다', () => {
+  const has = d => optionsForDesign('meeting', d, normalizeOptions('meeting', {})).some(o => o.key === 'lcLayout');
+  assert.ok(has('largeConference'));
+  assert.ok(!has('corporateMeeting') && !has('executiveBoardroom'));
+  assert.match(appSrc, /el\.dataset\.ropt === 'lcLayout' \? largeConfLayout\(raw\) : \{\}/);
 });
