@@ -16,8 +16,8 @@ function body(name) {
 }
 const fn = body('renderReadout');
 
-test('① 마크업 — 결론 줄과 근거 보기 버튼은 격자 바로 앞에 있고, 처음에는 숨겨 둔다', () => {
-  assert.match(html, /<div class="readBar"><p class="readLead" id="readLead" hidden><\/p><button type="button" class="tiny ghost" id="readBasisBtn" aria-pressed="true" hidden>근거 보기<\/button><\/div>\n\s*<div class="readGrid" id="readout"><\/div>/);
+test('① 마크업 — 결론 줄과 요약 보기 버튼(DEC-282, 옛 이름 근거 보기)은 격자 바로 앞에 있고, 처음에는 숨겨 둔다', () => {
+  assert.match(html, /<div class="readBar"><p class="readLead" id="readLead" hidden><\/p><button type="button" class="tiny ghost" id="readBasisBtn" aria-pressed="true" hidden>요약 보기<\/button><\/div>\n\s*<div class="readGrid" id="readout"><\/div>/);
 });
 
 test('② 근거는 처음에 켜져 있고, 버튼으로만 바뀌며 저장하지 않는다', () => {
