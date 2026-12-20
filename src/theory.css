@@ -127,3 +127,19 @@ text.tfWarn{fill:var(--warn)} text.tfFovNote{fill:var(--warn)} text.bdm3{fill:va
 }
 @media print{ .thFig,.thTile,.thFlow li{break-inside:avoid} .thBasisBtns{display:none} }
 @media (prefers-reduced-motion:reduce){ .thPage *{transition:none!important;animation:none!important} }
+
+/* 03 글자 예시 — 실제 사이니지처럼(DEC-290). 베젤은 기기 색이라 밝은 · 어두운 화면 모두 검은색이다.
+   화면 색은 그림 위 선택 버튼이 고른다: data-screen="dark"(검은 화면 · 흰 글씨, 처음) / "light"(흰 화면 · 검은 글씨). */
+.thScreenSeg{display:inline-flex;margin:0 0 10px}
+.thScreenSeg button{flex:0 0 auto;padding:6px 12px;font-size:12.5px;white-space:nowrap}
+.tfBezel{fill:color-mix(in srgb, black 92%, white);stroke:color-mix(in srgb, black 70%, white);stroke-width:1}
+.tfBezelShadow{fill:black;opacity:.18}
+.tfPanel{fill:color-mix(in srgb, black 88%, var(--accent))}
+.tfContentBar{fill:var(--accent);opacity:.55}
+.tfGlassA{stop-color:white;stop-opacity:.10} .tfGlassB{stop-color:white;stop-opacity:0} .tfGlassC{stop-color:white;stop-opacity:.04}
+.tfSample.tfOnScreen{fill:white}
+.thFig[data-screen="light"] .tfPanel{fill:white}
+.thFig[data-screen="light"] .tfSample.tfOnScreen{fill:black}
+.thFig[data-screen="light"] .tfContentBar{opacity:.85}
+.thFig[data-screen="light"] .tfGlassA{stop-color:black;stop-opacity:.05}
+@media print{ .thScreenSeg{display:none} }

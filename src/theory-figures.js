@@ -5,9 +5,9 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=581';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=581';
-import { seated } from './display-views.js?v=581';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { MODELS } from './models.js?v=582';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm } from './display-calc.js?v=582';
+import { seated } from './display-views.js?v=582';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -275,22 +275,30 @@ export function bdmRulerSvg(b = exampleBasis()) {
 export function ehSampleSvg(b = exampleBasis()) {
   const asp = b.screen.w / b.screen.h, sh = 270, wide = asp > 480 / 270;
   const sw = wide ? 480 : Math.max(120, sh * asp), W = 760, sx = 230, sy = 16, o = [];
-  o.push(`<clipPath id="tfEhClip"><rect x="${sx}" y="${sy}" width="${n(sw)}" height="${sh}" rx="6"/></clipPath>`);
-  o.push(R(sx, sy, sw, sh, 'tfScreenFace', 6));
+  // 실제 사이니지처럼(DEC-290): 얇은 검은 베젤 · 화면 · 콘텐츠 상단 띠 · 은은한 반사. 화면 색(검은 화면 / 흰 화면)은
+  // 그림 위 선택 버튼이 figure 의 data-screen 으로 바꾼다(CSS 만 바뀐다). 글자 비율은 화면(유효 영역) 기준 그대로.
+  const bz = 7;
+  o.push(`<defs><linearGradient id="tfEhGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="tfGlassA"/><stop offset=".55" class="tfGlassB"/><stop offset="1" class="tfGlassC"/></linearGradient></defs>`);
+  o.push(`<rect class="tfBezelShadow" x="${n(sx - bz + 3)}" y="${n(sy - bz + 6)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
+  o.push(`<rect class="tfBezel" x="${n(sx - bz)}" y="${n(sy - bz)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
+  o.push(`<clipPath id="tfEhClip"><rect x="${sx}" y="${sy}" width="${n(sw)}" height="${sh}" rx="2"/></clipPath>`);
+  o.push(`<rect class="tfPanel" x="${sx}" y="${sy}" width="${n(sw)}" height="${sh}" rx="2"/>`);
+  o.push(`<rect class="tfContentBar" clip-path="url(#tfEhClip)" x="${sx}" y="${sy}" width="${n(sw)}" height="${n(sh * 0.09)}"/>`);
+  o.push(`<rect class="tfGlare" clip-path="url(#tfEhClip)" x="${sx}" y="${sy}" width="${n(sw)}" height="${sh}" fill="url(#tfEhGlass)"/>`);
   const rows = [...BDM_GUIDES].sort((p, q) => p.eh - q.eh);
   let y = sy + 40;
   rows.forEach(x => {
     const h = sh * x.eh / 100;                      // 글자 높이(px) = 화면 세로 × %EH
     const fs = h / 0.72;                            // 대문자 높이 ≈ 글자 크기 × 0.72
     y += h * 2.2 + 14;
-    o.push(`<text class="tfSample" clip-path="url(#tfEhClip)" x="${sx + 22}" y="${n(y)}" font-size="${n(fs)}">가나다라마바사 ABCDEFG 0123</text>`);
+    o.push(`<text class="tfSample tfOnScreen" clip-path="url(#tfEhClip)" x="${sx + 22}" y="${n(y)}" font-size="${n(fs)}">가나다라마바사 ABCDEFG 0123</text>`);
     o.push(L(sx - 12, y - h, sx - 4, y - h, `tfMark ${x.id}`), L(sx - 12, y, sx - 4, y, `tfMark ${x.id}`));
     o.push(T(sx - 20, y - h / 2 - 3, `${x.eh}% · × ${2 * x.eh}`, `tfLbl ${x.id}`, 'end'));
     o.push(T(sx - 20, y - h / 2 + 11, `${x.short} · ${c0(b.screen.h * x.eh / 100)} mm`, 'tfSub', 'end'));
   });
   const ratio = asp >= 1 ? `${f2(asp)} : 1` : `1 : ${f2(1 / asp)}`;
-  o.push(T(sx + sw / 2, sy + sh + 22, `화면비 ${ratio}${wide && asp > 1.8 ? ' (가로 일부만 그림)' : ''} · 글자 높이는 실제 비율`, 'tfSub', 'middle'));
-  return svg(W, sy + sh + 32, '화면 세로에서 글자가 차지하는 비율 2 · 2.5 · 3 · 4%', o.join(''));
+  o.push(T(sx + sw / 2, sy + sh + 30, `화면비 ${ratio}${wide && asp > 1.8 ? ' (가로 일부만 그림)' : ''} · 글자 높이는 실제 비율`, 'tfSub', 'middle'));
+  return svg(W, sy + sh + 40, '화면 세로에서 글자가 차지하는 비율 2 · 2.5 · 3 · 4%', o.join(''));
 }
 
 /** 04 1분각 원리 — 눈과 이웃한 두 픽셀(각도는 과장). */

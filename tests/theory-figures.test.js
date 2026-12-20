@@ -198,3 +198,17 @@ test('⑮ 01 요약 이름표 — 그림 오른쪽 밖으로 나가지 않는다
   // "최대 적정 16.33 m" ≈ 12px × (4 한글 + 0.6 × 8) + 12 여유 ≈ 117px
   assert.ok(+m[1] + 117 <= 760, `x=${m[1]}`);
 });
+
+test('⑪ 03 글자 예시는 실제 사이니지처럼 — 검은 베젤 · 화면 · 콘텐츠 띠, 화면 색은 검은 화면 / 흰 화면 중에서 고른다(DEC-290)', () => {
+  const s = FIGURES.ehSample();
+  for (const c of ['tfBezel', 'tfPanel', 'tfContentBar', 'tfGlare', 'tfSample tfOnScreen']) assert.ok(s.includes(`class="${c}"`), c);
+  assert.ok(s.indexOf('class="tfBezel"') < s.indexOf('class="tfPanel"') && s.indexOf('class="tfPanel"') < s.indexOf('class="tfSample'), '베젤 → 화면 → 글자 순서');
+  const html = readFileSync(new URL('../src/theory.html', import.meta.url), 'utf8');
+  assert.match(html, /<figure class="thFig" data-fig="ehSample" data-screen="dark"><div class="seg thScreenSeg" id="thEhScreen" role="group" aria-label="화면 색"><button type="button" data-screen="dark" class="on" aria-pressed="true">검은 화면 · 흰 글씨<\/button><button type="button" data-screen="light" aria-pressed="false">흰 화면 · 검은 글씨<\/button><\/div>/);
+  const js = readFileSync(new URL('../src/theory.js', import.meta.url), 'utf8');
+  assert.match(js, /fig\.dataset\.screen = btn\.dataset\.screen;/);
+  assert.doesNotMatch(js, /setItem\([^)]*screen/i, '화면 색은 저장하지 않는다');
+  const tcss = readFileSync(new URL('../src/theory.css', import.meta.url), 'utf8');
+  assert.match(tcss, /\.thFig\[data-screen="light"\] \.tfPanel\{fill:white\}/);
+  assert.match(tcss, /\.thFig\[data-screen="light"\] \.tfSample\.tfOnScreen\{fill:black\}/);
+});
