@@ -50,6 +50,14 @@ export function widthBasisMm(screenW, screenH) {
   return (pos(screenW) && pos(screenH)) ? Math.min(screenW, screenH * WIDTH_BASIS_ASPECT) : null;
 }
 
+/**
+ * 가장 가까운 자리(mm) = 화면 세로 × 1.54 — 표준(DEC-299). 디스플레이 계산기 판정 · 권장 자리 · 좌석 구역과
+ *   LED 설계 04 산출 스펙의 '최소 시청거리'(DEC-300)가 모두 이 함수를 쓴다.
+ */
+export function nearSizeMm(screenH) {
+  return pos(screenH) ? screenH * VIEW_RULES.nearH : null;
+}
+
 /** TV · 모니터 해상도 목록 — [가로, 세로]. 사이니지는 모델 자료의 해상도를 쓴다. */
 export const RESOLUTIONS = Object.freeze({
   FHD: Object.freeze([1920, 1080]),
@@ -147,7 +155,7 @@ export function viewChecks(p = {}) {
   const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
   const span = Math.max(0, Number(seatSpan) || 0);
   const top = b + screenH;
-  const nearSize = screenH * R.nearH;
+  const nearSize = nearSizeMm(screenH);
   const farLimit = screenH * R.farFactor, nearLimit = noPitch ? null : nearLimitMm({ kind: led ? 'led' : 'lcd', pixelMm: px });
   const nearBasis = led ? `피치 ${mmTxt(px)}mm × ${R.ledNearLabel}`
     : `${p.resLabel ? `${p.resLabel} ` : ''}픽셀 간격 ${mmTxt(px)}mm × ${R.nearArcMin.toLocaleString('ko-KR')}(1분각)`;
@@ -192,7 +200,7 @@ export function viewRanges({ screenH, near, far, roomW, nearLimit } = {}) {
   const R = VIEW_RULES, half = pos(roomW) ? roomW / 2 : Infinity;
   const at = (d, a) => Math.min(half, d * Math.tan(a / DEG));
   return {
-    recNear: Math.max(nearLimit, screenH * R.nearH), recFar: screenH * R.farFactor,
+    recNear: Math.max(nearLimit, nearSizeMm(screenH)), recFar: screenH * R.farFactor,
     front: { comfort: at(near, R.comfortAngle), view: at(near, R.viewAngle) },
     back: { comfort: at(far, R.comfortAngle), view: at(far, R.viewAngle) },
   };
@@ -212,7 +220,7 @@ export function viewRanges({ screenH, near, far, roomW, nearLimit } = {}) {
 export function seatZone({ x, d, screenH, nearLimit } = {}) {
   const R = VIEW_RULES;
   if (!pos(screenH) || !pos(d) || !pos(nearLimit)) return 'near';
-  if (d < Math.max(nearLimit, screenH * R.nearH)) return 'near';
+  if (d < Math.max(nearLimit, nearSizeMm(screenH))) return 'near';
   if (d > screenH * R.farFactor) return 'far';
   const a = Math.atan(Math.abs(Number(x) || 0) / d) * DEG;
   return a <= R.comfortAngle ? 'comfort' : a <= R.viewAngle ? 'view' : 'side';

@@ -164,7 +164,7 @@ test('⑧ 따로 돈다 — LED 설계 코드를 불러오지 않고, LED 설계
   // LED 최소 시청거리(nearLimitMm · VIEW_RULES)만 읽는다 — 04 산출 스펙 '최소 시청거리'(DEC-288).
   const ledApp = read('../src/app.js');
   assert.doesNotMatch(ledApp, /display-app|display-views|svtled_display_v1/);
-  assert.deepEqual([...ledApp.matchAll(/^import \{([^}]*)\} from '\.\/display-calc\.js/gm)].map(m => m[1].trim()), ['nearLimitMm, VIEW_RULES']);
+  assert.deepEqual([...ledApp.matchAll(/^import \{([^}]*)\} from '\.\/display-calc\.js/gm)].map(m => m[1].trim()), ['nearLimitMm, nearSizeMm, VIEW_RULES']);
 });
 
 test('⑨ LED 설계에서 구성한 화면 적용 — LED 설계가 적어 둔 요약을 읽기만 하고, 크기는 화면에 보이는 계산 그대로다 (DEC-211)', () => {
