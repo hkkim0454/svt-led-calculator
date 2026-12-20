@@ -3,11 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=597';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=597';
-import { createSeatView } from './display-3d.js?v=597';
-import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=597';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=597';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=598';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts } from './display-views.js?v=598';
+import { createSeatView } from './display-3d.js?v=598';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=598';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=598';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -22,7 +22,7 @@ const LED_LAST_KEY = 'svtled_last_v1';     // LED 설계의 마지막 상태 —
 const LED_SCREEN_KEY = 'svtled_last_screen_v1';   // LED 설계가 적어 둔 '지금 구성한 화면' 요약 — **읽기만** 한다(DEC-211)
 const SUMMARY_KEY = 'svtled_display_summary_v1';   // 기술 근거 탭이 그림에 쓰는 '지금 화면 · 좌석' 요약(DEC-241) — 이 탭이 쓰고 기술 근거는 읽기만 한다
 const FIELDS = ['dcRoomW', 'dcRoomD', 'dcCeiling', 'dcNear', 'dcFar', 'dcEye', 'dcSeatSpan', 'dcLayout', 'dcKind', 'dcModel',
-  'dcInches', 'dcAspect', 'dcRes', 'dcLedW', 'dcLedH', 'dcLedPitch', 'dcBottom'];
+  'dcInches', 'dcAspect', 'dcRes', 'dcLedW', 'dcLedH', 'dcLedPitch', 'dcBottom', 'dcVRows', 'dcVPerRow', 'dcVCurve', 'dcVAux'];
 
 const STANDALONE = SIGNAGE_MODELS.filter(m => m.category === 'standalone_signage'
   && m.physical.widthMm != null && m.physical.heightMm != null);
@@ -103,6 +103,7 @@ function render() {
   const spanIn = $('#dcSeatSpan').value.trim();
   // 좌석 배치(DEC-248) — 회의실 일자형은 테이블 양옆에 앉으므로, 좌석 폭을 비웠을 때의 자동값이 테이블 기준이다
   const layout = $('#dcLayout').value, autoSpan = layoutSeatSpan(layout, roomW);
+  $('#dcVOpts').hidden = layout !== 'meetingV';                // V자형 옵션(DEC-306)
   const seatSpan = spanIn === '' ? autoSpan : num(spanIn) * 1000;
   $('#dcSeatSpan').placeholder = `자동 ${m2(autoSpan)}`;
   $('#dcSeatSpanHint').textContent = layout === 'meeting'
@@ -169,7 +170,12 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, layout, nearLimi
   if (pick && (Math.abs(pick.x) > roomW / 2 || pick.d > roomD)) pick = null;      // 방이 줄어 자리가 밖으로 나가면 지운다
   if (layout === 'led' && !ledSeats) notes.push("가져온 좌석이 없어 일자형 회의실로 그렸습니다. 'LED 설계에서 공간 가져오기'를 누르면 LED 설계의 좌석이 그대로 들어옵니다.");
   note.hidden = !notes.length; note.textContent = notes.join(' ');
-  const p = { roomW, roomD, ceiling, screenW: scr.w, screenH: scr.h, bottom, near, far, eye, seatSpan, layout, pick, nearLimit, ledSeats };
+  const vOpt = { vRows: $('#dcVRows').value, vPerRow: $('#dcVPerRow').value, vCurve: $('#dcVCurve').value, vAux: $('#dcVAux').value };   // V자형 옵션(DEC-306)
+  const p = { roomW, roomD, ceiling, screenW: scr.w, screenH: scr.h, bottom, near, far, eye, seatSpan, layout, pick, nearLimit, ledSeats, ...vOpt };
+  if (layout === 'meetingV') {
+    const vo = meetingVOpts(p), n = seatLayout(p).chairs.length;
+    $('#dcVHint').textContent = `지금 그림: 의자 ${n}석${vo.perRow ? ` · 한 줄 ${vo.perRow}석` : ' · 한 줄 인원은 시청 범위 길이에 맞춰 자동'}. 가장 바깥 줄의 맨 앞 의자가 '맨 앞줄 좌석 폭'에 오고, 그 폭 안에 들어가는 추가 열까지만 그립니다.`;
+  }
   $('#dcViews').hidden = false;
   $('#dcSide').innerHTML = sideViewSvg(p);
   $('#dcFront').innerHTML = frontViewSvg(p);
@@ -289,6 +295,13 @@ function importFromLed() {
   if (Number(s.baseHeight) >= 0) $('#dcBottom').value = String(Math.round(Number(s.baseHeight)));
   // 좌석 배치도 LED 설계의 용도에 맞춘다(DEC-248) — 회의실이면 테이블 모양까지, 그 밖(강의실 · 강당 등)은 교육장
   if (typeof s.roomType === 'string') $('#dcLayout').value = s.roomType === 'meeting' ? (s.roomOpts?.tableShape === 'v' ? 'meetingV' : 'meeting') : 'class';
+  if (s.roomType === 'meeting' && s.roomOpts?.tableShape === 'v') {   // V자형 옵션도 이어받는다(DEC-306)
+    const ro = s.roomOpts;
+    $('#dcVRows').value = String(Math.min(3, Math.max(0, Math.floor(Number(ro.vRows) || 0))));
+    $('#dcVPerRow').value = Number(ro.vPerRow) > 0 ? String(Math.min(16, Math.floor(Number(ro.vPerRow)))) : '';
+    $('#dcVCurve').value = ro.vCurve === 'curve' ? 'curve' : 'straight';
+    $('#dcVAux').value = ro.vAux === 'one' || ro.vAux === 'both' ? ro.vAux : 'none';
+  }
   let hasD = Number(s.spaceD) > 0;                         // LED 설계에서 깊이를 비워 두었으면(자동) 지금 값을 그대로 둔다
   if (hasD) $('#dcRoomD').value = String(Number(s.spaceD) / 1000);
   // 회의실 계열 · 강의실이면 좌석을 LED 설계 그대로 가져온다(DEC-259) — 누른 때의 값을 보관하고, 방 깊이와 시청 범위도 실제 좌석에 맞춘다

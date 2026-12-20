@@ -283,3 +283,8 @@ tr.bdm3 .dcBdmSw{border-top:3px solid var(--bdm3)}
 .dcAdv[open]>summary::before{content:"▾"}
 .dcAdv>summary b{color:var(--ink);font-weight:600}
 .dcAdv>.two{margin-top:4px}
+
+/* V자형 옵션(DEC-306) — 추가 열 · 한 줄 인원 · 줄 모양 · 보조석. '좌석 배치'가 V자형일 때만 보인다 */
+.dcVOpts{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.dcVOpts[hidden]{display:none}
+.dcVOpts .hint{grid-column:1/-1;margin:-6px 0 14px}
