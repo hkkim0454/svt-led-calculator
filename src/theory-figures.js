@@ -5,10 +5,10 @@
 //   그래서 계산 규칙이 바뀌면 그림의 숫자도 함께 바뀐다(CLAUDE.md 규칙 1). DOM 없이 Node 에서도 돈다.
 // 색은 theory.css 의 클래스(.tf…)가 styles.css 의 변수로 칠한다. 여기에는 색 값을 적지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MODELS } from './models.js?v=586';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=586';
-import { seated } from './display-views.js?v=586';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
-import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_COLOR, JUDGE_LABEL } from './screen-slides.js?v=586';   // 03 장표(DEC-293)
+import { MODELS } from './models.js?v=587';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, nearLimitMm, widthBasisMm, WIDTH_BASIS_ASPECT } from './display-calc.js?v=587';
+import { seated } from './display-views.js?v=587';   // 앉은 사람 옆모습 — 디스플레이 계산기 측면 보기와 같은 그림(DEC-242)
+import { slideLayout, judgeSlide, slideFit, PT_UNIT, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=587';   // 03 장표(DEC-293)
 
 /** 1분각으로 보이는 거리 ÷ 크기 = 1 ÷ tan(1/60°) ≈ 3,438 */
 export const ARCMIN_K = 1 / Math.tan(Math.PI / 180 / 60);
@@ -304,15 +304,16 @@ export function ehSampleSvg(b = exampleBasis(), opt = {}) {
 
 /**
  * 03 화면 콘텐츠 — 발표 장표(DEC-293). 디스플레이 계산기 04 '자리에서 본 모습'과 같은 정의(screen-slides.js)를 SVG 로 그린다.
- *   좌석 값이 있으면 가장 먼 자리에서의 판정(읽힘 · 한계 · 안 읽힘)을 글자마다 색 테두리로 보인다.
+ *   장표는 깨끗하게만 그리고(DEC-295), 좌석 값이 있으면 가장 먼 자리에서의 판정 개수를 아래 설명 줄에 적는다.
+ *   16:9 보다 가로로 긴 화면은 같은 장표를 좌우로 이어 붙인다.
  */
 function slideSvg(b, kind) {
   const lay = slideLayout(kind), asp = b.screen.w / b.screen.h;
-  const W = 760, sh = 300, sw = Math.min(600, sh * asp), sx = (W - sw) / 2, sy = 16, bz = 7, o = [];
+  const W = 760, sw = Math.min(700, 300 * asp), sh = sw / asp, sx = (W - sw) / 2, sy = 16, bz = 7, o = [];
   o.push(`<rect class="tfBezelShadow" x="${n(sx - bz + 3)}" y="${n(sy - bz + 6)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
   o.push(`<rect class="tfBezel" x="${n(sx - bz)}" y="${n(sy - bz)}" width="${n(sw + bz * 2)}" height="${n(sh + bz * 2)}" rx="9"/>`);
-  o.push(`<clipPath id="tfSlClip"><rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${sh}" rx="2"/></clipPath>`);
-  o.push(`<rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${sh}" rx="2" fill="${lay.bg}"/>`);
+  o.push(`<clipPath id="tfSlClip"><rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${n(sh)}" rx="2"/></clipPath>`);
+  o.push(`<rect x="${n(sx)}" y="${sy}" width="${n(sw)}" height="${n(sh)}" rx="2" fill="${lay.bg}"/>`);
   const f = slideFit(sw, sh), g = [];
   for (const el of lay.els) {
     if (el.t === 'rect') g.push(`<rect x="${n(el.x)}" y="${n(el.y)}" width="${n(el.w)}" height="${n(el.h)}" rx="${el.r || 0}" fill="${el.fill}"/>`);
@@ -321,15 +322,12 @@ function slideSvg(b, kind) {
   }
   const far = b.seats ? b.seats.far : null;
   const j = far ? judgeSlide(lay, { d: far, screenW: b.screen.w, screenH: b.screen.h }) : null;
-  if (j) for (const m of j.marks) {
-    const bx = textBox(lay.els[m.i]);
-    g.push(`<rect x="${n(bx.x - 8)}" y="${n(bx.y - 6)}" width="${n(bx.w + 16)}" height="${n(bx.h + 12)}" rx="6" fill="none" stroke="${JUDGE_COLOR[m.grade]}" stroke-width="5"${m.grade === 'ok' ? '' : ' stroke-dasharray="14 9"'}/>`);
-  }
-  o.push(`<g clip-path="url(#tfSlClip)"><g transform="translate(${n(sx + f.x)} ${n(sy + f.y)}) scale(${f.s.toFixed(4)})">${g.join('')}</g></g>`);
+  const body = g.join('');
+  o.push(`<g clip-path="url(#tfSlClip)">${f.xs.map(x => `<g transform="translate(${n(sx + x)} ${n(sy + f.y)}) scale(${f.s.toFixed(4)})">${body}</g>`).join('')}</g>`);
   const cap = j
     ? `가장 먼 자리 ${f2(far / 1000)} m 기준 · ${JUDGE_LABEL.ok} ${j.count.ok} · ${JUDGE_LABEL.edge} ${j.count.edge} · ${JUDGE_LABEL.no} ${j.count.no}${j.maxNoPt != null ? ` · ${j.maxNoPt}pt 이하 주의` : ''}`
     : '좌석 값이 없어 판정은 그리지 않았습니다(디스플레이 계산기에서 좌석을 정하면 보입니다)';
-  o.push(T(W / 2, sy + sh + 30, `${CONTENT_LABEL[kind]} 장표 · 16:9 전체 화면 · ${cap}`, 'tfSub', 'middle'));
+  o.push(T(W / 2, sy + sh + 30, `${CONTENT_LABEL[kind]} 장표 · ${f.xs.length > 1 ? '16:9 장표를 좌우로 반복' : '16:9 전체 화면'} · ${cap}`, 'tfSub', 'middle'));
   return svg(W, sy + sh + 40, `${CONTENT_LABEL[kind]} 장표를 화면에 띄운 모습`, o.join(''));
 }
 

@@ -3,11 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=586';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=586';
-import { createSeatView } from './display-3d.js?v=586';
-import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=586';
-import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=586';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=587';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge } from './display-views.js?v=587';
+import { createSeatView } from './display-3d.js?v=587';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=587';
+import { ledSeatSnapshot, ledSeatLayout } from './display-led-seats.js?v=587';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -195,7 +195,7 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, layout, nearLimi
 /** 자리에서 본 모습(3D) — 3D 는 처음 그릴 때 한 번만 만든다(DEC-221). */
 let seat3d = null;
 let seatCtx = null;                          // 지금 3D 의 입력과 자리 — 자리 옮기기 버튼이 쓴다
-let seatContent = 'sample', seatJudge = true; // 화면 콘텐츠 · 판정 표시(DEC-293) — 저장하지 않는다
+let seatContent = 'sample', seatJudge = false; // 화면 콘텐츠 · 판정 표시(DEC-293) — 저장하지 않는다
 /** 장표 판정 요약 한 줄 — 글자 견본이면 숨긴다 */
 function renderSlideJudge(spec, p) {
   const box = $('#dcSlideJudge');
