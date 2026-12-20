@@ -62,3 +62,17 @@ test('⑦ 배치 타입 칸은 대회의실에만 보이고, 고르면 세부 �
   assert.ok(!has('corporateMeeting') && !has('executiveBoardroom'));
   assert.match(appSrc, /el\.dataset\.ropt === 'lcLayout' \? largeConfLayout\(raw\) : \{\}/);
 });
+
+// ── 디스플레이 계산기 V자형 배치 타입 (DEC-319) ─────────────────────────────────
+test('⑧ 디스플레이 계산기 V자형에도 같은 배치 타입 표를 쓴다(값은 room-presets 한 곳)', async () => {
+  const seats = await import('../src/display-led-seats.js');
+  assert.deepEqual(seats.LARGE_CONF_LAYOUTS, LARGE_CONF_LAYOUTS, '같은 표를 다시 내보낸다');
+  const html = readFileSync(new URL('../src/display.html', import.meta.url), 'utf8');
+  const dapp = readFileSync(new URL('../src/display-app.js', import.meta.url), 'utf8');
+  assert.match(html, /<select id="dcVType"[^>]*><option value="" selected>직접 설정<\/option><option value="curve4">곡선 4줄<\/option><option value="parallel4">평행 4줄<\/option><option value="curve2">곡선 2줄<\/option><\/select>/);
+  assert.match(dapp, /'dcVType'\];/, '저장한다');
+  assert.match(dapp, /\$\('#dcVType'\)\.addEventListener\('input', \(\) => \{ setVTypeFields\(\$\('#dcVType'\)\.value\)/);
+  assert.match(dapp, /\$\('#dcVType'\)\.value = vTypeOfFields\(\);/, 'LED 설계에서 가져올 때 타입도 맞춘다');
+  assert.match(dapp, /syncVType\(\);/, '세부 칸을 바꾸면 직접 설정으로 돌아간다');
+  assert.doesNotMatch(dapp, /room-presets/, '디스플레이 앱은 room-presets 를 직접 가져오지 않는다');
+});
