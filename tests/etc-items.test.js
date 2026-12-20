@@ -116,6 +116,7 @@ test('⑩ 견적 수량 칸 — 길이 묶음 단위(10M)는 "10m × 3 (30m)" �
   assert.equal(qtyCell(3, '10M'), '10m × 3 (30m)');
   assert.equal(qtyCell(15, '10M'), '10m × 15 (150m)');
   assert.equal(qtyCell(2, 'EA'), '2 EA');
-  assert.equal(qtyCell(1, '10EA'), '1 10EA');
+  assert.equal(qtyCell(1, '10EA'), '10EA × 1 (10EA)');
+  assert.equal(qtyCell(3, '10EA'), '10EA × 3 (30EA)');
   assert.match(app, /<td>\$\{qtyCell\(l\.qty, l\.unit\)\}<\/td>/);
 });
