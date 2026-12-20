@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=601';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=602';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -154,7 +154,7 @@ export function frontViewers(roomW) {
  */
 export function frontViewSvg(p = {}) {
   const { roomW, ceiling, screenW, screenH, bottom, eye } = p;
-  const VW = 420, VMAX = 250, L = 46, Rm = 46, Tm = 32, B = 32;
+  const VW = 420, VMAX = 250, L = 62, Rm = 46, Tm = 32, B = 32;   // 왼쪽은 세로 치수(하단 높이 · 화면 세로) 자리(DEC-310)
   const top = bottom + screenH, wMax = Math.max(roomW, screenW), hMax = Math.max(ceiling, top);
   const s = Math.min((VW - L - Rm) / wMax, (VMAX - Tm - B) / hMax);
   const VH = Math.round(Tm + B + hMax * s);
@@ -166,9 +166,13 @@ export function frontViewSvg(p = {}) {
   for (const vx of frontViewers(roomW)) o.push(seatedBack(cx + vx * s, eye, Y, s));
   o.push(line(x0, Y(eye), x1, Y(eye), 'dvEye'), txt(x1 - 5, Y(eye) - 5, `눈 ${f2(eye)}`, 'dvDim key', 'end'));
   o.push(line(sx0, Y(hMax) - 8, sx1, Y(hMax) - 8, 'dvDimLine'), txt(cx, Y(hMax) - 13, f2(screenW)));
-  let hy = Y(bottom + screenH / 2) + 4;                       // 화면 세로 글자 — 눈높이 선과 겹치면 위로 비킨다
-  if (Math.abs(hy - 4 - Y(eye)) < 9) hy = Y(eye) - 6;
-  o.push(txt(Math.max(L - 2, sx0 - 6), hy, f2(screenH), 'dvDim', 'end'));
+  // 세로 치수 — 측면 보기와 같은 표기(DEC-310): 방 왼쪽 벽 바깥에 바닥 → 화면 하단(하단 높이), 화면 하단 → 상단(화면 세로)
+  const dx = x0 - 7, tx = dx - 4, yTop = Y(top), yBot = Y(bottom);
+  o.push(line(dx, floorY, dx, yBot, 'dvDimLine'), line(dx, yBot, dx, yTop, 'dvDimLine'));
+  for (const y of [floorY, yBot, yTop]) o.push(line(dx - 3, y, dx + 3, y, 'dvDimLine'));
+  const hy = (yTop + yBot) / 2 - 3, by = Math.max((yBot + floorY) / 2 - 3, hy + 24);
+  o.push(txt(tx, hy, '화면 세로', 'dvDimSub', 'end'), txt(tx, hy + 12, f2(screenH), 'dvDim', 'end'));
+  o.push(txt(tx, by, '하단 높이', 'dvDimSub', 'end'), txt(tx, by + 12, f2(bottom), 'dvDim', 'end'));
   o.push(txt(x1 + 6, Y(ceiling / 2) + 4, f2(ceiling), 'dvDim', 'start'));
   o.push(line(x0, floorY + 8, x1, floorY + 8, 'dvDimLine'), txt(cx, floorY + 22, f2(roomW)));
   o.push('</svg>');
