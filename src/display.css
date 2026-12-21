@@ -288,3 +288,4 @@ tr.bdm3 .dcBdmSw{border-top:3px solid var(--bdm3)}
 .dcVOpts{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .dcVOpts[hidden]{display:none}
 .dcVOpts .hint{grid-column:1/-1;margin:-6px 0 14px}
+.dcVOpts .dcVCompare{grid-column:1/-1;margin:0 0 14px}
