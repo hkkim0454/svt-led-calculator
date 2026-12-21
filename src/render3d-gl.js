@@ -106,6 +106,51 @@ function makeScreenTexture(aspect = 16 / 9) {
   return tex;
 }
 
+// ── LED 캐비닛 화면 텍스처(DEC-324) ─────────────────────────────────────────
+// 기술 자료 07절 · 정면 뷰와 같은 LED 모습: 짙은 남색 면 + 왼쪽 위에서 퍼지는 파란 빛 + 회색 캐비닛 이음선.
+//   사이니지 · 옆 모니터는 위의 makeScreenTexture() 를 그대로 쓴다(바꾸지 않는다).
+//   LED 점 무늬는 넣지 않는다 — 3D 에서 멀리 보면 물결무늬(모아레)가 생긴다.
+export const LED_CAB_COLORS = Object.freeze({ face: '#000912', seam: '#737373', glow: '0,122,255', glowAlpha: 0.28 });
+
+/** 캐비닛 이음선 자리(0~1 비율). 바깥 테두리 없이 안쪽 선만 — 열 cols-1 개, 행 rows-1 개. 순수 함수. */
+export function ledSeamFractions(cols, rows) {
+  const n = v => Math.max(1, Math.round(v) || 1);
+  const c = n(cols), r = n(rows);
+  return {
+    x: Array.from({ length: c - 1 }, (_, i) => (i + 1) / c),
+    y: Array.from({ length: r - 1 }, (_, i) => (i + 1) / r),
+  };
+}
+
+function makeLedCabinetTexture(cols, rows, aspect = 16 / 9) {
+  const H = 1024, W = Math.max(64, Math.min(4096, Math.round(H * aspect)));
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  c.fillStyle = LED_CAB_COLORS.face;
+  c.fillRect(0, 0, W, H);
+  // 빛: 정면 뷰의 radial-gradient(90% 90% at 35% 30%, rgba(0,122,255,.28), transparent) 와 같은 모양.
+  c.save();
+  c.translate(W * 0.35, H * 0.30);
+  c.scale(W * 0.9, H * 0.9);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, `rgba(${LED_CAB_COLORS.glow},${LED_CAB_COLORS.glowAlpha})`);
+  g.addColorStop(1, `rgba(${LED_CAB_COLORS.glow},0)`);
+  c.fillStyle = g;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+  // 캐비닛 이음선 — 화면 높이의 0.3%(최소 2px). 밉맵으로 멀리서도 끊기지 않게 정수 픽셀에 맞춘다.
+  const lw = Math.max(2, Math.round(H * 0.003));
+  c.fillStyle = LED_CAB_COLORS.seam;
+  const f = ledSeamFractions(cols, rows);
+  for (const fx of f.x) c.fillRect(Math.round(fx * W - lw / 2), 0, lw, H);
+  for (const fy of f.y) c.fillRect(0, Math.round(fy * H - lw / 2), W, lw);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 // 벽에 번지는 헤일로(화면이 켜져 있다는 느낌). 가운데가 밝고 가장자리로 갈수록 투명해진다.
 function makeGlowTexture() {
   const S = 256;
@@ -442,7 +487,9 @@ function buildRoomGroup(model, shared) {
   if (ledImg) ownedTex.push(ledImg);
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(led.w, led.h),
-    new THREE.MeshBasicMaterial({ map: ledImg || shared.screenTex(led.w / led.h), toneMapped: false }),
+    // LED 는 캐비닛 이음선이 있는 화면(DEC-324), 사이니지는 예전 화면 그대로.
+    new THREE.MeshBasicMaterial({ map: ledImg || (led.signage ? shared.screenTex(led.w / led.h)
+      : shared.ledTex(led.cols, led.rows, led.w / led.h)), toneMapped: false }),
   );
   screen.position.set(led.x + led.w / 2, led.y + led.h / 2, led.depth + u(1.5));
   screen.name = 'ledScreen';
@@ -874,6 +921,7 @@ export function createViewerGL(canvas, { onError, onPick } = {}) {
   // 텍스처는 모델이 바뀌어도 다시 만들 필요가 없다(가로세로비가 달라질 때만 새로).
   let screenTexCache = null, screenTexAspect = null;
   let gridTexCache = null;
+  let ledTexCache = null, ledTexKey = '';
   const shared = {
     glowTex: makeGlowTexture(),
     gridTex() { if (!gridTexCache) gridTexCache = makeGridTexture(); return gridTexCache; },
@@ -884,6 +932,16 @@ export function createViewerGL(canvas, { onError, onPick } = {}) {
         screenTexAspect = aspect;
       }
       return screenTexCache;
+    },
+    // LED 캐비닛 화면(DEC-324) — 열 · 행 · 가로세로비가 같으면 다시 굽지 않는다.
+    ledTex(cols, rows, aspect) {
+      const key = `${cols}x${rows}@${aspect.toFixed(3)}`;
+      if (!ledTexCache || key !== ledTexKey) {
+        ledTexCache?.dispose();
+        ledTexCache = makeLedCabinetTexture(cols, rows, aspect);
+        ledTexKey = key;
+      }
+      return ledTexCache;
     },
   };
 
@@ -1488,6 +1546,7 @@ export function createViewerGL(canvas, { onError, onPick } = {}) {
       shared.glowTex.dispose();
       gridTexCache?.dispose();
       screenTexCache?.dispose();
+      ledTexCache?.dispose();
       labels.dispose();
       mini.dispose();
       renderer.dispose();

@@ -302,8 +302,10 @@ export function buildGLModel({ space, led, items, show, person, roomType, design
       depth: u(led.depth || 60),  // 벽에서 튀어나온 캐비닛 깊이
       // 화면에 넣은 이미지(있으면). 픽셀 데이터라 단위 변환 대상이 아니다 — 그대로 들고 간다.
       image: ledImage || null,
-      cols: Math.max(1, Math.round(led.cols) || 1),   // STEP 1에서는 아직 그리지 않는다
-      rows: Math.max(1, Math.round(led.rows) || 1),   //   (다음 단계 캐비닛 격자용)
+      cols: Math.max(1, Math.round(led.cols) || 1),   // 캐비닛 열 · 행 — LED 화면의 이음선을 그린다(DEC-324)
+      rows: Math.max(1, Math.round(led.rows) || 1),
+      // 사이니지(단독형 · 비디오월)이면 true — 렌더러가 캐비닛 이음선 없이 예전 화면을 그린다(DEC-324).
+      signage: !!led.signage,
       // 화면 사이 이음선(LED 왼쪽 끝에서 잰 가로 위치) — 단독형 사이니지를 여러 대 붙였을 때만 있다(DEC-202).
       //   비어 있으면 렌더러가 아무것도 더 그리지 않는다(LED · 비디오월 · 단독형 1대는 지금과 같다).
       seams: Object.freeze((led.seams || []).map(u)),

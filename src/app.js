@@ -1474,6 +1474,8 @@ function renderPreview3D() {
     led: {
       w: r.actualW, h: r.actualH, marginW: r.marginW, mount,
       cols: r.cols, rows: r.rows, depth: (m && m.depth) || 60,
+      // 사이니지이면 3D 화면에 캐비닛 이음선을 그리지 않는다(DEC-324).
+      signage: !!svMode,
       // 단독형 사이니지를 여러 대 붙였으면 화면 사이 이음선 자리(mm)를 넘긴다(DEC-202). 그 밖에는 빈 목록.
       seams: (svMode && svSizeInfo && svSizeInfo.seams) ? svSizeInfo.seams : [],
       // 양 끝이 다른 모델이면 화면마다 자리 · 크기(mm, 묶음 왼쪽 아래 기준)를 넘긴다(DEC-204). 그 밖에는 빈 목록.
