@@ -124,3 +124,18 @@ test('⑪ 방 폭이 모자라면 보조 테이블을 놓지 않고, 줄도 줄�
   assert.equal(on.items.filter(i => i.type === 'chair').length, off.items.filter(i => i.type === 'chair').length);
   assert.ok(on.notes.some(n => /뒤쪽 보조 테이블을 놓을 자리가 없습니다/.test(n)));
 });
+
+// ── 비교표 권장 화면 크기 (DEC-323) ───────────────────────────────────────────
+test('⑫ 권장 화면 = 맨 뒤 자리 ÷ 6(세로) · 16:9 가로, 충분하면 표시한다', async () => {
+  const { vTypeCompare, vTypeCompareHtml } = await import('../src/display-views.js');
+  const p = { roomW: 14000, roomD: 14000, near: 2500, far: 12000, seatSpan: 7000, screenH: 1800, vSpanAuto: true };
+  for (const r of vTypeCompare(p, LARGE_CONF_LAYOUTS)) {
+    assert.ok(Math.abs(r.needH - r.back / 6) < 1e-9);
+    assert.ok(Math.abs(r.needW - r.needH * 16 / 9) < 1e-9);
+    assert.equal(r.enough, 1800 >= r.needH - 0.5);
+    assert.equal(r.over === 0, r.enough, `${r.id}: ×6 넘는 좌석이 없으면 = 지금 화면으로 충분`);
+  }
+  const big = vTypeCompare({ ...p, screenH: 2000 }, LARGE_CONF_LAYOUTS);
+  assert.ok(big.every(r => r.enough && r.over === 0), '세로 2.0 m 면 맨 뒤 12 m 까지 충분');
+  assert.match(vTypeCompareHtml({ ...p, screenH: 2000 }, LARGE_CONF_LAYOUTS), /<th scope="col">권장 화면\(16:9\)<\/th>[\s\S]*3\.56 × 2\.00 m · 지금 화면으로 충분/);
+});
