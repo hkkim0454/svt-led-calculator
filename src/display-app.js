@@ -3,11 +3,11 @@
 // LED 설계(app.js)와 **따로** 돈다. 계산은 display-calc.js 를 부르기만 하고, 제품 자료는
 //   signage-data.js 를 읽기만 한다. LED 설계의 저장값은 '가져오기' 때 읽기만 하고 쓰지 않는다.
 // ─────────────────────────────────────────────────────────────────────────────
-import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, MEETING_LIMIT, meetingTooLong, meetingSeatSpan, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=613';
-import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts, meetingVSpan } from './display-views.js?v=613';
-import { createSeatView } from './display-3d.js?v=613';
-import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=613';
-import { ledSeatSnapshot, ledSeatLayout, LARGE_CONF_LAYOUTS, largeConfLayout } from './display-led-seats.js?v=613';
+import { screenFromInches, diagonalInches, layoutSeatSpan, MEETING_TABLE, MEETING_U, MEETING_LIMIT, meetingTooLong, meetingSeatSpan, NEAR_UNKNOWN_MM, viewChecks, viewRanges, seatInfo, seatBdm, RESOLUTIONS, lcdPixelMm, VIEW_RULES } from './display-calc.js?v=615';
+import { sideViewSvg, frontViewSvg, planViewSvg, zoneText, bdmTableHtml, seatViewSpec, seatMove, seatPreset, seatSnap, miniPlanSvg, lookWedge, seatLayout, meetingVOpts, meetingVSpan, vTypeCompareHtml } from './display-views.js?v=615';
+import { createSeatView } from './display-3d.js?v=615';
+import { slideLayout, judgeSlide, CONTENT_LABEL, JUDGE_LABEL } from './screen-slides.js?v=615';
+import { ledSeatSnapshot, ledSeatLayout, LARGE_CONF_LAYOUTS, largeConfLayout } from './display-led-seats.js?v=615';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
 
 const $ = s => document.querySelector(s);
@@ -36,6 +36,7 @@ function vTypeOfFields() {
   return '';
 }
 /** 배치 타입의 세부 값을 칸에 넣는다. 모르는 값('' = 직접 설정)이면 아무것도 바꾸지 않는다. */
+const V_TYPE_LABEL = Object.freeze({ curve4: '곡선 4줄', parallel4: '평행 4줄', curve2: '곡선 2줄' });
 function setVTypeFields(id) {
   const p = largeConfLayout(id);
   if (!p.tableShape) return;
@@ -217,6 +218,7 @@ function renderViews({ scr, roomW, near, far, bottom, seatSpan, layout, nearLimi
   const p = { roomW, roomD, ceiling, screenW: scr.w, screenH: scr.h, bottom, near, far, eye, seatSpan, layout, pick, nearLimit, ledSeats, ...vOpt, vSpanAuto };
   if (layout === 'meetingV') {
     const vo = meetingVOpts(p), n = seatLayout(p).chairs.length;
+    $('#dcVCompare').innerHTML = vTypeCompareHtml({ ...p, seatSpanCap: layoutSeatSpan(layout, roomW) }, LARGE_CONF_LAYOUTS, V_TYPE_LABEL, $('#dcVType').value);   // DEC-322
     $('#dcVHint').textContent = `지금 그림: 의자 ${n}석${vo.perRow ? ` · 한 줄 ${vo.perRow}석` : ' · 한 줄 인원은 시청 범위 길이에 맞춰 자동'}. 가장 바깥 줄의 맨 앞 의자가 '맨 앞줄 좌석 폭'에 오고, 그 폭 안에 들어가는 추가 열까지만 그립니다.`;
   }
   $('#dcViews').hidden = false;

@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Calculator</title>
-<link rel="stylesheet" href="./styles.css?v=613"/>
-<link rel="stylesheet" href="./site-tabs.css?v=613"/>
-<link rel="stylesheet" href="./display.css?v=613"/>
+<link rel="stylesheet" href="./styles.css?v=615"/>
+<link rel="stylesheet" href="./site-tabs.css?v=615"/>
+<link rel="stylesheet" href="./display.css?v=615"/>
 </head>
 <body class="dcPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -108,6 +108,7 @@
             <select id="dcVAngle" aria-label="줄 각도"><option value="0">0° 평행</option><option value="5" selected>5°</option><option value="10">10°</option></select></label>
           <label class="field"><span class="lab">가운데 통로 폭 (m)</span><input type="number" id="dcVAisle" min="0" max="4" step="0.1" placeholder="0 = 꼭짓점"/></label>
           <div class="hint" id="dcVHint"></div>
+          <div class="dcVCompare" id="dcVCompare"></div>
         </div>
         <label class="field"><span class="lab">맨 앞줄 좌석 폭 (m)</span><input type="number" id="dcSeatSpan" min="0" step="0.1" placeholder="자동"/></label>
         <div class="hint" id="dcSeatSpanHint">좌석 폭을 비우면 방 가로에서 양쪽 벽 여유 0.5m 씩을 뺀 값으로 계산합니다.</div>
@@ -248,12 +249,12 @@
 
       <div class="footnote">
         <strong>디스플레이 계산기</strong> — LED 설계 탭과 따로 동작합니다. 여기서 바꾼 값은 LED 설계의 구성에 영향을 주지 않습니다.
-        <span class="verTag">화면 버전 v613</span>
+        <span class="verTag">화면 버전 v615</span>
       </div>
     </div>
   </div>
 </div>
 
-<script type="module" src="./display-app.js?v=613"></script>
+<script type="module" src="./display-app.js?v=615"></script>
 </body>
 </html>

@@ -288,7 +288,7 @@ input:focus{outline:none;background:var(--field-fill-focus);box-shadow:0 0 0 4px
 .rs3Face{position:absolute;transform-style:preserve-3d;box-sizing:border-box}   /* backface-visibility 제거: 좌·우벽 rotateY(-90) 중 한쪽이 통째로 사라지던 문제(v2 1-4) */
 /* 면별 명도차 + 뒷벽쪽 경계선으로 방(천장·좌우벽·바닥)이 배경과 구분되어 또렷이 읽히게. */
 .rs3Face.front{background:linear-gradient(160deg,#dde2e9,#d2d8e1);box-shadow:inset 0 0 60px rgba(16,18,40,.06)}
-/* 정면 벽은 그 위의 LED · 옆 모니터 · 신호선과 함께 한 평면으로 그린다(DEC-322).
+/* 정면 벽은 그 위의 LED · 옆 모니터 · 신호선과 함께 한 평면으로 그린다(DEC-323).
    LED 가 벽에서 translateZ 로 떠 있는 별도 3D 면이면, 일부 브라우저(소프트웨어 그리기 등)가 면의 앞뒤를 잘못 정해
    천장 면이 LED 윗부분(캐비닛 1행)과 벽 일부를 덮었다. PNG 저장은 원래 평면으로 그려 같은 모습이다. */
 .rs3Face.front{transform-style:flat}

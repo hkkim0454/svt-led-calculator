@@ -76,3 +76,51 @@ test('⑧ 디스플레이 계산기 V자형에도 같은 배치 타입 표를 �
   assert.match(dapp, /syncVType\(\);/, '세부 칸을 바꾸면 직접 설정으로 돌아간다');
   assert.doesNotMatch(dapp, /room-presets/, '디스플레이 앱은 room-presets 를 직접 가져오지 않는다');
 });
+
+// ── 배치 타입 비교표 (DEC-322) ───────────────────────────────────────────────
+test('⑨ 배치 타입 비교 — 좌석 수 · 맨 뒤 BDM · ×6 넘는 좌석을 같은 seatLayout 으로 센다', async () => {
+  const { vTypeCompare, vTypeCompareHtml, seatLayout, meetingVSpan, V_COMPARE_LIMIT } = await import('../src/display-views.js');
+  const p = { roomW: 14000, roomD: 14000, near: 2500, far: 12000, seatSpan: 7000, screenH: 1800, vSpanAuto: true };
+  const rows = vTypeCompare(p, LARGE_CONF_LAYOUTS);
+  assert.deepEqual(rows.map(r => r.id), ['curve4', 'parallel4', 'curve2']);
+  for (const r of rows) {
+    const o = LARGE_CONF_LAYOUTS[r.id];
+    const q = { ...p, layout: 'meetingV', ...o, vAux: 'none' };
+    const n = seatLayout({ ...q, seatSpan: meetingVSpan(q) }).chairs.length;
+    assert.equal(r.seats, n, `${r.id} 좌석 수는 그림과 같다`);
+    assert.ok(Math.abs(r.multiple - r.back / 1800) < 1e-9);
+    assert.ok(r.over >= 0 && r.over <= r.seats);
+  }
+  assert.ok(rows[0].seats > rows[2].seats, '곡선 4줄이 곡선 2줄보다 많다');
+  assert.equal(V_COMPARE_LIMIT, 6);
+  assert.deepEqual(vTypeCompare({ ...p, screenH: 0 }, LARGE_CONF_LAYOUTS), []);
+  const html = vTypeCompareHtml(p, LARGE_CONF_LAYOUTS, { curve4: '곡선 4줄' }, 'curve4');
+  assert.match(html, /<tr class="key"><th scope="row">곡선 4줄<\/th>/, '지금 고른 타입을 굵게');
+  const dapp = readFileSync(new URL('../src/display-app.js', import.meta.url), 'utf8');
+  assert.match(dapp, /\$\('#dcVCompare'\)\.innerHTML = vTypeCompareHtml\(\{ \.\.\.p, seatSpanCap: layoutSeatSpan\(layout, roomW\) \}, LARGE_CONF_LAYOUTS, V_TYPE_LABEL, \$\('#dcVType'\)\.value\)/);
+});
+
+// ── 뒤쪽 보조 테이블 (DEC-322) ───────────────────────────────────────────────
+import { V_REAR, defaultOptions } from '../src/room-presets.js';
+const rearLay = (lay, vRear, W = 14000, D = 14000) =>
+  layoutRoom('meeting', normalizeOptions('meeting', { ...largeConfLayout(lay), vRear, design: 'largeConference' }), { W, D, design: 'largeConference' });
+
+test('⑩ 뒤쪽 보조 테이블 — 기본은 끔, 켜면 줄 뒤에 4인용 둘 + 1인석(의자 9 · 테이블 3)', () => {
+  assert.equal(defaultOptions('meeting').vRear, false);
+  for (const lay of ['curve4', 'parallel4', 'curve2']) {
+    const off = rearLay(lay, false), on = rearLay(lay, true);
+    const t = L => L.items.filter(i => i.type === 'table').length;
+    assert.equal(t(on) - t(off), 3, `${lay} 테이블 3개 추가`);
+    const back = Math.max(...off.items.filter(i => i.type === 'chair').map(c => c.z));
+    const rear = on.items.filter(i => i.type === 'chair' && i.z > Math.max(...on.items.filter(x => x.type === 'table' && x.w !== V_REAR.tw && x.w !== V_REAR.singleW).map(x => x.z)) + 1500);
+    assert.ok(rear.length >= 9, `${lay} 뒤쪽 의자 9석`);
+    assert.ok(on.items.every(i => i.type !== 'chair' || i.z <= 14000 - 800 + 1), `${lay} 벽 안쪽`);
+    assert.ok(back > 0);
+  }
+});
+
+test('⑪ 방 폭이 모자라면 보조 테이블을 놓지 않고, 줄도 줄이지 않는다', () => {
+  const off = rearLay('curve4', false, 8000, 8000), on = rearLay('curve4', true, 8000, 8000);
+  assert.equal(on.items.filter(i => i.type === 'chair').length, off.items.filter(i => i.type === 'chair').length);
+  assert.ok(on.notes.some(n => /뒤쪽 보조 테이블을 놓을 자리가 없습니다/.test(n)));
+});
