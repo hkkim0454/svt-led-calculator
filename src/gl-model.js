@@ -9,11 +9,11 @@
 // ── 단위 ────────────────────────────────────────────────────────────────────
 // 계산기의 모든 길이는 mm다. Three.js는 1 단위가 1 m일 때 조명·카메라 기본값이 가장 잘 맞는다.
 // 그래서 씬에 넣기 직전에 딱 한 번 여기서 바꾼다. 씬 안에서는 mm를 쓰지 않는다.
-import { floorFinishFor, moodFor } from './materials.js?v=616';
-import { DEFAULT_RENDER_MODE } from './render-mode.js?v=616';
+import { floorFinishFor, moodFor } from './materials.js?v=617';
+import { DEFAULT_RENDER_MODE } from './render-mode.js?v=617';
 
-import { cameraPlanForDesign } from './design-camera.js?v=616';
-import { controlWallPlan, wantsControlWalls, ACOUSTIC_WALL_SIDE } from './control-walls.js?v=616';
+import { cameraPlanForDesign } from './design-camera.js?v=617';
+import { controlWallPlan, wantsControlWalls, ACOUSTIC_WALL_SIDE } from './control-walls.js?v=617';
 
 export const MM_PER_UNIT = 1000;                          // 1000 mm = 1 unit (= 1 m)
 export const u = mm => (Number(mm) || 0) / MM_PER_UNIT;   // mm → unit
@@ -302,9 +302,9 @@ export function buildGLModel({ space, led, items, show, person, roomType, design
       depth: u(led.depth || 60),  // 벽에서 튀어나온 캐비닛 깊이
       // 화면에 넣은 이미지(있으면). 픽셀 데이터라 단위 변환 대상이 아니다 — 그대로 들고 간다.
       image: ledImage || null,
-      cols: Math.max(1, Math.round(led.cols) || 1),   // 캐비닛 열 · 행 — LED 화면의 이음선을 그린다(DEC-325)
+      cols: Math.max(1, Math.round(led.cols) || 1),   // 캐비닛 열 · 행 — LED 화면의 이음선을 그린다(DEC-326)
       rows: Math.max(1, Math.round(led.rows) || 1),
-      // 사이니지(단독형 · 비디오월)이면 true — 렌더러가 캐비닛 이음선 없이 예전 화면을 그린다(DEC-325).
+      // 사이니지(단독형 · 비디오월)이면 true — 렌더러가 캐비닛 이음선 없이 예전 화면을 그린다(DEC-326).
       signage: !!led.signage,
       // 화면 사이 이음선(LED 왼쪽 끝에서 잰 가로 위치) — 단독형 사이니지를 여러 대 붙였을 때만 있다(DEC-202).
       //   비어 있으면 렌더러가 아무것도 더 그리지 않는다(LED · 비디오월 · 단독형 1대는 지금과 같다).

@@ -288,7 +288,7 @@ input:focus{outline:none;background:var(--field-fill-focus);box-shadow:0 0 0 4px
 .rs3Face{position:absolute;transform-style:preserve-3d;box-sizing:border-box}   /* backface-visibility 제거: 좌·우벽 rotateY(-90) 중 한쪽이 통째로 사라지던 문제(v2 1-4) */
 /* 면별 명도차 + 뒷벽쪽 경계선으로 방(천장·좌우벽·바닥)이 배경과 구분되어 또렷이 읽히게. */
 .rs3Face.front{background:linear-gradient(160deg,#dde2e9,#d2d8e1);box-shadow:inset 0 0 60px rgba(16,18,40,.06)}
-/* 정면 벽은 그 위의 LED · 옆 모니터 · 신호선과 함께 한 평면으로 그린다(DEC-324).
+/* 정면 벽은 그 위의 LED · 옆 모니터 · 신호선과 함께 한 평면으로 그린다(DEC-325).
    LED 가 벽에서 translateZ 로 떠 있는 별도 3D 면이면, 일부 브라우저(소프트웨어 그리기 등)가 면의 앞뒤를 잘못 정해
    천장 면이 LED 윗부분(캐비닛 1행)과 벽 일부를 덮었다. PNG 저장은 원래 평면으로 그려 같은 모습이다. */
 .rs3Face.front{transform-style:flat}
@@ -1679,6 +1679,21 @@ header.top.menuOpen{position:relative;z-index:50}
   #stepNav ~ .cols > .col-left .card[data-step]{scroll-margin-top:4px}
 }
 
+/* ── 02 'LED 모델 추천'(PHASE 12-c) — 제안만 보이는 카드. ② '권장 크기' 상자와 같은 결을 쓰되 다른 카드에 둔다. */
+.modelRec{margin:0 0 12px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box;font-size:13px;line-height:1.4;max-width:100%}
+.modelRec[hidden]{display:none}
+.mrHead{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.mrTag{font-size:11px;font-weight:600;padding:0 7px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.mrRow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.mrRow+.mrRow{margin-top:3px}
+.mrRow b{color:var(--ink);overflow-wrap:anywhere}
+.mrLab{color:var(--muted);font-size:12px}
+.mrSame{margin-top:4px;font-size:12px;color:var(--ink)}
+.mrGrid{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;font-size:12px}
+.mrGrid span{overflow-wrap:anywhere;min-width:0}
+.mrMsg{margin-top:4px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.mrWhy{margin-top:5px;font-size:12px;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
+.mrWarn{margin-top:5px;font-size:12px;color:var(--warn);word-break:keep-all;overflow-wrap:anywhere}
 /* ── 04 산출 스펙 — 결론 한 줄과 값마다 근거(DEC-280). 근거를 켜면(#readout.readTop.readBasis) 아래 칸을
    구역별 '항목 · 값 · 근거' 줄로 보인다. 끄면 위의 격자 그대로다. 색은 이미 있는 이름표만 쓴다. */
 .readBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}

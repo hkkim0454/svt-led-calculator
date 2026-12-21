@@ -18,17 +18,17 @@
 
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
-import { buildFurnitureGroup, disposeFurniture } from './furniture-gl.js?v=616';
-import { createMaterialLibrary } from './materials-gl.js?v=616';
-import { MOODS } from './materials.js?v=616';
-import { roomFinishForDesign, consoleFinishForDesign, auditoriumSurfaceFinish } from './design-finish.js?v=616';
+import { buildFurnitureGroup, disposeFurniture } from './furniture-gl.js?v=617';
+import { createMaterialLibrary } from './materials-gl.js?v=617';
+import { MOODS } from './materials.js?v=617';
+import { roomFinishForDesign, consoleFinishForDesign, auditoriumSurfaceFinish } from './design-finish.js?v=617';
 import {
   applyDesignLighting, shadowSettingsForDesign, keyLightPlacementForDesign,
   fillLightPlacementForDesign,
   stageWashForDesign,
-} from './design-lighting.js?v=616';
-import { ledImageFit } from './led-image.js?v=616';
-import { renderMode, lightLevels, DEFAULT_RENDER_MODE } from './render-mode.js?v=616';
+} from './design-lighting.js?v=617';
+import { ledImageFit } from './led-image.js?v=617';
+import { renderMode, lightLevels, DEFAULT_RENDER_MODE } from './render-mode.js?v=617';
 // 단위 환산·카메라 상수·모델 변환은 Three.js가 필요 없는 순수 계산이라 따로 뒀다
 //   (Three.js는 브라우저 전용이라 npm test 에서 못 불러온다 — gl-model.js 는 불러올 수 있다).
 import {
@@ -37,7 +37,7 @@ import {
   TOP_PITCH_DEG, orthoFitHeight,
   BASEBOARD_MM, CEILING_THK_MM, GRID_LIFT_MM, showCeiling, LIGHTS, shadowMapSize, clampFov, FOV_RANGE,
   CONTROLS_MAX_POLAR, drawnItems, clampEyeMm,
-} from './gl-model.js?v=616';
+} from './gl-model.js?v=617';
 
 // 그림자 기본 설정 — 디자인이 정하지 않은 공간은 **항상 이 값으로 되돌아온다.**
 const SHADOW_DEFAULTS = Object.freeze({ radius: 4, bias: -0.0006, normalBias: 0.02 });
@@ -106,7 +106,7 @@ function makeScreenTexture(aspect = 16 / 9) {
   return tex;
 }
 
-// ── LED 캐비닛 화면 텍스처(DEC-325) ─────────────────────────────────────────
+// ── LED 캐비닛 화면 텍스처(DEC-326) ─────────────────────────────────────────
 // 기술 자료 07절 · 정면 뷰와 같은 LED 모습: 짙은 남색 면 + 왼쪽 위에서 퍼지는 파란 빛 + 회색 캐비닛 이음선.
 //   사이니지 · 옆 모니터는 위의 makeScreenTexture() 를 그대로 쓴다(바꾸지 않는다).
 //   LED 점 무늬는 넣지 않는다 — 3D 에서 멀리 보면 물결무늬(모아레)가 생긴다.
@@ -487,7 +487,7 @@ function buildRoomGroup(model, shared) {
   if (ledImg) ownedTex.push(ledImg);
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(led.w, led.h),
-    // LED 는 캐비닛 이음선이 있는 화면(DEC-325), 사이니지는 예전 화면 그대로.
+    // LED 는 캐비닛 이음선이 있는 화면(DEC-326), 사이니지는 예전 화면 그대로.
     new THREE.MeshBasicMaterial({ map: ledImg || (led.signage ? shared.screenTex(led.w / led.h)
       : shared.ledTex(led.cols, led.rows, led.w / led.h)), toneMapped: false }),
   );
@@ -933,7 +933,7 @@ export function createViewerGL(canvas, { onError, onPick } = {}) {
       }
       return screenTexCache;
     },
-    // LED 캐비닛 화면(DEC-325) — 열 · 행 · 가로세로비가 같으면 다시 굽지 않는다.
+    // LED 캐비닛 화면(DEC-326) — 열 · 행 · 가로세로비가 같으면 다시 굽지 않는다.
     ledTex(cols, rows, aspect) {
       const key = `${cols}x${rows}@${aspect.toFixed(3)}`;
       if (!ledTexCache || key !== ledTexKey) {
