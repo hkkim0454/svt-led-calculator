@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, MEETING_LIMIT, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=615';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, MEETING_LIMIT, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=616';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -366,7 +366,10 @@ export function vTypeCompare(p = {}, presets = {}) {
     if (p.vSpanAuto) q.seatSpan = Math.min(Number(p.seatSpanCap) || Infinity, meetingVSpan(q) || Infinity);
     const { chairs } = seatLayout(q);
     const back = chairs.length ? Math.max(...chairs.map(c => c.z)) : 0;
-    return { id, seats: chairs.length, back, multiple: back / H, over: chairs.filter(c => c.z / H > V_COMPARE_LIMIT).length };
+    // 권장 화면 세로(DEC-323) = 맨 뒤 자리 ÷ 6 — 모든 좌석이 BDM ×6 안에 드는 가장 작은 화면 세로. 가로는 16:9 로 환산한다
+    const needH = back / V_COMPARE_LIMIT;
+    return { id, seats: chairs.length, back, multiple: back / H, over: chairs.filter(c => c.z / H > V_COMPARE_LIMIT).length,
+      needH, needW: needH * 16 / 9, enough: H >= needH - 0.5 };
   });
 }
 export function vTypeCompareHtml(p, presets, labels = {}, current = '') {
@@ -374,11 +377,12 @@ export function vTypeCompareHtml(p, presets, labels = {}, current = '') {
   if (!rows.length) return '';
   const body = rows.map(r => `<tr${r.id === current ? ' class="key"' : ''}><th scope="row">${labels[r.id] || r.id}</th>`
     + `<td>${r.seats}석</td><td>${f2(r.back)} m</td><td>×${fx(r.multiple)}</td>`
-    + `<td>${r.over ? `${r.over}석` : '없음'}</td></tr>`);
+    + `<td>${r.over ? `${r.over}석` : '없음'}</td>`
+    + `<td>${f2(r.needW)} × ${f2(r.needH)} m${r.enough ? ' · 지금 화면으로 충분' : ''}</td></tr>`);
   return `<table class="dcBdm"><caption>배치 타입 비교 · 화면 세로 ${f2(p.screenH)} m</caption>`
-    + '<thead><tr><th scope="col">배치 타입</th><th scope="col">좌석</th><th scope="col">맨 뒤 자리</th><th scope="col">BDM</th><th scope="col">×6 넘는 좌석</th></tr></thead>'
+    + '<thead><tr><th scope="col">배치 타입</th><th scope="col">좌석</th><th scope="col">맨 뒤 자리</th><th scope="col">BDM</th><th scope="col">×6 넘는 좌석</th><th scope="col">권장 화면(16:9)</th></tr></thead>'
     + `<tbody>${body.join('')}</tbody></table>`
-    + `<div class="dcBdmNote">같은 방 · 같은 화면 · 같은 맨 앞줄 좌석 폭에서 셉니다. BDM ×6 을 넘는 좌석은 글자가 작아 추천하지 않는 자리입니다.</div>`;
+    + `<div class="dcBdmNote">같은 방 · 같은 화면 · 같은 맨 앞줄 좌석 폭에서 셉니다. BDM ×6 을 넘는 좌석은 글자가 작아 추천하지 않는 자리입니다. 권장 화면은 모든 좌석이 BDM ×6 안에 드는 가장 작은 화면(세로 = 맨 뒤 자리 ÷ 6, 가로는 16:9)입니다.</div>`;
 }
 
 // ── 고른 자리에서 본 3D(DEC-221) — 장면 설명만 만든다. 그리기는 display-3d.js(Three.js)가 한다. ─────────────
