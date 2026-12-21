@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, MEETING_LIMIT, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=612';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, MEETING_LIMIT, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=614';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -350,6 +350,35 @@ export function bdmTableHtml({ screenH, roomD, near, far, roomW, seatSpan } = {}
     + '<thead><tr><th scope="col">기준</th><th scope="col">배수</th><th scope="col">거리</th><th scope="col">뜻</th></tr></thead>'
     + `<tbody>${body.join('')}${seat.join('')}</tbody></table>`
     + `<div class="dcBdmNote">FV = 화면 세로 × 200 × %EH. %EH 는 글자 높이가 화면 세로에서 차지하는 비율입니다.</div>`;
+}
+
+// ── V자형 배치 타입 비교(DEC-322) ─────────────────────────────────────────────
+//   같은 방 · 같은 화면에서 배치 타입마다 좌석 수와 맨 뒤 자리의 BDM 배수를 센다.
+//   배치 타입 표(presets)는 부르는 쪽이 넘긴다(LED 설계와 같은 LARGE_CONF_LAYOUTS). 좌석 그림과 같은 seatLayout 을 쓴다.
+//   ×6 을 넘는 좌석 = BDM ×6(최대 적정 시청거리)보다 먼 의자 — 추천하지 않는 자리다.
+export const V_COMPARE_LIMIT = 6;
+export function vTypeCompare(p = {}, presets = {}) {
+  const H = Number(p.screenH);
+  if (!(H > 0)) return [];
+  return Object.entries(presets).map(([id, o]) => {
+    const q = { ...p, layout: 'meetingV', vRows: o.vRows, vPerRow: o.vPerRow, vCurve: o.vCurve, vAux: 'none', vAngle: o.vAngle, vAisle: o.vAisle };
+    // 좌석 폭을 비웠으면(자동) 타입마다 **자기** 자동 폭으로 센다 — 화면의 자동 폭과 같은 식(meetingVSpan)이다
+    if (p.vSpanAuto) q.seatSpan = Math.min(Number(p.seatSpanCap) || Infinity, meetingVSpan(q) || Infinity);
+    const { chairs } = seatLayout(q);
+    const back = chairs.length ? Math.max(...chairs.map(c => c.z)) : 0;
+    return { id, seats: chairs.length, back, multiple: back / H, over: chairs.filter(c => c.z / H > V_COMPARE_LIMIT).length };
+  });
+}
+export function vTypeCompareHtml(p, presets, labels = {}, current = '') {
+  const rows = vTypeCompare(p, presets);
+  if (!rows.length) return '';
+  const body = rows.map(r => `<tr${r.id === current ? ' class="key"' : ''}><th scope="row">${labels[r.id] || r.id}</th>`
+    + `<td>${r.seats}석</td><td>${f2(r.back)} m</td><td>×${fx(r.multiple)}</td>`
+    + `<td>${r.over ? `${r.over}석` : '없음'}</td></tr>`);
+  return `<table class="dcBdm"><caption>배치 타입 비교 · 화면 세로 ${f2(p.screenH)} m</caption>`
+    + '<thead><tr><th scope="col">배치 타입</th><th scope="col">좌석</th><th scope="col">맨 뒤 자리</th><th scope="col">BDM</th><th scope="col">×6 넘는 좌석</th></tr></thead>'
+    + `<tbody>${body.join('')}</tbody></table>`
+    + `<div class="dcBdmNote">같은 방 · 같은 화면 · 같은 맨 앞줄 좌석 폭에서 셉니다. BDM ×6 을 넘는 좌석은 글자가 작아 추천하지 않는 자리입니다.</div>`;
 }
 
 // ── 고른 자리에서 본 3D(DEC-221) — 장면 설명만 만든다. 그리기는 display-3d.js(Three.js)가 한다. ─────────────
