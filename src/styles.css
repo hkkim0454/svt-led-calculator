@@ -1252,10 +1252,15 @@ body.pvZoomOpen .pvZoomBtn{display:none}   /* 이미 크게 보기 상태면 버
   padding:12px;overflow-y:auto;
   background:var(--panel-solid);border:1px solid var(--line);border-radius:var(--r-inner);
   box-shadow:0 1px 3px rgba(30,40,55,.05)}
-.pv3dSec{padding:8px 0}
+/* 접이식 구역(DEC-327) — 제목을 누르면 그 구역만 펼친다 */
 .pv3dSec + .pv3dSec{border-top:1px solid var(--line)}
-.pv3dSecTitle{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--muted);
-  text-transform:none;margin:0 0 8px;display:block}
+.pv3dSecTitle{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:10px 2px;
+  border:0;border-radius:6px;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+  font:inherit;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--ink);text-align:left;cursor:pointer}
+.pv3dSecTitle::after{content:'▾';color:var(--muted);transition:transform .15s}
+.pv3dSecTitle:hover,.pv3dSec.open .pv3dSecTitle{color:var(--accent,#1250E0);background:transparent}
+.pv3dSec.open .pv3dSecTitle::after{transform:rotate(180deg)}
+.pv3dSec.open .pv3dRow{padding-bottom:12px}
 .pv3dRow{display:flex;flex-direction:column;gap:6px}
 .pv3dRow .pv3dField{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .pv3dRow .pv3dField>span{flex:0 0 auto;font-size:12px}
@@ -1358,6 +1363,8 @@ body.pvZoomOpen .pvZoomBtn{display:none}   /* 이미 크게 보기 상태면 버
   .pv3dInspector{flex:0 0 auto;max-width:none;width:100%;max-height:none;overflow:visible}
   .pv3dInspector .pv3dSec{display:none}
   .stage3d.pv3dOpenPanel .pv3dInspector .pv3dSec{display:block}
+  /* 펼친 구역은 안에서만 스크롤 — 아래 3D 그림이 함께 보이게(DEC-327) */
+  .pv3dSec.open .pv3dRow{max-height:26vh;overflow-y:auto}
   /* 여는 버튼 — 패널 맨 위에 항상 보인다 */
   .pv3dPanelToggle{display:flex;align-items:center;justify-content:space-between;width:100%;
     font:inherit;font-size:12px;font-weight:700;color:var(--ink);
@@ -1369,7 +1376,13 @@ body.pvZoomOpen .pvZoomBtn{display:none}   /* 이미 크게 보기 상태면 버
   .pv3dRow .pv3dField{flex-wrap:wrap}
 }
 /* 넓은 화면에서는 여는 버튼이 필요 없다 */
-@media(min-width:821px){ .pv3dPanelToggle{display:none} }
+@media(min-width:821px){
+  .pv3dPanelToggle{display:none}
+  /* 메뉴 높이 = 3D 그림 높이(DEC-327). contain:size 는 메뉴 내용이 줄 높이를 늘리지 못하게 한다 —
+     높이는 캔버스가 정하고, 넘치는 내용은 메뉴 안에서만 스크롤된다(크게 보기에서도 같다). */
+  .pv3dInspector{contain:size;scrollbar-width:thin;overscroll-behavior:contain}
+  .pv3dInspector > *{flex:0 0 auto}
+}
 
 @media(max-width:680px){
   #cv3d{height:clamp(260px,64vw,420px)}
