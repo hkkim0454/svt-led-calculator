@@ -73,6 +73,7 @@
 #dcPlan .dvSvg{cursor:crosshair}
 .dvRoom{fill:none;stroke:var(--dv-line);stroke-width:1.6}
 .dvRoom.wall{fill:var(--dv-wall)}
+.dvRiser{fill:var(--panel-solid);stroke:var(--dv-line);stroke-width:.8;opacity:.75}
 .dvZone.comfort{fill:var(--dv-comfort)}
 .dvZone.view{fill:var(--dv-view)}
 .dvZone.out{fill:var(--dv-out)}
@@ -283,6 +284,8 @@ tr.bdm3 .dcBdmSw{border-top:3px solid var(--bdm3)}
 .dcAdv[open]>summary::before{content:"▾"}
 .dcAdv>summary b{color:var(--ink);font-weight:600}
 .dcAdv>.two{margin-top:4px}
+.dcLegendBox{margin:0}
+.dcLegendBox[open]>summary{margin-bottom:4px}
 
 /* V자형 옵션(DEC-306) — 추가 열 · 한 줄 인원 · 줄 모양 · 보조석. '좌석 배치'가 V자형일 때만 보인다 */
 .dcVOpts{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}

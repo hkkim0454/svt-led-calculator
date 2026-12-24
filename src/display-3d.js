@@ -5,7 +5,7 @@
 //   저장소에 들어 있는 Three.js(src/vendor/three)만 불러온다. 단위: spec 은 mm, Three.js 장면은 m.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as THREE from './vendor/three/three.module.min.js';
-import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=618';
+import { slideLayout, judgeSlide, textBox, slideFit, PT_UNIT, CONTENT_KINDS, JUDGE_COLOR } from './screen-slides.js?v=619';
 
 const M = mm => mm / 1000;
 const DEG = Math.PI / 180;
@@ -15,7 +15,7 @@ export const ZOOM = { min: 0.6, max: 4, wheel: 0.0012, snap: 0.04 };
 const LOOK = { yaw: 90, pitch: 55, step: 0.25 }; // 둘러보기 한계(°)와 끌기 감도(°/px)
 // 장면 색 — 3D 그림 전용(도면 색은 display.css).
 const COLOR = { bg: 0xe9ecef, floor: 0xcfc9bf, wall: 0xe4e7eb, front: 0xd9dde2, ceil: 0xd8dbe0,
-  frame: 0x15181d, chair: 0x8fb3a0, viewer: 0x6f7782, hair: 0x3c3a39, table: 0xb9a58a, tableBase: 0x5a5f66 };
+  frame: 0x15181d, chair: 0x8fb3a0, viewer: 0x6f7782, hair: 0x3c3a39, table: 0xb9a58a, tableBase: 0x5a5f66, riser: 0xbfb8ac };
 // 이름표 색 — 도면의 읽힘 단계 색(신호등형, DEC-308)과 같다: ×4 청록(--bdm2) · ×5 노랑(--rd-y) · ×6 주황(--rd-o) · ×8 회색(--bdm4)
 const LABEL = { bdm2: '#00695C', bdm25: '#E9B800', bdm3: '#F07C1A', bdm4: '#8A9097' };
 // 어두운 바탕용 이름표 색 — display.css 의 어두운 화면 값과 같다
@@ -281,7 +281,7 @@ function viewerMeshes(viewers, v, ghost = false) {
     // 부위를 원점에서 만든 뒤, 사람마다 앉은 방향(face)으로 돌려 자리로 옮긴다 — face 0 은 화면 쪽(DEC-248)
     viewers.forEach((p, i) => {
       o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); place(o, ORIGIN); o.updateMatrix();
-      turn.makeRotationY(-(p.face || 0)).setPosition(M(p.x), 0, M(p.z)); mesh.setMatrixAt(i, turn.multiply(o.matrix));
+      turn.makeRotationY(-(p.face || 0)).setPosition(M(p.x), M(p.y || 0), M(p.z)); mesh.setMatrixAt(i, turn.multiply(o.matrix));
     });
     g.add(mesh);
   }
@@ -416,6 +416,11 @@ export function createSeatView(host) {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex }));
     face.position.set(0, sy, 0.052);
     world.add(frame, face);
+    // 단 — 계단식 객석 · 상황실(DEC-328). 뒤로 갈수록 높은 상자가 겹쳐 계단이 된다
+    for (const r of spec.risers || []) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(M(r.w), M(r.h), M(r.d)), new THREE.MeshLambertMaterial({ color: COLOR.riser }));
+      box.position.set(M(r.x), M(r.h) / 2, M(r.z)); world.add(box);
+    }
     // 의자 — 고른 자리의 의자는 빼고(그 자리에 앉아 있으므로), 좌판 + 등받이
     const chairs = spec.chairs.filter(c => !c.own);
     if (chairs.length) {
@@ -426,8 +431,8 @@ export function createSeatView(host) {
       chairs.forEach((c, i) => {
         const f = c.face || 0;                               // 앉은 방향 — 등받이는 그 반대쪽(DEC-248)
         o.rotation.set(0, -f, 0);
-        o.position.set(M(c.x), 0.45, M(c.z)); o.updateMatrix(); seatM.setMatrixAt(i, o.matrix);
-        o.position.set(M(c.x) - 0.21 * Math.sin(f), 0.68, M(c.z) + 0.21 * Math.cos(f)); o.updateMatrix(); backM.setMatrixAt(i, o.matrix);
+        o.position.set(M(c.x), M(c.y || 0) + 0.45, M(c.z)); o.updateMatrix(); seatM.setMatrixAt(i, o.matrix);
+        o.position.set(M(c.x) - 0.21 * Math.sin(f), M(c.y || 0) + 0.68, M(c.z) + 0.21 * Math.cos(f)); o.updateMatrix(); backM.setMatrixAt(i, o.matrix);
       });
       world.add(seatM, backM);
     }
@@ -436,9 +441,9 @@ export function createSeatView(host) {
       const mat = new THREE.MeshLambertMaterial({ color: COLOR.table }), yaw = Math.atan2(t.ux, t.uz);
       // 원형 테이블(LED 설계에서 가져온 배치, DEC-259)은 원판으로 그린다
       const top = new THREE.Mesh(t.round ? new THREE.CylinderGeometry(M(t.l) / 2, M(t.l) / 2, 0.04, 40) : new THREE.BoxGeometry(M(t.w), 0.04, M(t.l)), mat);
-      top.position.set(M(t.x), 0.72, M(t.z)); top.rotation.y = yaw;
+      top.position.set(M(t.x), M(t.y || 0) + 0.72, M(t.z)); top.rotation.y = yaw;
       const base = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.12, M(t.w) * 0.3), 0.7, Math.max(0.12, M(t.l) - 0.9)), new THREE.MeshLambertMaterial({ color: COLOR.tableBase }));
-      base.position.set(M(t.x), 0.35, M(t.z)); base.rotation.y = yaw;
+      base.position.set(M(t.x), M(t.y || 0) + 0.35, M(t.z)); base.rotation.y = yaw;
       world.add(top, base);
     }
     if (people !== 'hide' && spec.viewers?.length) {

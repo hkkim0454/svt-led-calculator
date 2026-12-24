@@ -4,7 +4,7 @@
 //   그대로 넣는다. 색은 여기서 정하지 않는다 — class 만 붙이고 값은 display.css 가 정한다.
 //   단위: 입력은 모두 mm, 도면의 숫자는 m(소수 둘째 자리).
 // ─────────────────────────────────────────────────────────────────────────────
-import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, MEETING_LIMIT, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=618';
+import { VIEW_RULES, viewRanges, planCellSize, planRows, seatInfo, bdmGuides, bdmBands, bdmTicks, bdmBandGrade, bdmDistance, nearEaseMm, MEETING_TABLE, MEETING_LIMIT, PT_SAMPLES, PT_RULE, ptToEh } from './display-calc.js?v=619';
 
 const DEG = 180 / Math.PI;
 const n = v => Math.round(v * 10) / 10;                       // 좌표는 소수 한 자리
@@ -39,6 +39,13 @@ export function seated(ex, eyeY, floorY, s, tone = '') {
   return `<g class="dvSitter${tone ? ` ${tone}` : ''}"><path class="dvChair" d="${chair}"/><path class="dvPerson" d="${body}"/>`
     + `<path class="dvArm" d="${arm}"/>`
     + `<ellipse class="dvHead" cx="${X(78)}" cy="${Y(E + 12)}" rx="${n(Math.max(3, 92 * s))}" ry="${n(Math.max(3.4, 108 * s))}"/></g>`;
+}
+
+/** 단(계단식 객석 · 상황실) — LED 설계에서 가져온 배치일 때만 있다(DEC-328) */
+const risersOf = p => (layoutOf(p) === LED_LAYOUT ? p.ledSeats.risers || [] : []);
+/** 그 자리의 바닥 높이(mm). x 를 주지 않으면 그 거리에서 가장 높은 단. 단이 없으면 0. */
+export function floorAt(p, d, x = null) {
+  return Math.max(0, ...risersOf(p).filter(r => Math.abs(d - r.z) <= r.d / 2 + 10 && (x == null || Math.abs(x - r.x) <= r.w / 2 + 10)).map(r => r.h));
 }
 
 /**
@@ -93,8 +100,10 @@ export function sideViewSvg(p = {}) {
   }
   o.push(rect(X(0), Y(ceiling), roomD * s, ceiling * s, 'dvRoom'));
   const lookUp = Math.max(0, Math.atan((top - eye) / near) * DEG);
-  for (const [d, cls] of [[far, 'dvSight far'], [near, 'dvSight']]) {
-    o.push(line(X(d), Y(eye), X(0) + 5, Y(top), cls), line(X(d), Y(eye), X(0) + 5, Y(bottom), cls));
+  const fFar = floorAt(p, far), fNear = floorAt(p, near);     // 뒷줄이 올라앉은 단의 높이
+  for (const r of risersOf(p)) o.push(rect(X(r.z - r.d / 2), Y(r.h), r.d * s, r.h * s, 'dvRiser'));
+  for (const [d, cls, f] of [[far, 'dvSight far', fFar], [near, 'dvSight', fNear]]) {
+    o.push(line(X(d), Y(eye + f), X(0) + 5, Y(top), cls), line(X(d), Y(eye + f), X(0) + 5, Y(bottom), cls));
   }
   // 한눈에 보는 거리(DEC-304) — 상단 보기와 같은 위치의 세로 점선
   const ease = nearEaseMm(screenH);
@@ -103,7 +112,7 @@ export function sideViewSvg(p = {}) {
     o.push(txt(X(ease) + 4, Y(ceiling) + 12, `한눈에 ×${VIEW_RULES.nearEaseLabel}`, 'dvEaseLbl', 'start'));
   }
   o.push(rect(X(0), Y(top), 5, screenH * s, 'dvScreen'));
-  o.push(seated(X(far), Y(eye), floorY, s, 'far'), seated(X(near), Y(eye), floorY, s));
+  o.push(seated(X(far), Y(eye + fFar), Y(fFar), s, 'far'), seated(X(near), Y(eye + fNear), Y(fNear), s));
   o.push(txt(X(near) - Math.max(16, (X(near) - X(0)) * 0.3), Y(eye) - 7, `${Math.round(lookUp)}°`, 'dvAngle'));
   // 화면 치수 — 기술 자료 01 요약 그림과 같은 표기: 바닥 → 화면 하단(하단 높이), 화면 하단 → 상단(화면 세로) (DEC-251)
   const dx = X(0) - 7, tx = dx - 4, yTop = Y(top), yBot = Y(bottom);
@@ -659,12 +668,15 @@ export function seatViewSpec(p = {}) {
   const b = Math.max(0, Number(bottom) || 0), e = Math.max(0, Number(eye) || 0);
   // 회의실은 의자가 촘촘하고 비스듬해서 '내 의자'를 반지름 0.3 m 로 잡는다(교육장은 지금까지의 범위 그대로)
   const mine = c => (layoutOf(p) === 'class' ? Math.abs(c.x - seat.x) < OWN_SEAT.x && Math.abs(c.z - seat.d) < OWN_SEAT.z : Math.hypot(c.x - seat.x, c.z - seat.d) < 300);
-  const chairs = lay.chairs.map(c => ({ x: c.x, z: c.z, ...(c.face ? { face: c.face } : {}), own: mine(c) }));
+  const chairs = lay.chairs.map(c => ({ x: c.x, z: c.z, ...(c.y ? { y: c.y } : {}), ...(c.face ? { face: c.face } : {}), own: mine(c) }));
+  const risers = risersOf(p), floor = floorAt(p, seat.d, seat.x), eyeY = e + floor;
+  // 단이 있으면 앞사람 머리 꼭대기가 내 눈과 화면 아래 끝을 잇는 선보다 높을 때만 가린다. 평평한 바닥은 지금까지의 규칙 그대로
+  const headIn = c => !risers.length || (c.y || 0) + e + VIEWER3D.headLift + VIEWER3D.headH / 2 > b + (eyeY - b) * c.z / seat.d;
   return {
-    seat, camera: { x: seat.x, y: e, z: seat.d }, target: { x: 0, y: b + screenH / 2, z: 0 },
+    seat, risers, floor, camera: { x: seat.x, y: eyeY, z: seat.d }, target: { x: 0, y: b + screenH / 2, z: 0 },
     room: { w: roomW, d: roomD, h: ceiling }, screen: { w: screenW, h: screenH, bottom: b },
     // block: 내 자리와 화면 사이에서 시선을 가리는 사람 — 3D 가 옅게 그린다(판정에는 쓰지 않는다, DEC-245)
-    chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e, ...(c.face ? { face: c.face } : {}), ...(blocksSight(seat, c) ? { block: true } : {}) })), viewerBody: VIEWER3D,
+    chairs, viewers: chairs.filter(c => !c.own).map(c => ({ x: c.x, z: c.z, eye: e, ...(c.y ? { y: c.y } : {}), ...(c.face ? { face: c.face } : {}), ...(blocksSight(seat, c) && headIn(c) ? { block: true } : {}) })), viewerBody: VIEWER3D,
     layout: layoutOf(p), tables: lay.tables,
     // 글자 견본 — h: 글자 높이(mm) · far: 그 크기가 읽히는 최대 거리(mm, BDM)
     samples: EH_SAMPLES.map(s => ({ ...s, h: screenH * s.eh / 100, far: bdmDistance(screenH, s.eh) })),
