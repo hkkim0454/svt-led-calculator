@@ -3,7 +3,7 @@
 import {
   FIBER_GRADES, WAVELENGTHS, LOSS_RULES, TYPICAL_ATT, GUIDE_EXAMPLE,
   gradeMode, defaultAttenuation, linkLoss, maxLength, measuredDiff, round2,
-} from './fiber-loss.js?v=618';
+} from './fiber-loss.js?v=619';
 
 const STATE_KEY = 'svtled_fiber_v1'; // 이 탭의 입력값(새로 고쳐도 남게)
 const $ = s => document.querySelector(s);

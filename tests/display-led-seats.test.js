@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ledSeatSnapshot, ledSeatLayout, LED_SEAT_TYPES } from '../src/display-led-seats.js';
-import { layoutRoom, normalizeOptions, autoDepthForType } from '../src/room-presets.js';
+import { layoutRoom, normalizeOptions, autoDepthForType, ROOM_TYPES } from '../src/room-presets.js';
 import { normalizeDesign } from '../src/room-design.js';
 import { seatKey, reconcileSeatEdit } from '../src/seat-edit.js';
-import { seatLayout, layoutOf, seatViewSpec, seatPreset, seatMove, planViewSvg, miniPlanSvg, SEAT_LAYOUTS, LED_LAYOUT } from '../src/display-views.js';
+import { seatLayout, layoutOf, seatViewSpec, seatPreset, seatMove, planViewSvg, miniPlanSvg, SEAT_LAYOUTS, LED_LAYOUT, sideViewSvg, floorAt } from '../src/display-views.js';
 
 const read = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
 const cfg = (roomType, roomOpts = {}, more = {}) => ({ spaceW: 8000, spaceH: 2900, spaceD: 0, baseHeight: 800, roomType, roomOpts, ...more });
@@ -69,9 +69,9 @@ test('⑤ LED 설계에서 지운 자리는 여기서도 빠진다. 배치가 �
   assert.equal(stale.chairs.length, full.chairs.length);                 // 지문이 다르면 지우지 않는다(LED 설계와 같은 규칙)
 });
 
-test('⑥ 가져올 수 없는 용도 — 강당 · 상황실 등은 null', () => {
-  assert.deepEqual(LED_SEAT_TYPES, ['meeting', 'classroom']);
-  for (const t of ['hall_s', 'control', 'ideation']) assert.equal(ledSeatSnapshot(cfg(t)), null, t);
+test('⑥ LED 설계의 공간 타입 전부를 가져온다(DEC-328). 모르는 용도 · 빈 값은 null', () => {
+  assert.deepEqual([...LED_SEAT_TYPES].sort(), ROOM_TYPES.map(t => t.id).sort());   // 공간 타입이 늘면 여기서 알린다
+  assert.equal(ledSeatSnapshot(cfg('nope')), null);
   assert.equal(ledSeatLayout(null), null); assert.equal(ledSeatLayout({}), null);
 });
 
@@ -112,4 +112,43 @@ test('⑨ 앱 연결 — 선택지 · 가져오기에서 좌석과 시청 범위
   assert.match(g3, /t\.round \? new THREE\.CylinderGeometry/);
   assert.doesNotMatch(mod, /document\.|localStorage|window\./);                             // DOM 없음
   assert.match(mod, /layoutRoom\(type, opts,/);                                             // 배치는 LED 설계의 함수 그대로
+});
+
+const SEATS = ['chair', 'seat', 'stool', 'lounge'];
+test('⑩ 강당 · 상황실 · 아이디에이션 — 좌석 수 · 위치 · 단 높이와 시청 범위가 LED 설계와 같다(DEC-328)', () => {
+  for (const [t, W] of [['hall_s', 14000], ['hall_m', 18000], ['hall_l', 26000], ['control', 12000], ['ideation', 10000]]) {
+    const want = base(t, {}, W).items.filter(i => SEATS.includes(i.type)), got = ledSeatLayout(cfg(t, {}, { spaceW: W }));
+    assert.ok(want.length > 0, t); assert.equal(got.chairs.length, want.length, t);
+    got.chairs.forEach((c, i) => {
+      assert.ok(Math.abs(c.x + W / 2 - want[i].x) < 1e-6 && c.z === want[i].z, t);
+      assert.equal(c.y || 0, want[i].y || 0, t);
+      assert.equal(floorAt({ layout: 'led', ledSeats: got }, c.z, c.x), c.y || 0, `${t}: 의자 높이 = 그 자리 단 높이`);
+    });
+    assert.equal(got.roomD, autoDepthForType(t, W)); assert.equal(got.type, t);
+    assert.equal(got.near, Math.min(...want.map(i => i.z))); assert.equal(got.far, Math.max(...want.map(i => i.z)));
+  }
+  const id = ledSeatLayout(cfg('ideation', {}, { spaceW: 10000 })), ct = ledSeatLayout(cfg('control', {}, { spaceW: 12000 }));
+  assert.equal(id.tables.filter(t => t.round).length, 2);       // 협업 테이블은 원판
+  assert.equal(ct.tables.length, 9);                             // 콘솔 8 + 뒤쪽 회의 테이블 1
+});
+
+test('⑪ 단 높이 — 측면 보기 · 3D 의 뒷줄이 올라앉고, 평평한 공간의 그림은 단이 없다(DEC-328)', () => {
+  const m = ledSeatLayout(cfg('hall_m', {}, { spaceW: 18000 })), p = P(m), spec = seatViewSpec(p);
+  assert.equal(spec.floor, 880); assert.equal(spec.camera.y, 1200 + 880);
+  assert.equal(spec.risers.length, m.risers.length);
+  assert.equal((sideViewSvg(p).match(/class="dvRiser"/g) || []).length, m.risers.length);
+  assert.ok(spec.viewers.some(v => v.y === 660));
+  const front = seatViewSpec({ ...p, pick: seatPreset(p, 'front') });
+  assert.equal(front.camera.y, 1200);                            // 맨 앞줄은 바닥 — 올려다보는 각도 판정은 그대로
+  const flat = P(ledSeatLayout(cfg('classroom')));
+  assert.equal(seatViewSpec(flat).camera.y, 1200); assert.doesNotMatch(sideViewSvg(flat), /dvRiser/);
+});
+
+test('⑫ 범례 — 접이식이고 처음에는 접혀 있다. 고른 자리 · BDM 표는 밖에 있다(DEC-328)', () => {
+  const html = read('display.html'), app = read('display-app.js');
+  const box = html.slice(html.indexOf('id="dcLegendBox"'), html.indexOf('</details>', html.indexOf('id="dcLegendBox"')));
+  assert.match(html, /<details class="dcAdv dcLegendBox" id="dcLegendBox">/);   // open 속성 없음
+  assert.match(box, /<summary><span>도면 범례<\/span>/); assert.equal((box.match(/<li>/g) || []).length, 15);
+  assert.doesNotMatch(box, /id="dcPick"|id="dcBdm"/);
+  assert.match(app, /localStorage\.setItem\(LEGEND_KEY, \$\('#dcLegendBox'\)\.open \? '1' : '0'\)/);
 });
