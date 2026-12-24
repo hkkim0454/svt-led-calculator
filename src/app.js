@@ -1,41 +1,41 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=617';
-import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=617';
-import { MODELS } from './models.js?v=617';
+import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=618';
+import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=618';
+import { MODELS } from './models.js?v=618';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=617';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=618';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=617';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=617';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=617';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=618';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=618';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=618';
 // LED 모델 · 픽셀 피치 추천(V2, PHASE 12-a 엔진 · 12-c 화면). 제안만 한다 — 선택 모델 · ② 칸 · 상태를 바꾸지 않는다.
-import { recommendModel, nearestViewerMm } from './model-recommend.js?v=617';
-import { modelRecommendationView, MODEL_REC_STATE } from './model-recommend-view.js?v=617';
+import { recommendModel, nearestViewerMm } from './model-recommend.js?v=618';
+import { modelRecommendationView, MODEL_REC_STATE } from './model-recommend-view.js?v=618';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=617';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=617';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=618';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=618';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=617';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=618';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize, designOptionDefaults, largeConfLayout,
-} from './room-presets.js?v=617';
-import { createViewerGL } from './render3d-gl.js?v=617';
+} from './room-presets.js?v=618';
+import { createViewerGL } from './render3d-gl.js?v=618';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=617';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=617';
-import { normalizeDesign, designsFor } from './room-design.js?v=617';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=617';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=617';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=617';
-import { ledImageFit } from './led-image.js?v=617';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=617';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=617';
-import { steppedValue } from './num-step.js?v=617';
-import { pickStep } from './step-pick.js?v=617';
-import { slideSvgMarkup } from './screen-slides.js?v=617';   // 03 화면 콘텐츠(DEC-311)
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=618';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=618';
+import { normalizeDesign, designsFor } from './room-design.js?v=618';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=618';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=618';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=618';
+import { ledImageFit } from './led-image.js?v=618';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=618';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=618';
+import { steppedValue } from './num-step.js?v=618';
+import { pickStep } from './step-pick.js?v=618';
+import { slideSvgMarkup } from './screen-slides.js?v=618';   // 03 화면 콘텐츠(DEC-311)
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -1555,18 +1555,38 @@ function syncPresetSel() {
 // 3D 뷰를 떠날 때 원래 자리로 되돌린다.
 let inspectorBuilt = false;
 
-function inspectorSection(title) {
+// 접이식 — 제목을 누르면 그 구역만 펼친다(DEC-327). 메뉴가 3D 그림보다 길어지면
+//   아래쪽 설정을 바꿀 때 그림이 화면 밖으로 나가므로 한 번에 하나만 연다.
+function inspectorSection(key, title) {
   const sec = document.createElement('div');
   sec.className = 'pv3dSec';
-  const h = document.createElement('span');
+  sec.dataset.sec = key;
+  const h = document.createElement('button');
+  h.type = 'button';
   h.className = 'pv3dSecTitle';
   h.textContent = title;
+  h.setAttribute('aria-expanded', 'false');
+  h.setAttribute('aria-controls', `pv3dSec-${key}`);
+  h.addEventListener('click', () => openInspectorSection(sec.classList.contains('open') ? null : key));
   sec.appendChild(h);
   const row = document.createElement('div');
   row.className = 'pv3dRow';
+  row.id = `pv3dSec-${key}`;
+  row.hidden = true;
   sec.appendChild(row);
   sec.body = row;
   return sec;
+}
+// key 구역만 펼치고 나머지는 접는다. null 이면 모두 접는다. 화면 상태라 저장하지 않는다.
+function openInspectorSection(key) {
+  const box = $('#pv3dInspector'); if (!box) return;
+  for (const sec of box.querySelectorAll('.pv3dSec')) {
+    const on = sec.dataset.sec === key;
+    sec.classList.toggle('open', on);
+    sec.querySelector('.pv3dSecTitle').setAttribute('aria-expanded', String(on));
+    sec.querySelector('.pv3dRow').hidden = !on;
+  }
+  box.scrollTop = 0;   // 메뉴 안쪽만 맨 위로 — 페이지 스크롤은 움직이지 않는다
 }
 
 // 공간 크기 W × H × D — 01 카드의 입력칸을 그대로 쓰되, 패널에서도 고칠 수 있게
@@ -1627,6 +1647,7 @@ function onSeatPick(item, { shift } = {}) {
   const next = shift ? new Set(seatSel) : new Set();
   if (seatSel.has(k) && (shift || seatSel.size === 1)) next.delete(k); else next.add(k);
   seatSel = next;
+  if (next.size) openInspectorSection('seats');   // 고른 의자를 지우는 버튼이 접혀 있지 않게
   syncSeatSelection();
 }
 function syncSeatSelection() {
@@ -1906,7 +1927,7 @@ function buildInspector() {
   const presetBar = $('#pv3dPresetBar'), tools = $('#pv3dTools');
 
   // [공간 설정] 공간 타입 + 공간 크기
-  const s1 = inspectorSection('공간 설정');
+  const s1 = inspectorSection('space', '공간 설정');
   const typeField = $('#roomType')?.closest('.pv3dField');
   if (typeField) s1.body.appendChild(typeField);     // 이동(복제 아님)
   const designField = $('#roomDesignField');
@@ -1916,13 +1937,13 @@ function buildInspector() {
   s1.body.appendChild(buildLedPosField());
 
   // [좌석 설정] 타입별 옵션(줄 수·줄당 좌석·통로 등) — renderRoomOptions가 채우는 그릇
-  const s2 = inspectorSection('좌석 설정');
+  const s2 = inspectorSection('seats', '좌석 설정');
   const opts = $('#roomOpts');
   if (opts) s2.body.appendChild(opts);
   s2.body.appendChild(buildSeatEditBar());
 
   // [설치 요소] 무대는 좌석 옵션 안에 있으므로 renderRoomOptions가 옮겨 준다.
-  const s3 = inspectorSection('설치 요소');
+  const s3 = inspectorSection('elements', '설치 요소');
   s3.id = 'pv3dElements';
   s3.body.appendChild(buildWallToggles());
   s3.body.appendChild(buildColumnEditor());
@@ -1934,7 +1955,7 @@ function buildInspector() {
   }
 
   // [시점] 화각 · 평면도 원근
-  const s4 = inspectorSection('표현 · 시점');
+  const s4 = inspectorSection('view', '표현 · 시점');
   s4.body.appendChild(buildViewOptionFields());
   syncEyeField();
 
@@ -1950,6 +1971,7 @@ function buildInspector() {
   box.appendChild(toggle);
 
   box.append(s1, s2, s3, s4);
+  openInspectorSection('space');
 
   // 시점 프리셋 — 캔버스 아래 가운데. 기존 선택칸(#cubeView)은 숨기고 값만 공유한다.
   if (presetBar) {
