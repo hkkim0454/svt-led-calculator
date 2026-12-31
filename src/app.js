@@ -1,41 +1,42 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=619';
-import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=619';
-import { MODELS } from './models.js?v=619';
+import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=620';
+import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=620';
+import { MODELS } from './models.js?v=620';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=619';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=620';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=619';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=619';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=619';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=620';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=620';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=620';
 // LED 모델 · 픽셀 피치 추천(V2, PHASE 12-a 엔진 · 12-c 화면). 제안만 한다 — 선택 모델 · ② 칸 · 상태를 바꾸지 않는다.
-import { recommendModel, nearestViewerMm } from './model-recommend.js?v=619';
-import { modelRecommendationView, MODEL_REC_STATE } from './model-recommend-view.js?v=619';
+import { recommendModel, nearestViewerMm } from './model-recommend.js?v=620';
+import { modelRecommendationView, MODEL_REC_STATE } from './model-recommend-view.js?v=620';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=619';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=619';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=620';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=620';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=619';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=620';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize, designOptionDefaults, largeConfLayout,
-} from './room-presets.js?v=619';
-import { createViewerGL } from './render3d-gl.js?v=619';
+} from './room-presets.js?v=620';
+import { createViewerGL } from './render3d-gl.js?v=620';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=619';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=619';
-import { normalizeDesign, designsFor } from './room-design.js?v=619';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=619';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=619';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=619';
-import { ledImageFit } from './led-image.js?v=619';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=619';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=619';
-import { steppedValue } from './num-step.js?v=619';
-import { pickStep } from './step-pick.js?v=619';
-import { slideSvgMarkup } from './screen-slides.js?v=619';   // 03 화면 콘텐츠(DEC-311)
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=620';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=620';
+import { normalizeDesign, designsFor } from './room-design.js?v=620';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=620';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=620';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=620';
+import { ledImageFit } from './led-image.js?v=620';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=620';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=620';
+import { steppedValue } from './num-step.js?v=620';
+import { pickStep } from './step-pick.js?v=620';
+import { readyMessage, designMessage, readQuoteMessage, buildQuoteDesign, buildQuoteQuantities, quoteProcessor, openedFromQuote, QUOTE_LOST, QUOTE_TIMEOUT_MS, QUOTE_NOTICE_MS } from './quote-link.js?v=620';   // 견적에 넣기(DEC-329)
+import { slideSvgMarkup } from './screen-slides.js?v=620';   // 03 화면 콘텐츠(DEC-311)
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -3367,7 +3368,12 @@ function renderPower() {
 }
 
 // 05 '내 장비 구성으로 검증': 사용자가 계획한 카드 수가 이 LED에 충분한지 확인.
-let vpBuildProcInit = false;
+let vpBuildProcInit = false, vpBuildPicked = false;   // picked: 사용자가 대상 프로세서를 직접 골랐다(DEC-329)
+// 05 '내 장비 구성'에 넣은 카드 · 포트 수. 비운 칸은 null.
+function vpBuildInput() {
+  const count = id => $('#' + id)?.value.trim() ? num($('#' + id).value) : null;
+  return { out4kCards: count('vpBuildOut4k'), in4kPorts: count('vpBuildIn4k'), in2kPorts: count('vpBuildIn2k') };
+}
 function renderBuild(req, ranked) {
   const sel = $('#vpBuildProc'), out = $('#vpBuildResult');
   if (!sel || !out) return;
@@ -3378,11 +3384,7 @@ function renderBuild(req, ranked) {
     vpBuildProcInit = true;
   }
   const proc = PROCESSORS.find(p => p.id === sel.value) ?? PROCESSORS[0];
-  const build = {
-    out4kCards: $('#vpBuildOut4k')?.value.trim() ? num($('#vpBuildOut4k').value) : null,
-    in4kPorts: $('#vpBuildIn4k')?.value.trim() ? num($('#vpBuildIn4k').value) : null,
-    in2kPorts: $('#vpBuildIn2k')?.value.trim() ? num($('#vpBuildIn2k').value) : null,
-  };
+  const build = vpBuildInput();
   if (build.out4kCards == null && build.in4kPorts == null && build.in2kPorts == null) {
     out.innerHTML = '<div class="hint">카드 수를 입력하면 이 구성이 충분한지 판정합니다.</div>';
     return;
@@ -3885,7 +3887,7 @@ document.addEventListener('click', e => {
 $('#vpOut4k')?.addEventListener('input', () => { vpOut4kEdited = $('#vpOut4k').value.trim() !== ''; renderProcessors(); });
 // 내 장비 구성 검증: 입력/선택 시 다시 판정.
 ['vpBuildOut4k', 'vpBuildIn4k', 'vpBuildIn2k'].forEach(id => $('#' + id)?.addEventListener('input', renderProcessors));
-$('#vpBuildProc')?.addEventListener('change', renderProcessors);
+$('#vpBuildProc')?.addEventListener('change', () => { vpBuildPicked = true; renderProcessors(); });
 // 포트 고정형 프로세서 이름 클릭/엔터 → 포트별 입출력 수량 팝업. Esc로 닫기.
 document.addEventListener('click', e => { const t = e.target.closest('[data-portproc]'); if (t) { if (t.closest('summary')) e.preventDefault(); openPortPopup(t.dataset.portproc); } });
 // 프로세서 카드 '이미지' 버튼 → 제품 앞/뒤 이미지 뷰어 팝업. (요약 줄 안에서 눌러도 접힘 토글은 막는다)
@@ -4760,10 +4762,65 @@ async function copyShareLink(link) {
     prompt('아래 링크를 복사(Ctrl+C)해 전달하세요:', link);
   }
 }
+// ── 견적에 넣기(DEC-329) — 견적 앱이 이 창을 열었을 때만 버튼이 보인다. 규칙은 quote-link.js 에 있다. ──
+const quoteLink = { origin: null, id: null, timer: 0, hide: 0 };
+function quoteStatus(text, bad = false) {
+  const el = $('#quoteStatus');
+  if (!el) return;
+  clearTimeout(quoteLink.hide);
+  el.textContent = text; el.classList.toggle('bad', bad);
+  // 받았다는 알림은 잠시 뒤 지운다. 문제를 알리는 글은 다시 누를 때까지 남긴다.
+  if (text && !bad) quoteLink.hide = setTimeout(() => { el.textContent = ''; }, QUOTE_NOTICE_MS);
+}
+function endQuoteSend(text, bad) {
+  clearTimeout(quoteLink.timer);
+  $('#btnQuoteSend').disabled = false;
+  quoteStatus(text, bad);
+}
+function sendToQuote() {
+  if ($('#btnQuoteSend').disabled) return;   // 두 번 눌러도 한 번만 보낸다
+  const model = models.find(x => x.id === selectedId) || null, o = opts(), c = gatherConfig();
+  const result = model && computeConfig(model, spaceWmm(), spaceHmm(), o);
+  const { design, error } = buildQuoteDesign({
+    model, signage: !!svCode, result,
+    config: { ...c, spareRate: o.spareRate, sboxSpare: o.sboxSpares },
+  });
+  if (error) { quoteStatus(error, true); return; }
+  if (!window.opener || window.opener.closed || !quoteLink.origin) { quoteStatus(QUOTE_LOST, true); return; }
+  const best = vpVisibleRanked(rankProcessors(PROCESSORS, vpCurrentReq(result))).find(x => x.label !== '부적합');   // 05 목록 맨 위(신호 흐름과 같은 규칙)
+  // 07 견적의 물량과 05 의 장비를 함께 보낸다. 가격표에서는 품목의 이름 · 규격 · 단위만 읽고 단가는 읽지 않는다.
+  const quantities = buildQuoteQuantities({
+    model, result, highWork: c.highWork, etcItems: PRICES?.etcItems, etcQty, other: !!PRICES && (c.etcCost > 0 || c.etcSell > 0),
+    processor: quoteProcessor({ proc: PROCESSORS.find(p => p.id === $('#vpBuildProc')?.value), picked: vpBuildPicked, build: vpBuildInput(), best: best?.proc }),
+  });
+  quoteLink.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  $('#btnQuoteSend').disabled = true;
+  quoteStatus('견적으로 보내는 중…');
+  quoteLink.timer = setTimeout(() => endQuoteSend(QUOTE_LOST, true), QUOTE_TIMEOUT_MS);
+  window.opener.postMessage(designMessage(quoteLink.id, design, quantities), quoteLink.origin);
+}
+function setupQuoteLink() {
+  if (!window.opener) return;   // 혼자 열었으면 아무것도 달라지지 않는다
+  window.addEventListener('message', event => {
+    const msg = readQuoteMessage(event, window.opener);
+    if (!msg) return;
+    if (msg.type === 'hello') {
+      quoteLink.origin = msg.origin;
+      $('#btnQuoteSend').hidden = false;
+      // 강조 버튼은 늘 하나만 둔다(DEC-229). 이 창에서는 '견적에 넣기'가 마무리 단계다.
+      $('#btnQuoteSend').classList.add('primary'); $('#btnConfigSave').classList.remove('primary');
+      return;
+    }
+    if (event.origin !== quoteLink.origin || msg.id !== quoteLink.id) return;
+    endQuoteSend(msg.ok ? '견적에서 구성을 받았습니다. 견적 창에서 확인하고 넣으세요.' : `견적에서 받지 못했습니다. ${msg.error}`, !msg.ok);
+  });
+  $('#btnQuoteSend')?.addEventListener('click', sendToQuote);
+  window.opener.postMessage(readyMessage(), '*');   // 구성 없이 열렸다는 사실만 알린다
+}
 // 페이지 진입 시 공유 링크를 처리: 공유 구성을 내 목록에 합치고 바로 불러온다.
 //   #s= (짧은 형식, 압축) 과 #share= (예전 형식) 를 모두 읽는다 — 이미 보낸 옛 링크도 계속 열린다.
 async function handleSharedLink() {
-  const hash = location.hash || '';
+  const hash = location.hash || '', fromQuote = openedFromQuote(hash, window.opener);
   const short = /[#&]s=([^&]+)/.exec(hash), old = /[#&]share=([^&]+)/.exec(hash);
   if (!short && !old) return;
   // 링크는 한 번만 처리하고 주소에서 지운다(새로고침 시 반복 방지).
@@ -4775,6 +4832,8 @@ async function handleSharedLink() {
   } catch { records = []; }
   if (short && !records.length && !canDeflate()) { alert('이 브라우저는 짧은 공유 링크를 열 수 없습니다. 최신 크롬·엣지·사파리·삼성 인터넷으로 열어 주세요.'); return; }
   if (!records.length) { alert('공유 링크를 읽지 못했습니다. 링크가 중간에 잘렸을 수 있어요. 다시 받아 열어보세요.'); return; }
+  // 견적 앱에서 연 구성은 화면에만 연다 — 견적에서 이어서 고치는 중이라 내 목록에 저장하지 않는다(DEC-329).
+  if (fromQuote) { applyConfig(records[0].data); setCurrentConfig(null); return; }
   const { list, added } = mergeRecords(readConfigs(), records);
   writeConfigs(list);
   applyConfig(records[0].data);       // 받은 구성을 바로 화면에 적용
@@ -5253,6 +5312,7 @@ window.addEventListener('afterprint', () => { document.body.classList.remove('pr
 
 if (!restoreLastSession()) renderAll();   // 직전 상태 복원(있으면 applyConfig가 렌더까지 수행), 없으면 기본 렌더.
 handleSharedLink();   // 공유 링크(#share=)로 들어온 경우 그 구성을 불러온다(자동복원보다 우선).
+setupQuoteLink();     // 견적 앱이 연 창이면 '견적에 넣기'를 켠다(DEC-329).
 
 // ── 10 사이니지 배치 (삼성 LCD 사이니지: 단독형 / 비디오월) ──────────────────────
 //   signage-data.js를 읽어 공간(가로·세로)에 실제 크기로 배치해 보여준다(표시 전용).
