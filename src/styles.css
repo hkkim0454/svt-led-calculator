@@ -1441,17 +1441,31 @@ body.printing #cv3d{height:420px}
 .pdChip{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);background:var(--accent-tint);color:var(--accent);margin-right:6px}
 .pdChip.mute{background:var(--field-fill);color:var(--muted)}
 .pdChip.mute:empty{display:none}
-.pdTabs{display:flex;gap:2px;padding:8px 22px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.pdTabs{flex:none;display:flex;gap:2px;padding:8px 22px 0;border-bottom:1px solid var(--line);overflow-x:auto}
 .pdTab{border:0;border-radius:0;background:none;box-shadow:none;font:700 13px var(--sans);padding:8px 13px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .pdTab.on{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
 .pdBody{padding:18px 22px;overflow:auto;flex:1;min-height:0}
-.pdGrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px}
+.pdGrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px}
 .pdGrid>*{min-width:0}
-.pdVisual{border-radius:16px;background:var(--field-fill);display:grid;place-items:center;aspect-ratio:4/3;overflow:hidden}
-.pdVisual img{width:100%;height:100%;object-fit:contain}
-.pdSketch{width:100%;height:auto}
-.pdDim{font:600 12px var(--sans);fill:var(--muted)}
-.pdKpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pdVisual{border-radius:16px;background:var(--field-fill);align-self:start;padding:12px 10px;container-type:inline-size}
+/* LED 캐비닛 치수 그림(DEC-331) — 칸이 넓으면 확대 원을 오른쪽에, 좁으면 아래에 둔 그림을 보인다 */
+.cabFig{display:block;width:100%;height:auto;max-width:600px;margin:0 auto;font-family:var(--sans)}
+.cabFig.wide{display:none}
+@container (min-width:440px){.cabFig.wide{display:block}.cabFig.narrow{display:none}}
+.cabFig text{fill:var(--ink)}
+.cabFig .cfT{font-size:15px;font-weight:700}
+.cabFig .cfS{font-size:13px;fill:var(--muted)}
+.cabFig .cfOn{font-size:14px;fill:#fff}
+.cabFig .cfKey{fill:var(--accent)}
+.cabFig .cfCab{stroke:var(--accent);stroke-width:1.5}
+.cabFig .cfDim{stroke:var(--ink);stroke-width:1.3}
+.cabFig .cfDiag{stroke:#fff;stroke-width:1.4}
+.cabFig .cfLead{stroke:var(--accent);stroke-width:1;stroke-dasharray:3 3}
+.cabFig .cfZoom{fill:#0b1526}
+.cabFig .cfDots{fill:#8fc0ff}
+.cabFig .cfRing{fill:none;stroke:var(--accent);stroke-width:2}
+.cabFigNone{margin:0;text-align:center;color:var(--muted);font-size:13px}
+.pdKpi{display:grid;grid-template-columns:1fr 1.05fr 1.4fr .8fr;gap:8px}
 .pdKpi div{background:var(--field-fill);border-radius:14px;padding:10px 12px;min-width:0}
 .pdKpi small{display:block;font-size:12px;color:var(--muted)}
 .pdKpi b{display:block;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1466,7 +1480,7 @@ body.printing #cv3d{height:420px}
 .pdGallery img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block}
 .pdGallery figcaption{font-size:12px;color:var(--muted);padding:6px 10px}
 .pdEmpty{display:grid;place-items:center;gap:6px;text-align:center;color:var(--muted);font-size:13px;padding:10px 0}
-.pdEmpty .pdSketch{max-width:360px}
+.pdEmpty .pdVisual{width:min(560px,100%);box-sizing:border-box}
 .pdViewer{display:flex;flex-direction:column;gap:10px;height:100%}
 .pdDocTabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pdDocTabs .on{background:var(--accent-tint);color:var(--accent)}
@@ -1483,7 +1497,6 @@ body.printing #cv3d{height:420px}
 .pdBtn.off{opacity:.42;pointer-events:none;cursor:default}
 @media (max-width:760px){
   .pdGrid{grid-template-columns:minmax(0,1fr)}
-  .pdVisual{aspect-ratio:16/9}
   .pdBody{padding:14px 16px}.pdHead{padding:16px 16px 10px}.pdTabs{padding:6px 16px 0}.pdFoot{padding:10px 16px 14px}
   .pdKpi{grid-template-columns:repeat(2,1fr)}
   .pdHead h3{font-size:19px}
