@@ -8,15 +8,15 @@
 import {
   WATT_TO_BTU, DEFAULTS, SPARE_RATES, FRAME_CLEARANCE, POWER_DERATE, POWER_CHAIN_AMPS,
   GBIC_REGION_W, GBIC_REGION_H, IG_FHD_W, IG_FHD_H, computeConfig, powerConfig,
-} from './engine.js?v=620';
-import { MODELS } from './models.js?v=620';
-import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=620';
-import { AUDITORIUM_LED_MIN } from './room-presets.js?v=620';
-import { LED_REQUEST_DEFAULT } from './led-request.js?v=620';
-import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=620';
-import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=620';
-import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=620';
-import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=620';
+} from './engine.js?v=621';
+import { MODELS } from './models.js?v=621';
+import { RECOMMEND_PARAMS, RECOMMEND_SIDE_MARGIN, RECOMMEND_TOP_CLEAR, READABILITY_LIMIT } from './led-recommend.js?v=621';
+import { AUDITORIUM_LED_MIN } from './room-presets.js?v=621';
+import { LED_REQUEST_DEFAULT } from './led-request.js?v=621';
+import { NEAR_VIEW_K, PREMIUM_NEAR_VIEW_K, FIT_FLOOR, FIT_LOSS_WARN } from './model-recommend.js?v=621';
+import { VIEW_RULES as DC_RULES, BDM_GUIDES, diagonalInches, widthBasisMm } from './display-calc.js?v=621';
+import { VIEW_RULES as SEAT_RULES, SEATED_EYE_MM } from './viewangle.js?v=621';
+import { FIGURES, basisFrom, basisSources, ARCMIN_K, BDM_K, EXTRON_VW, MIN_H_EXAMPLE, FOV_STD, arcMinOf, ratioAt } from './theory-figures.js?v=621';
 
 /** 시리즈 코드 → 화면에 쓰는 제품군 이름. */
 export const SERIES_LABELS = Object.freeze({ IF: 'IFR', IFM: 'IFR-M', IE: 'IEA', MM: 'MMF', MP: 'MPF' });
@@ -199,7 +199,7 @@ export function theoryValues() {
       ['최대 소비전력', `${n0(ref.maxW)} W`, `${n0(cfg.maxW)} W`],
       ['평균 소비전력', `${n0(ref.typW)} W`, `${n0(cfg.typW)} W`],
       ['최대 발열', `${n0(ref.btu)} BTU/h`, `${n0(cfg.heatMaxBTU)} BTU/h`],
-      ['S-Box', `${ref.sbox}대`, `${cfg.sbox}대`],
+      ['SBOX', `${ref.sbox}대`, `${cfg.sbox}대`],
     ],
   };
 

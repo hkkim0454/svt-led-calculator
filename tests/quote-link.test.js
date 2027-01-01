@@ -106,7 +106,7 @@ const PRICES = {
     { id: 'rateB', name: '가상 비율 B', pct: 99.92, of: 'etc' },
   ],
 };
-const labelOf = l => l.role === 'panel' ? `LED 패널 · ${l.name}` : l.role === 'sbox' ? `S-BOX · ${l.part}` : ['frame', 'deco', 'jig'].includes(l.role) ? `${l.name} · ${l.part}`
+const labelOf = l => l.role === 'panel' ? `LED 패널 · ${l.name}` : l.role === 'sbox' ? `SBOX · ${l.part}` : ['frame', 'deco', 'jig'].includes(l.role) ? `${l.name} · ${l.part}`
   : l.role === 'install' ? l.name + (l.spec ? ` · ${l.spec}` : '') : l.name + (l.spec ? ` (${l.spec})` : '');
 
 test('⑥ 보내는 물량은 07 견적 표의 줄과 품목 · 수량 · 단위가 모두 같다', () => {
@@ -124,7 +124,7 @@ test('⑥ 보내는 물량은 07 견적 표의 줄과 품목 · 수량 · 단위
   assert.ok(compared > 1000);
 });
 
-test('⑦ 가격표가 없어도 캐비닛 · S-Box · Gbic · 설치 면적 · 키트는 빠지지 않는다', () => {
+test('⑦ 가격표가 없어도 캐비닛 · SBOX · Gbic · 설치 면적 · 키트는 빠지지 않는다', () => {
   const model = MODELS.find(m => m.id === 'MM012FS') ?? MODELS.find(m => m.series === 'MM');
   const result = computeConfig(model, 0, 0, { mode: 'manual', cols: 4, rows: 4 });
   const sent = buildQuoteQuantities({ model, result });

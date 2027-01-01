@@ -21,10 +21,10 @@ export function signalFlowModel({ r, modelName, integrated = false, req, top = n
   const out4k = req?.required4kOutputs ?? null;
 
   let sbox;
-  if (integrated) sbox = { title: '통합 컨트롤러', sub: '별도 S-Box 없음', tone: '' };
-  else if (r.sbox == null) sbox = { title: 'S-Box —', sub: '입력 용량 데이터 없음', tone: 'warn' };
+  if (integrated) sbox = { title: '통합 컨트롤러', sub: '별도 SBOX 없음', tone: '' };
+  else if (r.sbox == null) sbox = { title: 'SBOX —', sub: '입력 용량 데이터 없음', tone: 'warn' };
   else sbox = {
-    title: `S-Box ×${n(r.sbox)}`,
+    title: `SBOX ×${n(r.sbox)}`,
     sub: [r.controller, r.sbox > 0 ? `예비 ${n(r.sboxSpares ?? 0)}대` : null, r.redundancy ? '이중화' : null].filter(Boolean).join(' · '),
     tone: 'key',
   };

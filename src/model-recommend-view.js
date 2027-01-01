@@ -18,7 +18,7 @@ export const MODEL_REC_STATE = Object.freeze({
 export const REASON_TEXT = Object.freeze({
   NEAR_VIEW_SAFE: '가까운 시청 거리 기준 충족',
   PREMIUM_NEAR_VIEW: '보수적 근거리 기준도 충족',
-  LOW_SYSTEM_COMPLEXITY: '시스템 구성이 단순함(S-Box · 캐비닛 수 적음)',
+  LOW_SYSTEM_COMPLEXITY: '시스템 구성이 단순함(SBOX · 캐비닛 수 적음)',
   BEST_FIT: '요청 크기에 가장 잘 맞음',
 });
 

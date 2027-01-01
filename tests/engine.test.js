@@ -23,9 +23,9 @@ test('MP012F 7x6 reproduces Samsung reference figures', () => {
 });
 
 // ── IG(신호 입력 그룹)·데이터 흐름 레이아웃 ──────────────────────────────────
-// MP012F 6×3.4m(7×6=42캐비닛, 4480×2160): S-Box 2대 → 4K영역 2개(가로 분할).
+// MP012F 6×3.4m(7×6=42캐비닛, 4480×2160): SBOX 2대 → 4K영역 2개(가로 분할).
 //   영역0 = 좌측 3840px = 캐비닛 6열(0~5)×6행 = 36대, 영역1 = 우측 640px = 1열(6)×6행 = 6대.
-test('igLayout: MP012F 4480x2160 -> 2 S-Box regions matching Samsung sbox count', () => {
+test('igLayout: MP012F 4480x2160 -> 2 SBOX regions matching Samsung sbox count', () => {
   const ig = igLayout(MP012F, 4480, 2160, 7, 6);
   assert.equal(ig.integrated, false);
   assert.equal(ig.boxes, 2);                 // sboxCount base(이중화 제외)와 일치
@@ -55,7 +55,7 @@ test('igLayout: integrated controller -> boxes 0', () => {
   assert.equal(ig.integrated, true);
   assert.equal(ig.boxes, 0);
 });
-// CS4B GBIC 신호 영역: 1920×2160 단위(≠ S-Box 3840×2160). MM015F(cab 384×216) 10×10=3840×2160.
+// CS4B GBIC 신호 영역: 1920×2160 단위(≠ SBOX 3840×2160). MM015F(cab 384×216) 10×10=3840×2160.
 const MM015F = MODELS.find(m => m.id === 'MM015F');
 test('gbicLayout: MM015F 10x10 (3840x2160) -> 2 GBIC regions (1920px 폭 단위)', () => {
   const g = gbicLayout(MM015F, 3840, 2160, 10, 10);
@@ -64,7 +64,7 @@ test('gbicLayout: MM015F 10x10 (3840x2160) -> 2 GBIC regions (1920px 폭 단위)
   assert.equal(g.regions.length, 2);
   assert.equal(g.regions[0].colStart, 0); assert.equal(g.regions[0].colEnd, 4);   // 1~5열
   assert.equal(g.regions[1].colStart, 5); assert.equal(g.regions[1].colEnd, 9);   // 6~10열
-  // 같은 벽을 S-Box(4K)로 나누면 1개뿐 — GBIC(1920)로는 2개여야 함.
+  // 같은 벽을 SBOX(4K)로 나누면 1개뿐 — GBIC(1920)로는 2개여야 함.
   assert.equal(igLayout(MM015F, 3840, 2160, 10, 10).boxes, 1);
   assert.equal(g.regions.length, gbicSets(3840, 2160));   // GBIC SET 수와 영역 수 일치(이중화 전)
 });
@@ -271,27 +271,27 @@ test('spare rate is series-specific (IFR/IEA/MMF 5%, MPF 7%)', () => {
   assert.equal(computeConfig(IF015R, 0, 0, { mode: 'manual', cols: 10, rows: 10, spareRate: 0.03 }).spares, 3);
 });
 
-// S-Box rule (region tiling) verified against Samsung: MP012F 42 cabinets (4480x2160) -> 2 units.
-test('MP012F 42 cabinets need 2 S-Box (Samsung reference)', () => {
+// SBOX rule (region tiling) verified against Samsung: MP012F 42 cabinets (4480x2160) -> 2 units.
+test('MP012F 42 cabinets need 2 SBOX (Samsung reference)', () => {
   const r = computeConfig(MP012F, 6000, 3400, { mode: 'manual', cols: 7, rows: 6 });
   assert.equal(r.sbox, 2);
   // ceil(4480/3840) * ceil(2160/2160) = 2 * 1 = 2
   assert.equal(sboxCount(MP012F, 4480, 2160), 2);
 });
 
-test('S-Box tiles by width and height (region-based)', () => {
+test('SBOX tiles by width and height (region-based)', () => {
   // 5760 wide x 2160 tall, cap 3840x2160 -> ceil(5760/3840)=2 across, 1 tall = 2 boxes.
   assert.equal(sboxCount(MP012F, 5760, 2160), 2);
   // 3840 wide x 4320 tall -> 1 across, ceil(4320/2160)=2 tall = 2 boxes.
   assert.equal(sboxCount(MP012F, 3840, 4320), 2);
 });
 
-test('S-Box redundancy doubles the controller count', () => {
+test('SBOX redundancy doubles the controller count', () => {
   const r = computeConfig(MP012F, 6000, 3400, { mode: 'manual', cols: 7, rows: 6, redundancy: true });
   assert.equal(r.sbox, 4);
 });
 
-test('S-Box is null when controller capacity is unknown (no fake numbers)', () => {
+test('SBOX is null when controller capacity is unknown (no fake numbers)', () => {
   const noCap = { maxInputW: null, maxInputH: null };
   assert.equal(sboxCount(noCap, 3840, 2160), null);
 });
@@ -334,14 +334,14 @@ test('GBIC: gbicSets = 1 SET per 1920x2160 region, doubled by redundancy', () =>
 });
 
 test('GBIC는 CS4B 계열 컨트롤러에서만 산출 (MMF·MPF 모두 CS4BPGS 기본 -> 자동)', () => {
-  // MPF 기본 컨트롤러 = SBB-CS4BPGS (삼성 검증 S-Box·이사 지침) -> GBIC 자동 산출(4480x2160 -> 3 SET).
+  // MPF 기본 컨트롤러 = SBB-CS4BPGS (삼성 검증 SBOX·이사 지침) -> GBIC 자동 산출(4480x2160 -> 3 SET).
   const mp = computeConfig(MP012F, 6000, 3400, { mode: 'manual', cols: 7, rows: 6 });
   assert.equal(mp.controller, 'SBB-CS4BPGS');
   assert.equal(mp.gbic, 3);
   // CS4B(광전송) 옵션은 이미 CS4B라 GBIC 수량 동일(옵션과 무관하게 산출).
   const mpOn = computeConfig(MP012F, 6000, 3400, { mode: 'manual', cols: 7, rows: 6, cs4b: true });
   assert.equal(mpOn.gbic, 3);
-  assert.equal(mpOn.sbox, mp.sbox); // S-Box 수량은 CS4B 옵션과 무관.
+  assert.equal(mpOn.sbox, mp.sbox); // SBOX 수량은 CS4B 옵션과 무관.
   // MMF는 기본 컨트롤러가 CS4BPGS -> GBIC 자동 산출 (10x10 = 3840x2160 -> 2 SET).
   const MM015F = MODELS.find(m => m.id === 'MM015F');
   const mm = computeConfig(MM015F, 6000, 3400, { mode: 'fill' });
@@ -405,7 +405,7 @@ test('MMF P0.9375 (사양서 기준) / P1.25 (configurator export)', () => {
   assert.deepEqual({ w: MM009F.weight, max: MM009F.maxPower, typ: MM009F.typicalPower }, { w: 5.1, max: 85.8, typ: 55 });
   assert.equal(MM009F.dataStatus, 'derived', 'configurator와 다른 값이므로 검증(verified) 표시를 달지 않는다');
 
-  // MM009F 12x6: 367.2 kg(export 동일), 최대 85.8×72 = 6177.6 W, 평균 55×72 = 3960 W, 2 S-Box (7680x2160).
+  // MM009F 12x6: 367.2 kg(export 동일), 최대 85.8×72 = 6177.6 W, 평균 55×72 = 3960 W, 2 SBOX (7680x2160).
   //   (configurator export는 6811.2 W / 2664 W — DEC-152로 사양서 값을 채택)
   const a = computeConfig(MM009F, 7200, 2025, { mode: 'manual', cols: 12, rows: 6 });
   assert.ok(Math.abs(a.weightKg - 367.2) < 0.1, `weight=${a.weightKg}`);
@@ -414,7 +414,7 @@ test('MMF P0.9375 (사양서 기준) / P1.25 (configurator export)', () => {
   assert.equal(a.sbox, 2);
   assert.equal(a.brightnessMax, 600);
 
-  // 8x8 = 3840x2160 → S-Box 1 (옛 MM012F export 와 같은 해상도). 무게 · 전력은 MM012F-S 자체 값.
+  // 8x8 = 3840x2160 → SBOX 1 (옛 MM012F export 와 같은 해상도). 무게 · 전력은 MM012F-S 자체 값.
   const b = computeConfig(MM012F, 4800, 2700, { mode: 'manual', cols: 8, rows: 8 });
   assert.equal(b.resW, 3840); assert.equal(b.resH, 2160);
   assert.equal(b.sbox, 1);
@@ -437,7 +437,7 @@ test('computeQuote: 품목별 원가/견적/마진 (가짜 단가)', () => {
   assert.equal(panel.qty, 46, `panel qty=${panel.qty}`);      // 예비 포함
   assert.equal(panel.cost, 46000);
   assert.equal(panel.sell, 69000);
-  const sbox = q.lines.find(l => l.label.includes('S-BOX'));
+  const sbox = q.lines.find(l => l.label.includes('SBOX'));
   assert.equal(sbox.qty, 2);
   assert.equal(sbox.cost, 400);
   const gbic = q.lines.find(l => l.label.includes('Gbic'));
@@ -484,7 +484,7 @@ test('computeQuote: MM015F-S 는 가격표에 MM015F 단가만 있어도 그 단
   assert.equal(panel(onlyOld).unitSell, 150);
   assert.equal(panel(onlyOld).cost, r.totalWithSpares * 100);
   assert.equal(panel(onlyOld).note, '예비 포함 · MM015F 단가 적용');
-  assert.equal(onlyOld.incomplete, false, '패널과 S-BOX 단가가 모두 채워졌으므로 미설정 경고가 없어야 한다');
+  assert.equal(onlyOld.incomplete, false, '패널과 SBOX 단가가 모두 채워졌으므로 미설정 경고가 없어야 한다');
 
   // ② 둘 다 있다 → MM015F-S 자기 단가가 우선이고 비고는 평소와 같다.
   const both = computeQuote(MM015FS, r, { panels: { MM015F: { cost: 100, sell: 150 }, MM015FS: { cost: 90, sell: 140 } } });
@@ -553,13 +553,13 @@ test('예비 SBOX: 기본 1대, 직접 지정, 견적 수량 반영', () => {
   assert.equal(base.sbox, 2);
   assert.equal(base.sboxSpares, 1);
   assert.equal(base.sboxWithSpares, 3);
-  const s = computeQuote(MP012F, base, P).lines.find(l => l.label.includes('S-BOX'));
+  const s = computeQuote(MP012F, base, P).lines.find(l => l.label.includes('SBOX'));
   assert.equal(s.qty, 3);
   assert.equal(s.cost, 600);         // 3 × 200
   // 예비 3대 지정 → 2+3=5
   const r3 = computeConfig(MP012F, 6000, 3400, { mode: 'manual', cols: 7, rows: 6, sboxSpares: 3 });
   assert.equal(r3.sboxWithSpares, 5);
-  assert.equal(computeQuote(MP012F, r3, P).lines.find(l => l.label.includes('S-BOX')).qty, 5);
+  assert.equal(computeQuote(MP012F, r3, P).lines.find(l => l.label.includes('SBOX')).qty, 5);
   // 예비 0 → 2
   const r0 = computeConfig(MP012F, 6000, 3400, { mode: 'manual', cols: 7, rows: 6, sboxSpares: 0 });
   assert.equal(r0.sboxWithSpares, 2);
