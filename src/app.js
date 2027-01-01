@@ -1,42 +1,43 @@
 // app.js — UI controller. Pure calculation lives in engine.js; data in models.js.
-import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=621';
-import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=621';
-import { MODELS } from './models.js?v=621';
+import { computeConfig, computeQuote, etcItemAutoQty, etcItemApplies, cabinetResolution, DEFAULTS, spareRateForSeries, frameClearanceMm, ledPlacement, arrayRequirement, clearanceLoss, WATT_TO_BTU, SPARE_TIERS } from './engine.js?v=622';
+import { nearLimitMm, nearSizeMm, VIEW_RULES } from './display-calc.js?v=622';
+import { MODELS } from './models.js?v=622';
+import { cabinetFigure } from './cabinet-figure.js?v=622';
 import { PROCESSORS } from './processor-data.js?v=276';
 import { processorRequirements, inputsCapacity, outputCapacity, outputCapacity2k } from './processor-limits.js?v=276';
 import { rankProcessors, validateBuild } from './processor-validator.js?v=276';
-import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=621';
+import { CONFIG_DEFAULTS, normalizeConfig, makeRecord, normalizeRecords, exportBundle, parseImport, mergeRecords, slimShareRecord, unslimShareRecord } from './config.js?v=622';
 // ② LED 크기의 자동/직접 상태 규칙(PHASE 11-a). 순수 함수만 있다.
-import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=621';
-import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=621';
-import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=621';
+import { autoLedRequest, restoreLedSizeMode, ledFitProblem } from './led-request.js?v=622';
+import { ledBdmVerdict, ledBdmLine } from './led-bdm.js?v=622';
+import { recommendLedSize, farthestViewerMm, viewerRangeMm, recommendationUiState } from './led-recommend.js?v=622';
 // LED 모델 · 픽셀 피치 추천(V2, PHASE 12-a 엔진 · 12-c 화면). 제안만 한다 — 선택 모델 · ② 칸 · 상태를 바꾸지 않는다.
-import { recommendModel, nearestViewerMm } from './model-recommend.js?v=621';
-import { modelRecommendationView, MODEL_REC_STATE } from './model-recommend-view.js?v=621';
+import { recommendModel, nearestViewerMm } from './model-recommend.js?v=622';
+import { modelRecommendationView, MODEL_REC_STATE } from './model-recommend-view.js?v=622';
 import { listShared, uploadShared, deleteShared, listCases, addCases, deleteCase, updateCase } from './share-remote.js?v=276';
 import { parseCasesText, normalizeDate } from './cases.js?v=276';
 import { SIGNAGE_MODELS } from './signage-data.js?v=276';
-import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=621';
-import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=621';
+import { docsFor, docViewUrl, ledSpecRows, DATA_STATUS_TEXT, isLockedDoc, DOC_LIBRARY, SIGNAGE_DOCS, DOC_KIND_LABEL } from './product-docs.js?v=622';
+import { unlockBytes, WrongPasswordError } from './doc-lock.js?v=622';
 // 3D(아이소메트릭) 미리보기 — 좌표·가구 배치·그리기. 계산(배열·스펙)은 engine.js 그대로 쓴다.
-import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=621';
+import { CUBE_VIEWS, DEFAULT_CUBE_VIEW, cubeView } from './scene3d.js?v=622';
 import { ROOM_TYPES, DEFAULT_ROOM_TYPE, roomType, defaultOptions, normalizeOptions, autoDepthForType, layoutRoom, personSpot, optionsForDesign, auditoriumLedSize, designOptionDefaults, largeConfLayout,
-} from './room-presets.js?v=621';
-import { createViewerGL } from './render3d-gl.js?v=621';
+} from './room-presets.js?v=622';
+import { createViewerGL } from './render3d-gl.js?v=622';
 import { buildGLModel, CAMERA_PRESETS, cameraPreset, defaultWalls, featureWallSide,
-  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=621';
-import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=621';
-import { normalizeDesign, designsFor } from './room-design.js?v=621';
-import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=621';
-import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=621';
-import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=621';
-import { ledImageFit } from './led-image.js?v=621';
-import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=621';
-import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=621';
-import { steppedValue } from './num-step.js?v=621';
-import { pickStep } from './step-pick.js?v=621';
-import { readyMessage, designMessage, readQuoteMessage, buildQuoteDesign, buildQuoteQuantities, quoteProcessor, openedFromQuote, QUOTE_LOST, QUOTE_TIMEOUT_MS, QUOTE_NOTICE_MS } from './quote-link.js?v=621';   // 견적에 넣기(DEC-329)
-import { slideSvgMarkup } from './screen-slides.js?v=621';   // 03 화면 콘텐츠(DEC-311)
+  COLUMN_DEFAULT, MAX_COLUMNS, columnLedConflicts } from './gl-model.js?v=622';
+import { annotateSeatViews, GRADE_LABELS } from './viewangle.js?v=622';
+import { normalizeDesign, designsFor } from './room-design.js?v=622';
+import { FOV_RANGE, clampFov, EYE3D, clampEyeMm } from './gl-model.js?v=622';
+import { seatKey, isSeatItem, removeSeats, reconcileSeatEdit, removedSeatCount } from './seat-edit.js?v=622';
+import { sideMonitorLayout, normalizeInches, frontMonitorBoxes } from './monitors.js?v=622';
+import { ledImageFit } from './led-image.js?v=622';
+import { RENDER_MODES, DEFAULT_RENDER_MODE } from './render-mode.js?v=622';
+import { signalFlowModel, signalFlowHtml } from './signal-flow.js?v=622';
+import { steppedValue } from './num-step.js?v=622';
+import { pickStep } from './step-pick.js?v=622';
+import { readyMessage, designMessage, readQuoteMessage, buildQuoteDesign, buildQuoteQuantities, quoteProcessor, openedFromQuote, QUOTE_LOST, QUOTE_TIMEOUT_MS, QUOTE_NOTICE_MS } from './quote-link.js?v=622';   // 견적에 넣기(DEC-329)
+import { slideSvgMarkup } from './screen-slides.js?v=622';   // 03 화면 콘텐츠(DEC-311)
 
 // 가격표 출처(우선순위): ① 이 브라우저 저장값(localStorage, '가격표 불러오기'로 저장) →
 //   ② prices.local.js(사내 로컬 실행 시). 가격은 저장소·공개웹에 없으며, 브라우저에만 저장된다.
@@ -251,16 +252,6 @@ function opts() {
 //   '지금 구성에서'는 engine.computeConfig 를 지금 입력으로 그대로 부른 값이다(새 공식 없음).
 //   index.html 마크업을 건드리지 않게 동적으로 만든다(포트·이미지 팝업과 같은 방식).
 const PD_TABS = [['spec', '스펙'], ['image', '이미지'], ['docs', '카탈로그 · 자료'], ['source', '출처']];
-function cabinetSketch(m) {
-  // 사진이 없을 때 — 캐비닛 가로·세로 비율대로 그린 그림(치수만 쓴다, 모양을 지어내지 않는다).
-  const W = Number(m.cabW) || 16, H = Number(m.cabH) || 9, k = Math.min(240 / W, 150 / H);
-  const w = W * k, h = H * k, x = (320 - w) / 2, y = (200 - h) / 2;
-  return `<svg viewBox="0 0 320 220" class="pdSketch" role="img" aria-label="캐비닛 비율 그림">
-    <rect x="${x + 10}" y="${y + 8}" width="${w}" height="${h}" rx="3" fill="#9aa5b6"/>
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#pdG)"/>
-    <defs><linearGradient id="pdG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#14254a"/><stop offset=".6" stop-color="#1f4c9c"/><stop offset="1" stop-color="#3e83e6"/></linearGradient></defs>
-    <text x="${x + w / 2}" y="${y + h + 30}" text-anchor="middle" class="pdDim">${fmt(m.cabW, 1)} × ${fmt(m.cabH, 1)} mm</text></svg>`;
-}
 function pdDocList(d) {
   const docs = [['catalog', '제품가이드', d.catalog], ['datasheet', '데이터시트', d.datasheet], ['proposal', '제안서', d.proposal]]
     .filter(x => x[2]).map(([k, t, doc]) => [k, isLockedDoc(doc) ? `${t} 🔒` : t, doc]);
@@ -344,13 +335,13 @@ function renderProductInfo(el, m, tab, docKey) {
     const now = r && r.total > 0
       ? `<div class="pdNow"><b>지금 구성에서</b> ${r.cols} × ${r.rows} = ${fmt(r.total)}장 (+ 예비 ${fmt(r.spares)}) · ${fmt(r.actualW / 1000, 3)} × ${fmt(r.actualH / 1000, 3)} m · ${fmt(r.resW)} × ${fmt(r.resH)} px`
         + `${r.maxW != null ? ` · 최대 ${fmt(r.maxW / 1000, 2)} kW` : ''}${r.sbox > 0 ? ` · SBOX ${fmt(r.sbox)}대 (+ 예비 ${fmt(r.sboxSpares)})` : ''}</div>` : '';
-    body = `<div class="pdGrid"><div class="pdVisual">${d.images[0] ? `<img src="${esc(d.images[0].file)}" alt="${esc(m.name)} ${esc(d.images[0].label || '')}"/>` : cabinetSketch(m)}</div>
+    body = `<div class="pdGrid"><div class="pdVisual">${cabinetFigure(m)}</div>
       <div><div class="pdKpi">${S.kpi.map(x => `<div><small>${esc(x.k)}</small><b>${esc(x.v)}</b></div>`).join('')}</div>
       <table class="pdTbl">${S.rows.map(x => `<tr><td>${esc(x.k)}</td><td>${esc(x.v)}</td></tr>`).join('')}</table>${now}</div></div>`;
   } else if (tab === 'image') {
     body = d.images.length
       ? `<div class="pdGallery">${d.images.map(im => `<figure><img src="${esc(im.file)}" alt="${esc(m.name)} ${esc(im.label || '')}"/><figcaption>${esc(im.label || '')}</figcaption></figure>`).join('')}</div>`
-      : `<div class="pdEmpty">${cabinetSketch(m)}<p>아직 등록된 제품 사진이 없습니다. 지금은 캐비닛 치수 비율로 그린 그림을 보여 줍니다.</p></div>`;
+      : `<div class="pdEmpty"><div class="pdVisual">${cabinetFigure(m)}</div><p>아직 등록된 제품 사진이 없습니다. 지금은 캐비닛 치수로 그린 그림을 보여 줍니다.</p></div>`;
   } else if (tab === 'docs') {
     body = cur
       ? `<div class="pdViewer"><div class="pdDocTabs">${docs.map(x => `<button type="button" class="tiny${x === cur ? ' on' : ''}" data-pddoc="${x[0]}">${esc(x[1])}</button>`).join('')}
