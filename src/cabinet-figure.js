@@ -1,7 +1,7 @@
 // cabinet-figure.js — 제품 정보 팝업의 LED 캐비닛 치수 그림(DEC-331). DOM 없음.
 //   가로 · 세로 · 대각(인치)과 픽셀 피치를 그린다. 값은 models.js 의 캐비닛 데이터만 쓰고, 없는 값은 그리지 않는다.
 //   모든 모델을 같은 배율로 그려 캐비닛끼리 크기를 견줄 수 있다. 확대 원의 점 간격도 모델끼리 같은 배율이다.
-import { diagonalInches } from './display-calc.js?v=622';
+import { diagonalInches } from './display-calc.js?v=623';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = v => Math.round(v * 100) / 100;
