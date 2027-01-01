@@ -4,7 +4,7 @@
 //   ③ 계산기 → 견적 앱  { type:'design', id, design, quantities }  배열 · 옵션과 설계한 물량 전체. 단가 · 금액 · 구성 이름은 싣지 않는다.
 //   ④ 견적 앱 → 계산기  { type:'received', id, ok, error? }
 // 견적 앱의 주소는 코드에 적지 않는다 — 이 창을 연 창(window.opener)이 보낸 답에서만 알고, 아래 quoteOriginAllowed 를 지나야 받아들인다.
-import { etcItemLines } from './engine.js?v=620';
+import { etcItemLines } from './engine.js?v=621';
 
 export const QUOTE_APP = 'svt-led-config';   // 공유 링크 · 구성 코드와 같은 형식 이름
 export const QUOTE_V = 1;
@@ -78,7 +78,7 @@ export function buildQuoteQuantities({ model, result, highWork = false, etcItems
   const lines = [];
   const add = (role, part, name, qty, unit, spec = '') => { if (qty > 0) lines.push({ role, part, name, spec, qty, unit }); };
   add('panel', model.id, model.name, result.totalWithSpares, 'EA');
-  if (result.sbox > 0 && result.controller) add('sbox', result.controller, 'S-BOX', result.sboxWithSpares ?? result.sbox, 'EA');
+  if (result.sbox > 0 && result.controller) add('sbox', result.controller, 'SBOX', result.sboxWithSpares ?? result.sbox, 'EA');
   add('gbic', '', 'Gbic 광모듈', (result.gbic ?? 0) * 2, 'EA');
   add('install', '', '설치 인건비', result.areaM2, '㎡', highWork ? '고소작업' : '');
   for (const [role, name, kits] of [['frame', '프레임 키트', result.kits?.frame], ['deco', '데코 키트', result.kits?.deco], ['jig', '설치 지그', result.kits?.jig && [result.kits.jig]]]) {

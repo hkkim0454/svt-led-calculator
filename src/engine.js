@@ -3,7 +3,7 @@
 // All formulas verified against Samsung official configurator (MP012F, 2026-07-23).
 
 // 기구 키트 자료(품번 · 선택표)만 읽는다. 모델 목록(MODELS)은 쓰지 않는다(DEC-260).
-import { MECH_KITS, POWER_GROUP } from './models.js?v=620';
+import { MECH_KITS, POWER_GROUP } from './models.js?v=621';
 
 export const WATT_TO_BTU = 3.412142;   // W -> BTU/hr
 export const MM_PER_INCH = 25.4;
@@ -456,7 +456,7 @@ export function computeQuote(model, config, prices, opts = {}) {
     const s = prices.sbox?.[config.controller] ?? null;
     const qty = config.sboxWithSpares ?? config.sbox;
     const note = config.sboxSpares > 0 ? `예비 ${config.sboxSpares} 포함` : '';
-    add(`S-BOX · ${config.controller}`, qty, 'EA', s?.cost ?? null, s?.sell ?? null, note);
+    add(`SBOX · ${config.controller}`, qty, 'EA', s?.cost ?? null, s?.sell ?? null, note);
   }
 
   // 3) Gbic 광모듈 — EA = SET×2 (SBOX측+LED측). CS4B 설계일 때만 config.gbic 존재.

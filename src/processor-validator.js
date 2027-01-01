@@ -98,7 +98,7 @@ export function validateProcessor(proc, req) {
       passedTopologies = topologyResults.filter(t => t.ok === true).map(t => t.label);
       const shown = topologyResults.find(t => t.ok === true) || primary;
       const note = topologyResults.length > 1
-        ? 'S-Box 후보 — ' + topologyResults.map(t => `${t.label}: ${t.name} ${t.have ?? '?'}/${t.need}${t.ok === true ? ' ✓' : t.ok === false ? ' ✗' : ' ?'}`).join(' · ')
+        ? 'SBOX 후보 — ' + topologyResults.map(t => `${t.label}: ${t.name} ${t.have ?? '?'}/${t.need}${t.ok === true ? ' ✓' : t.ok === false ? ' ✗' : ' ?'}`).join(' · ')
         : undefined;
       checks.push({ name: shown.name, need: shown.need ?? null, have: shown.have ?? null, unit: '개', ok: outputOk, ...(note ? { note } : {}) });
     }

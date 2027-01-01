@@ -94,7 +94,7 @@ export const PROCESSORS = [
       canvas: { multiOutputCanvas: false, horizontalSpan: false, verticalSpan: false, maxCanvasOutputs: null },   // Edge-Blending 미지원
       modes: { matrix: true, mixer: true, edgeBlending: false },   // Matrix(2 독립 PGM) / Mixer / Edge 미지원
       aux: { maxResolution: '1080p60', maxAuxOutputs: 1, usesMainLayerResources: null },   // Mixer 모드 1×AUX. 메인자원 소모여부 미확인→null
-      note: 'Matrix 2×4K 독립 PGM / Mixer 1×4K PGM + 1×AUX(1080p60). Edge-Blending 미지원 → Wide Canvas 불가. 통합 벽 4K 1판(S-Box 1개)만 → 3840×2160 초과 시 사용 불가.' },
+      note: 'Matrix 2×4K 독립 PGM / Mixer 1×4K PGM + 1×AUX(1080p60). Edge-Blending 미지원 → Wide Canvas 불가. 통합 벽 4K 1판(SBOX 1개)만 → 3840×2160 초과 시 사용 불가.' },
     { model: 'Eikos 4K', slug: 'eikos-4k', wall4k: null,   // Edge-Blending으로 2출력 wide 가능(별도 제한 없음)
       canvas: { multiOutputCanvas: true, horizontalSpan: true, verticalSpan: true, maxCanvasOutputs: 2 },   // Edge-Blending 지원(2출력 → 1 wide PGM)
       modes: { matrix: true, mixer: true, edgeBlending: true },   // Matrix(2 독립 PGM) / Mixer / Edge-Blending 모두 지원

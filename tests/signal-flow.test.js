@@ -27,7 +27,7 @@ test('신호 흐름 — 네 칸과 화살표 세 개가 engine 값 그대로다(
   assert.equal(src.sub, '4K 입력 2개 · 2K 입력 3개');
   assert.equal(proc.title, 'Colorlight · X100 Pro 4U');
   assert.equal(proc.sub, '05 추천 장비');
-  assert.equal(sbox.title, `S-Box ×${r.sbox}`);                // 삼성 기준: 42캐비닛 → S-Box 2대
+  assert.equal(sbox.title, `SBOX ×${r.sbox}`);                // 삼성 기준: 42캐비닛 → SBOX 2대
   assert.equal(r.sbox, 2);
   assert.ok(sbox.sub.includes(r.controller) && sbox.sub.includes(`예비 ${r.sboxSpares}대`));
   assert.equal(sbox.tone, 'key');
@@ -40,7 +40,7 @@ test('신호 흐름 — 네 칸과 화살표 세 개가 engine 값 그대로다(
 test('신호 흐름 — 이중화 · 광지빅 · 직접 넣은 4K 출력 수를 그대로 적는다', () => {
   const r = cfg({ redundancy: true, sboxSpares: 2 });
   const f = signalFlowModel({ r, modelName: mp.name, req: processorRequirements(r, { required4kOutputs: 5 }), top: 'A · B' });
-  assert.equal(f.nodes[2].title, `S-Box ×${r.sbox}`);
+  assert.equal(f.nodes[2].title, `SBOX ×${r.sbox}`);
   assert.ok(f.nodes[2].sub.endsWith('예비 2대 · 이중화'));
   assert.equal(f.links[1], '4K 출력 5개');
   // 광지빅: engine 이 낸 SET 수가 있을 때만 적고, 없으면 적지 않는다
@@ -50,14 +50,14 @@ test('신호 흐름 — 이중화 · 광지빅 · 직접 넣은 4K 출력 수를
   assert.equal(noG.links[2], '캐비닛 42장');
 });
 
-test('신호 흐름 — 없는 것은 지어내지 않는다(추천 없음 · S-Box 데이터 없음 · 통합 컨트롤러 · 배열 없음)', () => {
+test('신호 흐름 — 없는 것은 지어내지 않는다(추천 없음 · SBOX 데이터 없음 · 통합 컨트롤러 · 배열 없음)', () => {
   const r = cfg();
   const none = signalFlowModel({ r, modelName: mp.name, req: processorRequirements(r), top: null });
   assert.deepEqual([none.nodes[1].title, none.nodes[1].sub, none.nodes[1].tone], ['프로세서', '조건에 맞는 장비 없음', 'warn']);
   const noData = signalFlowModel({ r: { ...r, sbox: null }, modelName: mp.name, top: 'A · B' });
-  assert.deepEqual([noData.nodes[2].title, noData.nodes[2].sub, noData.nodes[2].tone], ['S-Box —', '입력 용량 데이터 없음', 'warn']);
+  assert.deepEqual([noData.nodes[2].title, noData.nodes[2].sub, noData.nodes[2].tone], ['SBOX —', '입력 용량 데이터 없음', 'warn']);
   const integ = signalFlowModel({ r: { ...r, sbox: 0 }, modelName: mp.name, integrated: true, top: 'A · B' });
-  assert.deepEqual([integ.nodes[2].title, integ.nodes[2].sub], ['통합 컨트롤러', '별도 S-Box 없음']);
+  assert.deepEqual([integ.nodes[2].title, integ.nodes[2].sub], ['통합 컨트롤러', '별도 SBOX 없음']);
   assert.equal(signalFlowModel({ r: { ...r, fits: false }, modelName: mp.name }), null);
   assert.equal(signalFlowModel({ r: null }), null);
   assert.equal(signalFlowHtml(null), '');

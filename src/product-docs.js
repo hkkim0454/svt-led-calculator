@@ -139,7 +139,7 @@ export function ledSpecRows(m) {
       { k: '소비전력 (최대 / 평균)', v: pair(num(m.maxPower, 1), num(m.typicalPower, 1), ' W') },
       { k: '주사율', v: m.refreshHz ? `${num(m.refreshHz)} Hz` : '—' },
       { k: '권장 시청 거리', v: m.ovd_m != null ? `${num(m.ovd_m, 1)} m` : '—' },
-      { k: '컨트롤러 (S-Box)', v: m.sbox ? `${m.sbox}${m.maxInputW && m.maxInputH ? ` · 최대 입력 ${m.maxInputW}×${m.maxInputH}` : ''}` : '—' },
+      { k: '컨트롤러 (SBOX)', v: m.sbox ? `${m.sbox}${m.maxInputW && m.maxInputH ? ` · 최대 입력 ${m.maxInputW}×${m.maxInputH}` : ''}` : '—' },
       { k: '부품 코드', v: dash(m.cabinetPart) },
     ],
   };

@@ -8,9 +8,9 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>Seoul AV Display Theory</title>
-<link rel="stylesheet" href="./styles.css?v=620"/>
-<link rel="stylesheet" href="./site-tabs.css?v=620"/>
-<link rel="stylesheet" href="./theory.css?v=620"/>
+<link rel="stylesheet" href="./styles.css?v=621"/>
+<link rel="stylesheet" href="./site-tabs.css?v=621"/>
+<link rel="stylesheet" href="./theory.css?v=621"/>
 </head>
 <body class="thPage">
 <div class="bg-orbs" aria-hidden="true"></div>
@@ -464,18 +464,18 @@
         <li>밝기는 모델 데이터의 값을 그대로 보입니다. 운영 최대 밝기(reduced)가 있으면 그 값을 '최대'로 씁니다.</li>
       </ul>
 
-      <div class="grpTitle"><b>5</b>S-Box 대수<span>engine.js · sboxCount (DEC-006)</span></div>
-      <div class="thEq">S-Box = ceil(가로 해상도 ÷ <b data-k="sboxCapW">…</b>) × ceil(세로 해상도 ÷ <b data-k="sboxCapH">…</b>)          이중화하면 × 2</div>
+      <div class="grpTitle"><b>5</b>SBOX 대수<span>engine.js · sboxCount (DEC-006)</span></div>
+      <div class="thEq">SBOX = ceil(가로 해상도 ÷ <b data-k="sboxCapW">…</b>) × ceil(세로 해상도 ÷ <b data-k="sboxCapH">…</b>)          이중화하면 × 2</div>
       <ul class="thList">
-        <li>S-Box 한 대가 받는 최대 입력은 <span class="thLive">코드 값</span> <b data-k="sboxCap">…</b> (4K)입니다. SBB-CS4BPGS · SBB-SNOWAAE 모두 4K 가 한계입니다.</li>
-        <li>예비 S-Box 는 기본 1대이며, 사용자가 바꿀 수 있습니다. 컨트롤러가 내장된 모델은 0대입니다.</li>
+        <li>SBOX 한 대가 받는 최대 입력은 <span class="thLive">코드 값</span> <b data-k="sboxCap">…</b> (4K)입니다. SBB-CS4BPGS · SBB-SNOWAAE 모두 4K 가 한계입니다.</li>
+        <li>예비 SBOX 는 기본 1대이며, 사용자가 바꿀 수 있습니다. 컨트롤러가 내장된 모델은 0대입니다.</li>
         <li>검증: MP012F 42장(4,480 × 2,160) → ceil(4,480 ÷ 3,840) × ceil(2,160 ÷ 2,160) = 2대. 삼성 도구와 같습니다.</li>
       </ul>
 
       <div class="grpTitle"><b>6</b>광 지빅 · 신호 입력 그룹<span>engine.js · gbicSets · fhdLayout</span></div>
       <div class="thEq">광 지빅 SET = ceil(가로 해상도 ÷ <b data-k="gbicW">…</b>) × ceil(세로 해상도 ÷ <b data-k="gbicH">…</b>)          이중화 또는 포워드/백워드면 × 2</div>
       <ul class="thList">
-        <li>CS4B(광전송) 계열 컨트롤러에서만 필요합니다. 1 SET 은 S-Box 쪽 1개 + LED 쪽 1개입니다.</li>
+        <li>CS4B(광전송) 계열 컨트롤러에서만 필요합니다. 1 SET 은 SBOX 쪽 1개 + LED 쪽 1개입니다.</li>
         <li>데이터 흐름 도면의 신호 그룹은 CS4B 계열이면 <span class="thLive">코드 값</span> <b data-k="gbicRegion">…</b>, 광을 쓰지 않는 컨트롤러면 <b data-k="igFhd">…</b>(FHD) 단위로 나눕니다.</li>
         <li>캐비닛은 그 캐비닛 '가운데' 픽셀이 속한 영역에 배정합니다. 그래서 한 캐비닛이 두 그룹으로 쪼개지지 않습니다.</li>
       </ul>
@@ -512,7 +512,7 @@
       <ul class="thList">
         <li>기본 상수 K 는 <span class="thLive">코드 값</span> <b data-k="nearK">…</b> 입니다. 1분각 기준 K = <b data-k="premiumK">…</b>(04절)는 보수적 품질 기준으로, 설명용으로만 함께 보입니다.</li>
         <li>필수 조건: 추천 대상 제품 · 판매 중 · 배열 성립 · 실제 크기가 벽과 천장 안 · 근거리 안전.</li>
-        <li>순위: 맞춤 효율(실제 ÷ 요청 면적) <b data-k="fitFloor">…</b> 이상 → S-Box 적은 순 → 캐비닛 적은 순 → 맞춤 효율 높은 순 → 굵은 피치.</li>
+        <li>순위: 맞춤 효율(실제 ÷ 요청 면적) <b data-k="fitFloor">…</b> 이상 → SBOX 적은 순 → 캐비닛 적은 순 → 맞춤 효율 높은 순 → 굵은 피치.</li>
         <li>면적 손실이 <b data-k="fitLoss">…</b> 이상이면 경고합니다. 강당은 아직 추천 범위 밖입니다.</li>
       </ul>
 
@@ -620,11 +620,11 @@
 
     <div class="footnote">
       <strong>기술 자료</strong>: 읽기 전용 문서입니다. 이 화면은 계산 결과를 바꾸지 않습니다. 01~07절은 표준과 추천 기준이고, 08 · 09절의 <span class="thLive">코드 값</span> 은 계산 모듈에서 직접 읽습니다.
-      <span class="verTag">화면 버전 v620</span>
+      <span class="verTag">화면 버전 v621</span>
     </div>
   </main>
 </div>
 
-<script type="module" src="./theory.js?v=620"></script>
+<script type="module" src="./theory.js?v=621"></script>
 </body>
 </html>
